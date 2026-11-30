@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="./neowave.css">
     <link rel="stylesheet" href="./neo-redesign.css?v=1">
+    <link rel="stylesheet" href="./neo-layout-fix.css?v=2">
     <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script> 
@@ -145,38 +146,142 @@
         <p style="color: white; margin-top: 15px;">Carregando dados...</p>
     </div>
 
-    <header style="flex-direction: column; align-items: center;">
-        <img src="./logo.png" alt="Logo Neo Flux" class="logo">
-        <p style="margin-top: 10px; font-size: 0.9rem; color: #888; letter-spacing: 0.1em; text-transform: uppercase;">Gestão que flui com você</p>
-        <p style="margin-top: 10px; font-size: 0.9rem; color: #888; letter-spacing: 0.1em; text-transform: uppercase;">Uma marca Do Grupo Tralalá Festas</p>
+    <header class="nf-site-header">
+        <a class="nf-brand" href="#inicio" aria-label="Neo Flux - início">
+            <img src="./logo.png" alt="Logo Neo Flux" class="logo">
+            <span class="nf-brand-caption">Gestão que flui com você</span>
+        </a>
+        <nav class="nf-main-nav" aria-label="Navegação principal">
+            <a href="#inicio">Início</a>
+            <a href="#atalhos">Meu PDV</a>
+            <a href="#como-funciona">Como funciona</a>
+            <a href="#recursos">Recursos</a>
+            <a href="#faq">FAQ</a>
+            <a href="#suporte">Suporte</a>
+        </nav>
+        <div class="nf-header-actions">
+            <a href="#" class="nf-login-link" id="ir-para-login">Acessar</a>
+            <button type="button" class="nf-header-cta" id="btn-comecar">Criar conta</button>
+        </div>
     </header>
 
     <main>
-        <!-- TELA 1: BOAS-VINDAS -->
-        <section id="tela-boas-vindas" class="tela ativa">
-            <div class="hero-container">
-                <div class="hero-topo">
-                    <div class="hero-titulo-box">
-                        <div class="badge-novo">✨ Novo: Conheça o plano FVM</div>
-                        <h1 class="hero-titulo">Gestão que <span class="texto-gradiente">flui</span> com você.</h1>
-                        <p class="hero-subtexto-lado">A ferramenta definitiva para organizar suas reservas, controlar seu estoque e encantar seus clientes.</p>
+        <!-- TELA 1: PÁGINA INICIAL PÚBLICA NEO FLUX -->
+        <section id="tela-boas-vindas" class="tela ativa nf-home">
+            <div class="nf-hero" id="inicio">
+                <div class="nf-hero-copy">
+                    <span class="nf-eyebrow"><span class="nf-live-dot"></span> Gestão para festas e eventos</span>
+                    <h1>Seu evento acontece.<br><span class="texto-gradiente">Sua gestão acompanha.</span></h1>
+                    <p class="nf-hero-lead">Organize vendas, caixas, produtos, operadores e resultados em um só lugar. A Neo Flux ajuda você a cuidar da operação para aproveitar melhor cada evento.</p>
+                    <div class="nf-hero-actions">
+                        <button type="button" class="nf-btn-primary" data-home-login>Acessar meu PDV <i data-lucide="arrow-up-right"></i></button>
+                        <button type="button" class="nf-btn-secondary" data-home-create>Criar minha conta</button>
+                        <button type="button" class="nf-btn-quiet" id="btn-market-publico">Explorar Marketplace</button>
                     </div>
-
-                    <div class="hero-info-box">
-                        <div class="info-header">
-                            <i data-lucide="info" class="icone-info"></i>
-                            <h3>O que é a Neo Flux?</h3>
-                        </div>
-                        <p>A Neo Flux é a plataforma comercial de gestão que transforma a maneira como você administra seus negócios. Do controle de festas e locações até os mínimos detalhes, nosso sistema foi desenhado para otimizar seu tempo e multiplicar seus resultados.</p>
-                    </div>
+                    <div class="nf-hero-note"><i data-lucide="shield-check"></i><span>Ambiente de gestão com acesso à sua conta</span></div>
                 </div>
-
-                <div class="hero-centro">
-                    <p class="hero-subtitulo">A plataforma definitiva para organizar suas reservas, controlar estoques e encantar seus clientes. Tudo em um só lugar, do seu jeito.</p>
-                    <button id="btn-comecar" class="botao-principal botao-hero">Começar agora</button><button id="btn-market-publico" class="market-publico-link" type="button">Explorar Marketplace</button>
-                    <p class="link-troca">Já tem uma conta? <a href="#" id="ir-para-login">Faça login</a></p>
+                <div class="nf-hero-visual" aria-label="Resumo ilustrativo de um painel de gestão de eventos">
+                    <div class="nf-visual-glow"></div>
+                    <div class="nf-dashboard-preview">
+                        <div class="nf-preview-top"><div><span class="nf-preview-kicker">PAINEL DO EVENTO</span><strong>Visão geral</strong></div><span class="nf-preview-status"><b></b> Operação</span></div>
+                        <div class="nf-preview-metrics">
+                            <div><span>Vendas</span><strong><i data-lucide="trending-up"></i> Em tempo real</strong><small>Acompanhe cada movimentação</small></div>
+                            <div><span>Caixas</span><strong><i data-lucide="wallet"></i> Organizados</strong><small>Controle por operador</small></div>
+                        </div>
+                        <div class="nf-preview-chart"><div class="nf-chart-heading"><span>Movimento do evento</span><small>VISÃO ILUSTRATIVA</small></div><div class="nf-chart-bars"><i style="height:34%"></i><i style="height:52%"></i><i style="height:43%"></i><i style="height:72%"></i><i style="height:59%"></i><i style="height:88%"></i><i style="height:68%"></i><i style="height:96%"></i><i style="height:77%"></i><i style="height:100%"></i></div></div>
+                        <div class="nf-preview-bottom"><span><i data-lucide="package"></i> Produtos e estoque</span><span><i data-lucide="users"></i> Equipe e operadores</span></div>
+                    </div>
+                    <div class="nf-float-card nf-float-one"><i data-lucide="clipboard-check"></i><span><b>Operação organizada</b><small>Do início ao fechamento</small></span></div>
+                    <div class="nf-float-card nf-float-two"><i data-lucide="chart-no-axes-combined"></i><span><b>Resultados claros</b><small>Informações em um só lugar</small></span></div>
                 </div>
             </div>
+
+            <div class="nf-trust-strip">
+                <span>Uma plataforma para acompanhar as etapas do seu evento</span>
+                <div><i data-lucide="calendar-days"></i> Eventos</div><div><i data-lucide="shopping-cart"></i> Vendas</div><div><i data-lucide="calculator"></i> Caixas</div><div><i data-lucide="bar-chart-3"></i> Relatórios</div>
+            </div>
+
+            <section class="nf-section nf-shortcuts" id="atalhos">
+                <div class="nf-section-heading"><span class="nf-section-tag">Acesso rápido</span><h2>O que você precisa, <span class="texto-gradiente">sem perder tempo.</span></h2><p>Entre na sua conta para acessar as ferramentas da operação.</p></div>
+                <div class="nf-shortcut-grid">
+                    <button type="button" class="nf-shortcut-card" data-home-login><span class="nf-shortcut-icon"><i data-lucide="monitor-smartphone"></i></span><strong>Meu PDV</strong><small>Acesse o ponto de venda e acompanhe a operação.</small><span class="nf-card-arrow">Acessar <i data-lucide="arrow-up-right"></i></span></button>
+                    <button type="button" class="nf-shortcut-card" data-home-login><span class="nf-shortcut-icon purple"><i data-lucide="calendar-days"></i></span><strong>Meus eventos</strong><small>Consulte e organize os eventos da sua conta.</small><span class="nf-card-arrow">Ver eventos <i data-lucide="arrow-up-right"></i></span></button>
+                    <button type="button" class="nf-shortcut-card" data-home-login><span class="nf-shortcut-icon blue"><i data-lucide="wallet"></i></span><strong>Financeiro</strong><small>Acompanhe movimentações e informações financeiras.</small><span class="nf-card-arrow">Acessar financeiro <i data-lucide="arrow-up-right"></i></span></button>
+                    <button type="button" class="nf-shortcut-card" data-home-login><span class="nf-shortcut-icon violet"><i data-lucide="chart-no-axes-combined"></i></span><strong>Relatórios</strong><small>Consulte os resultados e o histórico das vendas.</small><span class="nf-card-arrow">Ver relatórios <i data-lucide="arrow-up-right"></i></span></button>
+                </div>
+            </section>
+
+            <section class="nf-section nf-how" id="como-funciona">
+                <div class="nf-section-heading"><span class="nf-section-tag">Como funciona</span><h2>Do planejamento ao <span class="texto-gradiente">fechamento.</span></h2><p>Uma sequência simples para preparar sua operação e acompanhar o desempenho do evento.</p></div>
+                <div class="nf-steps-grid">
+                    <article class="nf-step"><span class="nf-step-number">01</span><div class="nf-step-icon"><i data-lucide="calendar-plus"></i></div><h3>Cadastre seu evento</h3><p>Informe os dados principais, como nome, data e local, para organizar a operação.</p></article>
+                    <article class="nf-step"><span class="nf-step-number">02</span><div class="nf-step-icon"><i data-lucide="sliders-horizontal"></i></div><h3>Configure seu PDV</h3><p>Prepare produtos, preços, caixas e os operadores que participarão do evento.</p></article>
+                    <article class="nf-step"><span class="nf-step-number">03</span><div class="nf-step-icon"><i data-lucide="shopping-bag"></i></div><h3>Comece a vender</h3><p>Registre as vendas e acompanhe as movimentações durante o evento.</p></article>
+                    <article class="nf-step"><span class="nf-step-number">04</span><div class="nf-step-icon"><i data-lucide="chart-pie"></i></div><h3>Acompanhe os resultados</h3><p>Confira o fechamento, o histórico e os relatórios disponíveis na plataforma.</p></article>
+                </div>
+            </section>
+
+            <section class="nf-section nf-features" id="recursos">
+                <div class="nf-features-intro"><span class="nf-section-tag">Recursos da plataforma</span><h2>Mais controle para cada detalhe do seu evento.</h2><p>Tenha uma visão organizada das principais atividades do ponto de venda, da preparação da equipe à análise dos resultados.</p><button type="button" class="nf-btn-primary" data-home-login>Conhecer meu painel <i data-lucide="arrow-up-right"></i></button></div>
+                <div class="nf-feature-list">
+                    <article><i data-lucide="zap"></i><div><h3>Vendas em tempo real</h3><p>Acompanhe os registros de venda conforme a operação acontece.</p></div></article>
+                    <article><i data-lucide="package"></i><div><h3>Produtos e estoque</h3><p>Organize o catálogo, preços e controle de produtos.</p></div></article>
+                    <article><i data-lucide="users"></i><div><h3>Operadores e equipe</h3><p>Gerencie os acessos e a participação dos operadores.</p></div></article>
+                    <article><i data-lucide="calculator"></i><div><h3>Controle de caixas</h3><p>Organize caixas, movimentações e processos de fechamento.</p></div></article>
+                    <article><i data-lucide="receipt"></i><div><h3>Histórico de transações</h3><p>Consulte os registros e movimentações da operação.</p></div></article>
+                    <article><i data-lucide="chart-no-axes-combined"></i><div><h3>Relatórios financeiros</h3><p>Visualize informações para analisar o desempenho do evento.</p></div></article>
+                    <article><i data-lucide="calendar-range"></i><div><h3>Múltiplos eventos</h3><p>Organize diferentes eventos dentro da sua gestão.</p></div></article>
+                    <article><i data-lucide="percent"></i><div><h3>Taxas e comissões</h3><p>Registre e acompanhe taxas e comissões conforme a configuração da operação.</p></div></article>
+                </div>
+            </section>
+
+            <section class="nf-section nf-faq" id="faq">
+                <div class="nf-section-heading"><span class="nf-section-tag">Dúvidas frequentes</span><h2>Respostas para você <span class="texto-gradiente">começar bem.</span></h2><p>Veja informações sobre o uso da plataforma e a rotina de gestão.</p></div>
+                <div class="nf-faq-grid">
+                    <details><summary>O que é um PDV de festas?</summary><p>É uma ferramenta para registrar e acompanhar vendas realizadas em festas e eventos, além de organizar produtos, caixas, operadores e informações da operação.</p></details>
+                    <details><summary>Como criar meu primeiro evento?</summary><p>Crie sua conta, acesse o ambiente de gestão e procure a área de eventos para cadastrar as informações solicitadas, como nome, data e local.</p></details>
+                    <details><summary>Como cadastrar produtos?</summary><p>Entre no painel da sua conta e acesse a área de produtos. Cadastre as informações e os preços de acordo com a organização do seu evento.</p></details>
+                    <details><summary>Como adicionar operadores?</summary><p>Acesse a área de equipe ou operadores, quando disponível no seu perfil, e siga as opções de cadastro e permissão apresentadas pelo sistema.</p></details>
+                    <details><summary>Como funciona o fechamento de caixa?</summary><p>O fechamento reúne os registros do caixa para conferência. Consulte os valores e movimentações disponíveis antes de concluir o procedimento.</p></details>
+                    <details><summary>Posso utilizar o sistema em mais de um evento?</summary><p>A plataforma contempla a organização de múltiplos eventos. A quantidade e os recursos disponíveis podem depender do plano contratado.</p></details>
+                    <details><summary>O sistema funciona pelo celular?</summary><p>O site foi preparado para se adaptar a diferentes tamanhos de tela. A experiência pode variar conforme o dispositivo e o navegador utilizados.</p></details>
+                    <details><summary>Preciso de internet para utilizar?</summary><p>É recomendável manter uma conexão estável para acessar a plataforma e sincronizar informações. Não considere o uso offline garantido, a menos que essa função esteja expressamente disponível no seu sistema.</p></details>
+                    <details><summary>Como consultar minhas vendas?</summary><p>Acesse sua conta e procure as áreas de vendas, histórico ou relatórios para consultar os registros disponíveis para seu perfil.</p></details>
+                    <details><summary>Como funciona o recebimento dos valores?</summary><p>As condições de recebimento dependem da configuração comercial e dos meios de pagamento utilizados no evento. Consulte as informações apresentadas na sua conta ou no contrato do serviço.</p></details>
+                    <details><summary>Posso cancelar meu cadastro?</summary><p>Para solicitar o cancelamento, utilize os canais de atendimento disponibilizados pela plataforma e consulte os Termos e Condições aplicáveis.</p></details>
+                    <details><summary>Como solicitar suporte?</summary><p>Acesse sua conta e consulte a área de ajuda ou os canais de atendimento informados pela Neo Flux.</p></details>
+                </div>
+            </section>
+
+            <section class="nf-support" id="suporte">
+                <div class="nf-support-icon"><i data-lucide="headset"></i></div>
+                <div><span class="nf-section-tag">Central de suporte</span><h2>Precisa de uma mão?</h2><p>Acesse sua conta para consultar as opções de ajuda disponíveis e obter orientação sobre a utilização da plataforma.</p></div>
+                <button type="button" class="nf-btn-primary" data-home-login>Ir para minha conta <i data-lucide="arrow-up-right"></i></button>
+            </section>
+
+            <section class="nf-section nf-updates" id="novidades">
+                <div class="nf-updates-copy"><span class="nf-section-tag">Novidades e atualizações</span><h2>A plataforma evolui junto com seus eventos.</h2><p>Consulte os comunicados da Neo Flux para acompanhar novas funcionalidades, melhorias, avisos de manutenção e informações importantes sobre o serviço.</p></div>
+                <div class="nf-update-card"><i data-lucide="bell-ring"></i><div><strong>Comunicados da plataforma</strong><p>Entre na sua conta e acompanhe os avisos e atualizações disponibilizados para os usuários.</p></div><button type="button" data-home-login aria-label="Acessar comunicados"><i data-lucide="arrow-up-right"></i></button></div>
+            </section>
+
+            <section class="nf-section nf-security" id="seguranca">
+                <div class="nf-section-heading"><span class="nf-section-tag">Segurança e confiabilidade</span><h2>Informação e cuidado em cada acesso.</h2><p>Conheça as orientações importantes para utilizar sua conta e consultar as condições da plataforma.</p></div>
+                <div class="nf-security-grid">
+                    <article><i data-lucide="lock-keyhole"></i><h3>Proteja sua conta</h3><p>Não compartilhe sua senha e encerre sua sessão ao utilizar dispositivos compartilhados.</p></article>
+                    <article><i data-lucide="file-check-2"></i><h3>Termos e condições</h3><p>Leia as condições apresentadas durante o cadastro e antes de contratar ou utilizar os recursos.</p></article>
+                    <article><i data-lucide="user-round-check"></i><h3>Privacidade dos dados</h3><p>Consulte as informações de privacidade e utilize os canais oficiais para dúvidas ou solicitações relacionadas à sua conta.</p></article>
+                    <article><i data-lucide="history"></i><h3>Histórico e cancelamento</h3><p>Consulte os registros disponíveis no seu painel e solicite orientações sobre cancelamento pelos canais de atendimento.</p></article>
+                </div>
+            </section>
+
+            <footer class="nf-footer">
+                <div class="nf-footer-main"><div class="nf-footer-brand"><img src="./logo.png" alt="Neo Flux"><p>Gestão que flui com você.</p><small>Uma marca do Grupo Tralalá Festas.</small></div>
+                    <div class="nf-footer-column"><strong>Plataforma</strong><a href="#como-funciona">Como funciona</a><a href="#recursos">Recursos</a><a href="#novidades">Novidades</a></div>
+                    <div class="nf-footer-column"><strong>Ajuda</strong><a href="#faq">Perguntas frequentes</a><a href="#suporte">Central de suporte</a><button type="button" data-home-login>Minha conta</button></div>
+                    <div class="nf-footer-column"><strong>Conta</strong><button type="button" data-home-login>Acessar meu PDV</button><button type="button" id="btn-comecar-footer">Criar conta</button><a href="#inicio">Voltar ao topo ↑</a></div>
+                </div>
+                <div class="nf-footer-bottom"><span>© <span id="nf-current-year">2026</span> Neo Flux. Todos os direitos reservados.</span><span>Privacidade e segurança são parte da sua experiência.</span></div>
+            </footer>
         </section>
 
         <!-- TELA 2: ESCOLHA DE PLANOS -->
@@ -2368,5 +2473,26 @@
 </div>
 <!-- FIM DAS PLANILHAS -->
 
+
+    <script>
+      // Atalhos da página pública reutilizam o fluxo de login já existente.
+      document.addEventListener('click', function (event) {
+        const shortcut = event.target.closest('[data-home-login]');
+        if (shortcut) {
+          event.preventDefault();
+          const loginLink = document.getElementById('ir-para-login');
+          if (loginLink) loginLink.click();
+        }
+        if (event.target.closest('#btn-comecar-footer, [data-home-create]')) {
+          event.preventDefault();
+          const createButton = document.getElementById('btn-comecar');
+          if (createButton) createButton.click();
+        }
+      });
+      const yearNode = document.getElementById('nf-current-year');
+      if (yearNode) yearNode.textContent = new Date().getFullYear();
+    </script>
+
 </body>
 </html>
+
