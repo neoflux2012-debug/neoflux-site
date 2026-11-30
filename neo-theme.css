@@ -1,7 +1,8 @@
 
-/* =========================================
-   NEO FLUX - TEMAS CLARO E ESCURO
-   ========================================= */
+/* ==========================================
+   NEO FLUX — SISTEMA DE TEMAS
+   Claro e escuro
+========================================== */
 
 html {
     color-scheme: light;
@@ -11,7 +12,27 @@ html[data-theme="dark"] {
     color-scheme: dark;
 }
 
-/* BOTÃO DE TEMA */
+body,
+.tela,
+.nf-site-header,
+.nf-footer,
+.nf-shortcut-card,
+.nf-step,
+.nf-feature-list article,
+.nf-faq-grid details,
+.nf-update-card,
+.nf-dashboard-preview,
+.nf-support,
+.nf-trust-strip {
+    transition:
+        background-color .25s ease,
+        color .25s ease,
+        border-color .25s ease;
+}
+
+/* ==========================================
+   BOTÃO DE ALTERNÂNCIA
+========================================== */
 
 .nf-theme-toggle {
     display: inline-flex;
@@ -20,10 +41,8 @@ html[data-theme="dark"] {
     gap: 8px;
     padding: 9px 12px;
     min-height: 40px;
-    border: 1px solid rgba(130, 150, 180, .35);
+    border: 1px solid;
     border-radius: 10px;
-    background: transparent;
-    color: inherit;
     font: inherit;
     font-size: .8rem;
     font-weight: 600;
@@ -32,7 +51,6 @@ html[data-theme="dark"] {
 }
 
 .nf-theme-toggle:hover {
-    border-color: #00c8f0;
     transform: translateY(-1px);
 }
 
@@ -40,40 +58,40 @@ html[data-theme="dark"] {
     font-size: 1.1rem;
 }
 
-/* TEMA CLARO */
+/* ==========================================
+   MODO CLARO
+========================================== */
 
 html[data-theme="light"] body {
-    background-color: #f4f7fb !important;
-    color: #1b2940 !important;
+    background: #f4f7fb !important;
+    color: #26364d !important;
+}
+
+html[data-theme="light"] .tela:not(#tela-boas-vindas) {
+    background-color: #f4f7fb;
+    color: #26364d !important;
 }
 
 html[data-theme="light"] .nf-site-header {
-    background: rgba(255, 255, 255, .96) !important;
+    background: rgba(255,255,255,.97) !important;
     border-color: #e0e7f0 !important;
-    box-shadow: 0 8px 28px rgba(30, 50, 80, .07);
+    color: #26364d !important;
 }
 
-html[data-theme="light"] .nf-brand-caption {
-    color: #718096;
-}
-
+html[data-theme="light"] .nf-brand-caption,
 html[data-theme="light"] .nf-main-nav a {
-    color: #526176;
-}
-
-html[data-theme="light"] .nf-main-nav a:hover {
-    color: #008db8;
+    color: #526176 !important;
 }
 
 html[data-theme="light"] .nf-login-link {
-    color: #25344a !important;
     background: #fff !important;
+    color: #25344a !important;
     border-color: #dce4ee !important;
 }
 
 html[data-theme="light"] .nf-theme-toggle {
-    color: #34445b;
     background: #f7f9fc;
+    color: #34445b;
     border-color: #dce4ee;
 }
 
@@ -82,129 +100,237 @@ html[data-theme="light"] .nf-section-heading h2,
 html[data-theme="light"] .nf-features-intro h2,
 html[data-theme="light"] .nf-support h2,
 html[data-theme="light"] .nf-updates h2 {
-    color: #172338;
+    color: #172338 !important;
 }
 
 html[data-theme="light"] .nf-hero-lead,
 html[data-theme="light"] .nf-section-heading p,
-html[data-theme="light"] .nf-features-intro > p,
+html[data-theme="light"] .nf-features-intro p,
 html[data-theme="light"] .nf-support p {
-    color: #64748b;
+    color: #64748b !important;
 }
 
 html[data-theme="light"] .nf-shortcut-card,
 html[data-theme="light"] .nf-step,
 html[data-theme="light"] .nf-feature-list article,
 html[data-theme="light"] .nf-faq-grid details,
-html[data-theme="light"] .nf-update-card {
-    background: #fff;
-    border-color: #dfe7f0;
-    color: #26364d;
+html[data-theme="light"] .nf-update-card,
+html[data-theme="light"] .nf-support {
+    background: #fff !important;
+    color: #26364d !important;
+    border-color: #dfe7f0 !important;
 }
 
-html[data-theme="light"] .nf-shortcut-card small,
-html[data-theme="light"] .nf-step p,
-html[data-theme="light"] .nf-feature-list p,
-html[data-theme="light"] .nf-faq-grid details p,
-html[data-theme="light"] .nf-update-card p {
-    color: #64748b;
+html[data-theme="light"] .nf-shortcut-card *,
+html[data-theme="light"] .nf-step *,
+html[data-theme="light"] .nf-feature-list article *,
+html[data-theme="light"] .nf-faq-grid details *,
+html[data-theme="light"] .nf-update-card * {
+    color: inherit;
 }
 
 html[data-theme="light"] .nf-dashboard-preview {
-    background: linear-gradient(145deg, #fff, #edf3fb);
-    border-color: #d9e4f0;
-    box-shadow: 0 25px 60px rgba(30, 50, 80, .12);
+    background: linear-gradient(145deg,#fff,#edf3fb) !important;
+    border-color: #d9e4f0 !important;
 }
 
 html[data-theme="light"] .nf-preview-metrics > div {
-    background: #f7faff;
-    border-color: #e0e8f2;
+    background: #f7faff !important;
+    border-color: #e0e8f2 !important;
 }
 
 html[data-theme="light"] .nf-preview-metrics strong,
 html[data-theme="light"] .nf-preview-top strong {
-    color: #26364d;
-}
-
-html[data-theme="light"] .nf-preview-metrics span,
-html[data-theme="light"] .nf-preview-metrics small,
-html[data-theme="light"] .nf-preview-kicker {
-    color: #718096;
+    color: #26364d !important;
 }
 
 html[data-theme="light"] .nf-trust-strip {
-    background: #fff;
-    border-color: #dce5ef;
-    color: #65748a;
-}
-
-html[data-theme="light"] .nf-support {
-    background: #fff;
-    border-color: #dce5ef;
+    background: #fff !important;
+    border-color: #dce5ef !important;
+    color: #65748a !important;
 }
 
 html[data-theme="light"] .nf-footer {
-    border-color: #dce5ef;
+    background: #fff !important;
+    border-color: #dce5ef !important;
 }
 
-html[data-theme="light"] .nf-footer-brand p,
-html[data-theme="light"] .nf-footer-column strong {
-    color: #26364d;
-}
-
-html[data-theme="light"] .nf-footer-brand small,
-html[data-theme="light"] .nf-footer-bottom,
-html[data-theme="light"] .nf-footer-column a {
-    color: #718096;
-}
-
-/* TELAS INTERNAS */
-
-html[data-theme="light"] .tela:not(#tela-boas-vindas) {
-    color: #26364d;
+html[data-theme="light"] .nf-footer * {
+    color: #526176;
 }
 
 html[data-theme="light"] .tela:not(#tela-boas-vindas) h1,
 html[data-theme="light"] .tela:not(#tela-boas-vindas) h2,
 html[data-theme="light"] .tela:not(#tela-boas-vindas) h3,
-html[data-theme="light"] .tela:not(#tela-boas-vindas) h4 {
-    color: #1e2d42;
+html[data-theme="light"] .tela:not(#tela-boas-vindas) h4,
+html[data-theme="light"] .tela:not(#tela-boas-vindas) label {
+    color: #26364d;
 }
 
 html[data-theme="light"] .tela:not(#tela-boas-vindas) input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="light"] .tela:not(#tela-boas-vindas) select,
 html[data-theme="light"] .tela:not(#tela-boas-vindas) textarea {
-    background: #fff;
-    color: #26364d;
-    border-color: #d5dfeb;
+    background: #fff !important;
+    color: #26364d !important;
+    border-color: #d5dfeb !important;
 }
 
 html[data-theme="light"] .tela:not(#tela-boas-vindas) input::placeholder,
 html[data-theme="light"] .tela:not(#tela-boas-vindas) textarea::placeholder {
-    color: #94a3b8;
+    color: #94a3b8 !important;
 }
 
 html[data-theme="light"] .tela:not(#tela-boas-vindas) table {
+    background: #fff;
     color: #26364d;
 }
 
 html[data-theme="light"] .tela:not(#tela-boas-vindas) th {
-    background: #edf2f8;
-    color: #34445b;
+    background: #edf2f8 !important;
+    color: #34445b !important;
 }
 
 html[data-theme="light"] .tela:not(#tela-boas-vindas) td {
-    color: #526176;
-    border-color: #e2e8f0;
+    color: #526176 !important;
+    border-color: #e2e8f0 !important;
 }
 
-/* TEMA ESCURO */
+/* ==========================================
+   MODO ESCURO
+========================================== */
 
 html[data-theme="dark"] body {
-    color-scheme: dark;
+    background: #0b0d12 !important;
+    color: #e8edf5 !important;
 }
 
-/* RESPONSIVIDADE */
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) {
+    background-color: #0b0d12;
+    color: #e8edf5 !important;
+}
+
+html[data-theme="dark"] .nf-site-header {
+    background: rgba(12,15,22,.97) !important;
+    border-color: #252c38 !important;
+    color: #e8edf5 !important;
+}
+
+html[data-theme="dark"] .nf-main-nav a {
+    color: #b9c3d2 !important;
+}
+
+html[data-theme="dark"] .nf-brand-caption {
+    color: #8793a5 !important;
+}
+
+html[data-theme="dark"] .nf-login-link {
+    background: #151a23 !important;
+    color: #e8edf5 !important;
+    border-color: #303a49 !important;
+}
+
+html[data-theme="dark"] .nf-theme-toggle {
+    background: #171d28;
+    color: #e8edf5;
+    border-color: #354154;
+}
+
+html[data-theme="dark"] .nf-hero h1,
+html[data-theme="dark"] .nf-section-heading h2,
+html[data-theme="dark"] .nf-features-intro h2,
+html[data-theme="dark"] .nf-support h2,
+html[data-theme="dark"] .nf-updates h2 {
+    color: #f1f5fb !important;
+}
+
+html[data-theme="dark"] .nf-hero-lead,
+html[data-theme="dark"] .nf-section-heading p,
+html[data-theme="dark"] .nf-features-intro p,
+html[data-theme="dark"] .nf-support p {
+    color: #aab6c8 !important;
+}
+
+html[data-theme="dark"] .nf-shortcut-card,
+html[data-theme="dark"] .nf-step,
+html[data-theme="dark"] .nf-feature-list article,
+html[data-theme="dark"] .nf-faq-grid details,
+html[data-theme="dark"] .nf-update-card,
+html[data-theme="dark"] .nf-support {
+    background: #141923 !important;
+    color: #e8edf5 !important;
+    border-color: #2a3443 !important;
+}
+
+html[data-theme="dark"] .nf-dashboard-preview {
+    background: linear-gradient(145deg,#171e2a,#10151e) !important;
+    border-color: #303b4d !important;
+}
+
+html[data-theme="dark"] .nf-preview-metrics > div {
+    background: #1b2330 !important;
+    border-color: #303b4d !important;
+}
+
+html[data-theme="dark"] .nf-preview-metrics strong,
+html[data-theme="dark"] .nf-preview-top strong {
+    color: #e8edf5 !important;
+}
+
+html[data-theme="dark"] .nf-trust-strip {
+    background: #141923 !important;
+    border-color: #2a3443 !important;
+    color: #aab6c8 !important;
+}
+
+html[data-theme="dark"] .nf-footer {
+    background: #0d1118 !important;
+    border-color: #252c38 !important;
+    color: #e8edf5 !important;
+}
+
+html[data-theme="dark"] .nf-footer * {
+    color: #aab6c8;
+}
+
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) h1,
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) h2,
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) h3,
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) h4,
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) label {
+    color: #e8edf5;
+}
+
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) select,
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) textarea {
+    background: #151b26 !important;
+    color: #e8edf5 !important;
+    border-color: #354154 !important;
+}
+
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) input::placeholder,
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) textarea::placeholder {
+    color: #8793a5 !important;
+}
+
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) table {
+    background: #141923;
+    color: #e8edf5;
+}
+
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) th {
+    background: #202a38 !important;
+    color: #e8edf5 !important;
+}
+
+html[data-theme="dark"] .tela:not(#tela-boas-vindas) td {
+    color: #c1cad7 !important;
+    border-color: #303b4d !important;
+}
+
+/* ==========================================
+   RESPONSIVIDADE
+========================================== */
 
 @media (max-width: 760px) {
     .nf-theme-toggle {
