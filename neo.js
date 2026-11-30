@@ -564,6 +564,24 @@ document.getElementById('ir-para-recuperar')?.addEventListener('click', (e) => {
 document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 document.getElementById('btn-ir-para-login')?.addEventListener('click', () => mostrarTela('tela-login'));
+// ==========================================
+// NEO FLUX - RETORNO À PÁGINA INICIAL
+// ==========================================
+
+document.querySelectorAll('[data-home-return]').forEach(elemento => {
+    elemento.addEventListener('click', event => {
+        event.preventDefault();
+
+        mostrarTela('tela-boas-vindas');
+
+        history.replaceState(null, '', '#inicio');
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    });
+});
 
 document.getElementById('btn-comparar-planos')?.addEventListener('click', () => { document.getElementById('modal-comparar').style.display = 'flex'; });
 document.getElementById('btn-fechar-modal-comparar')?.addEventListener('click', () => { document.getElementById('modal-comparar').style.display = 'none'; });
