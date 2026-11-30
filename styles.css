@@ -1935,3 +1935,57 @@ main:has(#tela-neo-atendente.ativa) {
     padding: 12px;
     cursor: pointer;
 }
+
+
+/* REDESIGN NEO FLUX — camada visual complementar */
+/* =========================================================
+   NEO FLUX — REDESIGN INSTITUCIONAL 2026
+   Camada visual da página inicial; mantém as telas e IDs
+   utilizados pelo neo.js e pelos demais módulos.
+   ========================================================= */
+:root{
+  --nf-bg:#070912;--nf-surface:#101525;--nf-surface-2:#151d31;
+  --nf-line:rgba(154,177,220,.16);--nf-muted:#a6b0c4;
+  --nf-cyan:#00d2ff;--nf-purple:#8a2be2;
+  --nf-grad:linear-gradient(115deg,#00d2ff 0%,#6e72ff 52%,#a855f7 100%);
+}
+html{scroll-behavior:smooth}
+body{background:var(--nf-bg)!important;background-image:radial-gradient(ellipse at 12% 8%,rgba(0,210,255,.13),transparent 34%),radial-gradient(ellipse at 88% 18%,rgba(138,43,226,.15),transparent 34%),linear-gradient(180deg,#080b16 0%,#070912 70%)!important;color:#f7f9ff}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,black,transparent 75%)}
+header{position:relative!important;width:min(1200px,calc(100% - 48px))!important;margin:18px auto 0!important;padding:12px 22px!important;min-height:82px;display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;gap:18px;background:rgba(13,18,33,.78);border:1px solid var(--nf-line);border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.22);backdrop-filter:blur(18px);z-index:20}
+header .logo{width:132px;max-width:132px;max-height:58px;object-fit:contain;animation:none;filter:drop-shadow(0 0 18px rgba(0,210,255,.2))}
+header p{margin:0!important;font-size:.72rem!important;letter-spacing:.12em!important;color:#aebbd0!important;text-transform:uppercase;line-height:1.5}
+header p:last-child{padding-left:18px;border-left:1px solid var(--nf-line)}
+main:has(#tela-boas-vindas.ativa){max-width:100%!important;padding:0 24px 80px!important;overflow:visible}
+#tela-boas-vindas{max-width:1200px;margin:0 auto}
+#tela-boas-vindas .hero-container{width:100%;max-width:none;padding:68px 0 30px}
+#tela-boas-vindas .hero-topo{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:stretch}
+#tela-boas-vindas .hero-titulo-box{padding:42px 0 32px;max-width:720px}
+#tela-boas-vindas .badge-novo{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border:1px solid rgba(0,210,255,.32);border-radius:999px;background:rgba(0,210,255,.08);color:#a8efff;font-size:.78rem;font-weight:600;letter-spacing:.02em}
+#tela-boas-vindas .hero-titulo{font-size:clamp(3rem,6.4vw,5.7rem)!important;line-height:1.04!important;letter-spacing:-.065em!important;font-weight:700!important;margin:25px 0 22px!important;max-width:780px}
+#tela-boas-vindas .texto-gradiente{background:var(--nf-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#tela-boas-vindas .hero-subtexto-lado{max-width:580px;color:#b4bfd2;font-size:1.08rem;line-height:1.85}
+#tela-boas-vindas .hero-info-box{align-self:center;padding:30px 32px!important;border:1px solid var(--nf-line)!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(21,29,49,.96),rgba(13,18,32,.9))!important;box-shadow:0 24px 80px rgba(0,0,0,.24)!important;position:relative;overflow:hidden}
+#tela-boas-vindas .hero-info-box:before{content:"";position:absolute;width:190px;height:190px;right:-90px;top:-100px;border-radius:50%;background:rgba(0,210,255,.12);filter:blur(5px)}
+#tela-boas-vindas .info-header{position:relative;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+#tela-boas-vindas .info-header h3{font-size:1.08rem;font-weight:650}
+#tela-boas-vindas .icone-info{color:var(--nf-cyan)}
+#tela-boas-vindas .hero-info-box p{position:relative;color:#aeb9cd;line-height:1.85;font-size:.93rem}
+#tela-boas-vindas .hero-centro{margin-top:20px;padding:32px 36px!important;border:1px solid rgba(119,144,193,.18);border-radius:24px;background:linear-gradient(115deg,rgba(0,210,255,.075),rgba(138,43,226,.10)),rgba(14,19,34,.88);text-align:left!important;display:grid;grid-template-columns:1fr auto;gap:12px 28px;align-items:center}
+#tela-boas-vindas .hero-subtitulo{grid-column:1;max-width:650px;color:#d5deed;font-size:1.08rem;line-height:1.75;margin:0!important}
+#tela-boas-vindas .botao-hero{grid-column:2;grid-row:1/3;min-width:190px;min-height:54px;border:0!important;border-radius:13px!important;background:var(--nf-grad)!important;color:#07101b!important;font-weight:750!important;box-shadow:0 12px 35px rgba(0,176,255,.2);transition:transform .2s,box-shadow .2s}
+#tela-boas-vindas .botao-hero:hover{transform:translateY(-3px);box-shadow:0 17px 42px rgba(0,176,255,.32)}
+#tela-boas-vindas .market-publico-link{grid-column:1;justify-self:start;margin-top:5px;padding:10px 0!important;background:transparent!important;color:#9beaff!important;border:0!important;text-decoration:none;font-weight:600}
+#tela-boas-vindas .market-publico-link:hover{text-decoration:underline}
+#tela-boas-vindas .link-troca{grid-column:1/-1;margin:14px 0 0!important;color:#8f9bb1;font-size:.9rem}
+#tela-boas-vindas .link-troca a{color:#9beaff;font-weight:600;text-decoration:none}
+/* Conteúdo abaixo da dobra mantém seus componentes, mas ganha acabamento */
+#tela-boas-vindas h2{letter-spacing:-.035em}
+#tela-boas-vindas .card,#tela-boas-vindas [class*="card"],#tela-boas-vindas [class*="feature"]{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+#tela-boas-vindas .card:hover,#tela-boas-vindas [class*="card"]:hover{border-color:rgba(0,210,255,.32)}
+/* Telas internas preservadas: apenas harmonização de superfícies e foco */
+.tela:not(#tela-boas-vindas) input,.tela:not(#tela-boas-vindas) select,.tela:not(#tela-boas-vindas) textarea{border-color:var(--nf-line)}
+button,a{transition:all .2s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--nf-cyan);outline-offset:3px}
+@media(max-width:800px){header{width:calc(100% - 28px)!important;margin-top:12px!important;padding:12px 15px!important;min-height:70px}header .logo{width:105px;max-width:105px}header p{font-size:.58rem!important}header p:last-child{padding-left:10px}main:has(#tela-boas-vindas.ativa){padding:0 16px 55px!important}#tela-boas-vindas .hero-container{padding-top:38px}#tela-boas-vindas .hero-topo{grid-template-columns:1fr;gap:12px}#tela-boas-vindas .hero-titulo-box{padding:28px 0 15px}#tela-boas-vindas .hero-titulo{font-size:clamp(2.65rem,12vw,4.3rem)!important}#tela-boas-vindas .hero-info-box{padding:23px!important}#tela-boas-vindas .hero-centro{grid-template-columns:1fr;padding:24px!important;gap:12px}#tela-boas-vindas .hero-subtitulo,#tela-boas-vindas .botao-hero,#tela-boas-vindas .market-publico-link,#tela-boas-vindas .link-troca{grid-column:1;grid-row:auto}#tela-boas-vindas .botao-hero{width:100%;margin-top:8px}}
+@media(max-width:430px){header{gap:8px}header p{font-size:.5rem!important;letter-spacing:.06em!important}header p:last-child{max-width:112px}#tela-boas-vindas .hero-subtexto-lado{font-size:.98rem}}
