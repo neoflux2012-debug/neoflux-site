@@ -1,35 +1,3 @@
-/* NEO FLUX — AJUSTE DE LAYOUT DA HOME PÚBLICA
-   Regras isoladas para a página inicial. Não altera os painéis internos. */
-:root { --nfl-container: 1200px; }
-*, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-
-/* A home precisa ocupar a largura da página, sem herdar a coluna estreita do sistema. */
-body { overflow-x: hidden; }
-body > header.nf-site-header { width: min(var(--nfl-container), calc(100% - 48px)) !important; }
-main:has(> #tela-boas-vindas.ativa) {
-  display: block !important;
-  width: 100% !important;
-  max-width: none !important;
-  padding: 0 24px 72px !important;
-  margin: 0 auto !important;
-  overflow: visible !important;
-}
-#tela-boas-vindas.nf-home {
-  display: block !important;
-  width: 100% !important;
-  max-width: none !important;
-  margin: 0 auto !important;
-  padding: 0 !important;
-  overflow: visible !important;
-}
-#tela-boas-vindas.nf-home > .nf-hero,
-#tela-boas-vindas.nf-home > .nf-trust-strip,
-#tela-boas-vindas.nf-home > .nf-section,
-#tela-boas-vindas.nf-home > .nf-support,
-#tela-boas-vindas.nf-home > .nf-footer {
-  width: min(var(--nfl-container), 100%) !important;
-  max-width: var(--nfl-container) !important;
   margin-left: auto !important;
   margin-right: auto !important;
   float: none !important;
