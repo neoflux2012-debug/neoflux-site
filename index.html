@@ -11,6 +11,21 @@
     <link rel="stylesheet" href="./neowave.css">
     <link rel="stylesheet" href="./neo-redesign.css?v=1">
     <link rel="stylesheet" href="./neo-layout-fix.css?v=2">
+<link rel="stylesheet" href="./neo-theme.css?v=1">
+
+<script>
+(function () {
+    let tema = 'light';
+
+    try {
+        tema = localStorage.getItem('neoflux-theme') === 'dark'
+            ? 'dark'
+            : 'light';
+    } catch (e) {}
+
+    document.documentElement.dataset.theme = tema;
+})();
+</script>
     <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script> 
