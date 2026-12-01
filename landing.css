@@ -229,3 +229,33 @@ body:has(#tela-boas-vindas.ativa) { align-items:stretch; }
 .planos-voltar-inicio { text-align:center; margin-top:25px; }
 @media(max-width:1000px) { .planos-cards-novos { grid-template-columns:repeat(2,minmax(0,1fr)); } .areas-negocio-grid { grid-template-columns:1fr; max-width:620px; } .area-negocio-card { min-height:190px; } }
 @media(max-width:560px) { .tela-planos-nova { width:calc(100% - 24px); padding-top:35px; } .planos-cards-novos { grid-template-columns:1fr; } .planos-segmento-topo { align-items:flex-start; flex-direction:column; } .card-plano-novo { padding:22px; } }
+
+
+/* Feedbacks e depoimento em vídeo — identidade Neo Flux */
+.landing-testimonials,.landing-video-testimonial { padding: clamp(52px,7vw,88px) 0; border-top:1px solid var(--landing-line); }
+.landing-review-note { max-width:900px; margin:0 auto 20px; padding:12px 16px; border:1px solid rgba(0,210,255,.24); border-radius:10px; background:rgba(0,210,255,.055); color:#b9dce4; font-size:.8rem; text-align:center; }
+.landing-review-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.landing-review-card { padding:24px; border:1px solid rgba(255,255,255,.1); border-radius:16px; background:linear-gradient(145deg,rgba(24,24,34,.96),rgba(12,12,17,.96)); box-shadow:0 14px 35px rgba(0,0,0,.18); transition:transform .25s,border-color .25s; }
+.landing-review-card:hover { transform:translateY(-4px); border-color:rgba(0,210,255,.35); }
+.landing-review-stars { color:#ffc857; letter-spacing:3px; font-size:1.15rem; }
+.landing-review-stars span { color:#555563; }
+.landing-review-rating { margin-top:8px; color:#fff; font-size:1.15rem; font-weight:700; }
+.landing-review-rating span { color:#9393a2; font-size:.78rem; font-weight:400; }
+.landing-review-card>p { text-align:left; margin:16px 0 22px; color:#c1c1cc; font-size:.9rem; line-height:1.8; }
+.landing-review-meta { display:flex; align-items:center; gap:10px; padding-top:16px; border-top:1px solid var(--landing-line); }
+.landing-review-avatar { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,rgba(0,210,255,.2),rgba(138,43,226,.3)); border:1px solid rgba(0,210,255,.25); color:#fff; font-size:.75rem; font-weight:700; flex-shrink:0; }
+.landing-review-meta>span:nth-child(2) { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.landing-review-meta strong { font-size:.8rem; }
+.landing-review-meta small { color:#8e8e9c; font-size:.68rem; }
+.landing-review-meta time { margin-left:auto; color:#8e8e9c; font-size:.68rem; white-space:nowrap; }
+.landing-video-card { display:grid; grid-template-columns:minmax(280px,.9fr) minmax(0,1fr); gap:clamp(24px,5vw,54px); align-items:center; max-width:1000px; margin:0 auto; padding:clamp(18px,3vw,30px); border:1px solid rgba(255,255,255,.12); border-radius:20px; background:linear-gradient(145deg,rgba(25,25,35,.97),rgba(10,10,15,.97)); box-shadow:0 24px 65px rgba(0,0,0,.28); }
+.landing-video-frame { width:100%; max-width:390px; margin:0 auto; aspect-ratio:9/16; overflow:hidden; border-radius:14px; background:#08080c; border:1px solid rgba(255,255,255,.1); }
+.landing-video-frame iframe { width:100%; height:100%; display:block; border:0; }
+.landing-video-copy h3 { font-size:clamp(1.5rem,3vw,2.25rem); margin:15px 0 10px; }
+.landing-video-copy>p { text-align:left; color:#b6b6c2; line-height:1.8; }
+.landing-video-tag { display:inline-flex; align-items:center; gap:8px; color:var(--cor-azul); font-size:.72rem; font-weight:700; letter-spacing:.1em; }
+.landing-video-tag svg { width:17px; }
+.landing-video-copy .landing-primary { text-decoration:none!important; margin-top:12px; }
+.landing-video-copy .landing-primary svg { width:17px; }
+@media(max-width:850px) { .landing-review-grid { grid-template-columns:1fr 1fr; } .landing-video-card { grid-template-columns:minmax(220px,.8fr) minmax(0,1fr); } }
+@media(max-width:600px) { .landing-review-grid { grid-template-columns:1fr; } .landing-review-card { padding:21px; } .landing-video-card { grid-template-columns:1fr; } .landing-video-frame { max-width:330px; } .landing-video-copy { text-align:center; } .landing-video-copy>p { text-align:center; } }
