@@ -8,7 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css">
-    <link rel="stylesheet" href="./neowave.css">\n    <link rel="stylesheet" href="./landing.css">
+    <link rel="stylesheet" href="./neowave.css">
+    <link rel="stylesheet" href="./landing.css">
     <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script> 
@@ -273,31 +274,57 @@
             </footer>
         </section>
 
-        <!-- TELA 2: ESCOLHA DE PLANOS -->
-        <section id="tela-planos" class="tela">
-            <h2>Escolha o plano ideal para você</h2>
-            <div class="container-planos">
-                <div class="card-plano" data-plano="start"><h3>Start</h3><p class="preco">R$ 49,99</p><button class="btn-selecionar-plano">Selecionar</button></div>
-                <div class="card-plano" data-plano="pro"><h3>Pro</h3><p class="preco">R$ 79,99</p><button class="btn-selecionar-plano">Selecionar</button></div>
-                <div class="card-plano" data-plano="elite"><h3>Elite</h3><p class="preco">R$ 99,99</p><button class="btn-selecionar-plano">Selecionar</button></div>
-                <div class="card-plano" data-plano="elite_premium"><h3>Elite Premium</h3><p class="preco">R$ 149,99</p><button class="btn-selecionar-plano">Selecionar</button></div>
-
-                <div class="card-plano" id="card-fvm" data-plano="fvm">
-                    <h3>FVM</h3>
-                    <p class="subtitulo-fvm">Faça Você Mesmo</p>
-                    <p class="preco">R$ 49,99+</p>
-                    <button class="btn-abrir-fvm" id="btn-abrir-fvm">Ver Planos FVM</button>
-                </div>
+        <!-- TELA 2: ESCOLHA DA ÁREA E PLANOS -->
+        <section id="tela-planos" class="tela tela-planos-nova">
+            <div class="planos-topo">
+                <span class="landing-eyebrow">PLANOS NEO FLUX</span>
+                <h2 id="titulo-escolha-plano">Qual é a área do seu negócio?</h2>
+                <p id="subtitulo-escolha-plano">Selecione o segmento para ver os planos feitos para sua operação.</p>
             </div>
 
-            <div style="text-align: center; margin-top: 25px;">
-                <button id="btn-comparar-planos">
-                    <i data-lucide="bar-chart-3" style="width: 18px;"></i>
-                    Comparar Assinaturas
+            <div id="seletor-area-negocio" class="areas-negocio-grid">
+                <button type="button" class="area-negocio-card" data-area="festas">
+                    <span class="area-negocio-icon"><i data-lucide="party-popper"></i></span>
+                    <strong>Locação de Festas</strong>
+                    <span>Gestão de festas, locações, contratos e operação.</span>
+                    <em>Ver 4 planos <i data-lucide="arrow-right"></i></em>
+                </button>
+                <button type="button" class="area-negocio-card" data-area="fvm">
+                    <span class="area-negocio-icon"><i data-lucide="store"></i></span>
+                    <strong>FVM — Faça Você Mesmo</strong>
+                    <span>Uma plataforma adaptada para outros tipos de negócio.</span>
+                    <em>Ver planos FVM <i data-lucide="arrow-right"></i></em>
+                </button>
+                <button type="button" class="area-negocio-card area-indisponivel" disabled aria-disabled="true">
+                    <span class="area-negocio-icon"><i data-lucide="utensils"></i></span>
+                    <strong>Restaurante</strong>
+                    <span>Planos Food para restaurantes e alimentação.</span>
+                    <em>Em breve</em>
                 </button>
             </div>
 
-            <p class="link-troca" style="margin-top: 20px;"><a href="#" id="voltar-inicio">Voltar</a></p>
+            <div id="painel-planos-segmento" hidden>
+                <div class="planos-segmento-topo">
+                    <button type="button" id="btn-voltar-areas" class="planos-voltar"><i data-lucide="arrow-left"></i> Áreas do negócio</button>
+                    <span id="selo-segmento" class="segmento-selecionado">Locação de Festas</span>
+                </div>
+                <div id="planos-festas" class="container-planos planos-cards-novos" hidden>
+                    <article class="card-plano card-plano-novo" data-plano="start"><span class="plano-etiqueta">ESSENCIAL</span><h3>Start</h3><p class="plano-descricao">O essencial para organizar seu negócio.</p><p class="preco">R$ 49,99 <small>/mês</small></p><ul><li>Gestão da operação</li><li>Organização de clientes e festas</li><li>Recursos essenciais</li></ul><button class="btn-selecionar-plano">Escolher Start <i data-lucide="arrow-right"></i></button></article>
+                    <article class="card-plano card-plano-novo" data-plano="pro"><span class="plano-etiqueta">MAIS RECURSOS</span><h3>Pro</h3><p class="plano-descricao">Mais ferramentas para crescer.</p><p class="preco">R$ 79,99 <small>/mês</small></p><ul><li>Tudo do Start</li><li>Recursos adicionais de gestão</li><li>Mais controle da operação</li></ul><button class="btn-selecionar-plano">Escolher Pro <i data-lucide="arrow-right"></i></button></article>
+                    <article class="card-plano card-plano-novo plano-destaque" data-plano="elite"><span class="plano-etiqueta">RECOMENDADO</span><h3>Elite</h3><p class="plano-descricao">Controle avançado para sua operação.</p><p class="preco">R$ 99,99 <small>/mês</small></p><ul><li>Tudo do Pro</li><li>Mais ferramentas de análise</li><li>Gestão avançada</li></ul><button class="btn-selecionar-plano">Escolher Elite <i data-lucide="arrow-right"></i></button></article>
+                    <article class="card-plano card-plano-novo" data-plano="elite_premium"><span class="plano-etiqueta">COMPLETO</span><h3>Elite Premium</h3><p class="plano-descricao">A experiência mais completa.</p><p class="preco">R$ 149,99 <small>/mês</small></p><ul><li>Tudo do Elite</li><li>Recursos premium</li><li>Ferramentas extras para gestão</li></ul><button class="btn-selecionar-plano">Escolher Premium <i data-lucide="arrow-right"></i></button></article>
+                </div>
+                <div id="planos-fvm" class="container-planos planos-cards-novos" hidden>
+                    <article class="card-plano card-plano-novo" data-plano="fvm_start"><span class="plano-etiqueta">ESSENCIAL</span><h3>FVM Start</h3><p class="plano-descricao">Comece a organizar seu negócio.</p><p class="preco">R$ 49,99 <small>/mês</small></p><ul><li>Estrutura para seu segmento</li><li>Gestão essencial</li><li>Ideal para começar</li></ul><button class="btn-selecionar-plano">Escolher FVM Start <i data-lucide="arrow-right"></i></button></article>
+                    <article class="card-plano card-plano-novo" data-plano="fvm_pro"><span class="plano-etiqueta">MAIS RECURSOS</span><h3>FVM Pro</h3><p class="plano-descricao">Para negócios em crescimento.</p><p class="preco">R$ 79,99 <small>/mês</small></p><ul><li>Tudo do FVM Start</li><li>Recursos adicionais</li><li>Mais controle diário</li></ul><button class="btn-selecionar-plano">Escolher FVM Pro <i data-lucide="arrow-right"></i></button></article>
+                    <article class="card-plano card-plano-novo plano-destaque" data-plano="fvm_elite"><span class="plano-etiqueta">RECOMENDADO</span><h3>FVM Elite</h3><p class="plano-descricao">Mais visão e controle do negócio.</p><p class="preco">R$ 99,99 <small>/mês</small></p><ul><li>Tudo do FVM Pro</li><li>Recursos avançados</li><li>Mais ferramentas de análise</li></ul><button class="btn-selecionar-plano">Escolher FVM Elite <i data-lucide="arrow-right"></i></button></article>
+                    <article class="card-plano card-plano-novo" data-plano="fvm_elite_premium"><span class="plano-etiqueta">COMPLETO</span><h3>FVM Elite Premium</h3><p class="plano-descricao">A experiência FVM mais completa.</p><p class="preco">R$ 149,99 <small>/mês</small></p><ul><li>Tudo do FVM Elite</li><li>Recursos premium</li><li>Mais flexibilidade de gestão</li></ul><button class="btn-selecionar-plano">Escolher Premium <i data-lucide="arrow-right"></i></button></article>
+                </div>
+                <div class="planos-rodape-acoes">
+                    <button id="btn-comparar-planos"><i data-lucide="bar-chart-3"></i> Comparar assinaturas</button>
+                </div>
+            </div>
+            <p class="link-troca planos-voltar-inicio"><a href="#" id="voltar-inicio">Voltar ao início</a></p>
         </section>
                 <!-- TELA 3: TERMOS -->
         <section id="tela-termos" class="tela">
@@ -2501,5 +2528,6 @@
     if (window.lucide) window.lucide.createIcons();
 })();
 </script>
-\n</body>
+
+</body>
 </html>
