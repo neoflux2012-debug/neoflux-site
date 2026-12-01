@@ -1673,7 +1673,39 @@ document.getElementById("neo-form-comunicado")?.addEventListener("submit", async
 // RENDERIZA ÍCONES CRIADOS DINAMICAMENTE
 // ==========================================
 
-const lucideObserver = new MutationObserver(() => {
-    if (window.lucide) window.lucide.createIcons();
+if (window.lucide) {
+    window.lucide.createIcons();
+}
+
+const lucideObserver = new MutationObserver((mutacoes) => {
+
+    const encontrouIcone = mutacoes.some(mutacao =>
+        [...mutacao.addedNodes].some(no =>
+            no.nodeType === 1 &&
+            (
+                no.matches?.("[data-lucide]") ||
+                no.querySelector?.("[data-lucide]")
+            )
+        )
+    );
+
+    if (!encontrouIcone) return;
+
+    // Evita que a própria criação dos ícones
+    // dispare o observador novamente.
+    lucideObserver.disconnect();
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+
+    lucideObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
 });
-lucideObserver.observe(document.body, { childList: true, subtree: true });
+
+lucideObserver.observe(document.body, {
+    childList: true,
+    subtree: true
+});
