@@ -100,23 +100,35 @@ main {
     flex-direction: column;
 }
 
-/* 🔹 FAZ A TELA INICIAL OCUPAR 100% DA LARGURA DA TELA */
+/* 🔹 AJUSTE DE LARGURA PARA AS TELAS */
 main:has(#tela-boas-vindas.ativa) { 
     max-width: 100vw !important; 
-    padding: 0 5vw !important; /* 5vw dá um respiro nas bordas */
+    padding: 0 !important; 
     overflow-x: hidden;
 }
 
 main:has(#tela-subsite.ativa) { max-width: 1200px !important; }
 main:has(#tela-admin-painel.ativa) { max-width: 1400px !important; }
 
+/* 🔹 CORREÇÃO DA TROCA DE TELAS */
 .tela {
-    display: none;
+    display: none !important; /* O !important é essencial aqui */
     animation: fadeIn 0.45s cubic-bezier(0.4, 0, 0.2, 1);
     width: 100%;
 }
 
-.tela.ativa { display: block; }
+.tela.ativa { 
+    display: block !important; /* Força a tela ativa a aparecer */
+}
+
+/* 🔹 GARANTE QUE A NOVA HOME (nf-home) OBEDEÇA A REGRA */
+.nf-home {
+    display: none !important;
+}
+
+.nf-home.ativa {
+    display: block !important;
+}
 
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(12px); }
