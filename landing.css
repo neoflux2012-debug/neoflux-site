@@ -231,157 +231,240 @@ body:has(#tela-boas-vindas.ativa) { align-items:stretch; }
 @media(max-width:560px) { .tela-planos-nova { width:calc(100% - 24px); padding-top:35px; } .planos-cards-novos { grid-template-columns:1fr; } .planos-segmento-topo { align-items:flex-start; flex-direction:column; } .card-plano-novo { padding:22px; } }
 
 
-/* Feedbacks e depoimento em vídeo — identidade Neo Flux */
-.landing-testimonials,.landing-video-testimonial { padding: clamp(52px,7vw,88px) 0; border-top:1px solid var(--landing-line); }
-.landing-review-note { max-width:900px; margin:0 auto 20px; padding:12px 16px; border:1px solid rgba(0,210,255,.24); border-radius:10px; background:rgba(0,210,255,.055); color:#b9dce4; font-size:.8rem; text-align:center; }
-.landing-review-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
-.landing-review-card { padding:24px; border:1px solid rgba(255,255,255,.1); border-radius:16px; background:linear-gradient(145deg,rgba(24,24,34,.96),rgba(12,12,17,.96)); box-shadow:0 14px 35px rgba(0,0,0,.18); transition:transform .25s,border-color .25s; }
-.landing-review-card:hover { transform:translateY(-4px); border-color:rgba(0,210,255,.35); }
-.landing-review-stars { color:#ffc857; letter-spacing:3px; font-size:1.15rem; }
-.landing-review-stars span { color:#555563; }
-.landing-review-rating { margin-top:8px; color:#fff; font-size:1.15rem; font-weight:700; }
-.landing-review-rating span { color:#9393a2; font-size:.78rem; font-weight:400; }
-.landing-review-card>p { text-align:left; margin:16px 0 22px; color:#c1c1cc; font-size:.9rem; line-height:1.8; }
-.landing-review-meta { display:flex; align-items:center; gap:10px; padding-top:16px; border-top:1px solid var(--landing-line); }
-.landing-review-avatar { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,rgba(0,210,255,.2),rgba(138,43,226,.3)); border:1px solid rgba(0,210,255,.25); color:#fff; font-size:.75rem; font-weight:700; flex-shrink:0; }
-.landing-review-meta>span:nth-child(2) { display:flex; flex-direction:column; gap:2px; min-width:0; }
-.landing-review-meta strong { font-size:.8rem; }
-.landing-review-meta small { color:#8e8e9c; font-size:.68rem; }
-.landing-review-meta time { margin-left:auto; color:#8e8e9c; font-size:.68rem; white-space:nowrap; }
-.landing-video-card { display:grid; grid-template-columns:minmax(280px,.9fr) minmax(0,1fr); gap:clamp(24px,5vw,54px); align-items:center; max-width:1000px; margin:0 auto; padding:clamp(18px,3vw,30px); border:1px solid rgba(255,255,255,.12); border-radius:20px; background:linear-gradient(145deg,rgba(25,25,35,.97),rgba(10,10,15,.97)); box-shadow:0 24px 65px rgba(0,0,0,.28); }
-.landing-video-frame { width:100%; max-width:390px; margin:0 auto; aspect-ratio:9/16; overflow:hidden; border-radius:14px; background:#08080c; border:1px solid rgba(255,255,255,.1); }
-.landing-video-frame iframe { width:100%; height:100%; display:block; border:0; }
-.landing-video-copy h3 { font-size:clamp(1.5rem,3vw,2.25rem); margin:15px 0 10px; }
-.landing-video-copy>p { text-align:left; color:#b6b6c2; line-height:1.8; }
-.landing-video-tag { display:inline-flex; align-items:center; gap:8px; color:var(--cor-azul); font-size:.72rem; font-weight:700; letter-spacing:.1em; }
-.landing-video-tag svg { width:17px; }
-.landing-video-copy .landing-primary { text-decoration:none!important; margin-top:12px; }
-.landing-video-copy .landing-primary svg { width:17px; }
-@media(max-width:850px) { .landing-review-grid { grid-template-columns:1fr 1fr; } .landing-video-card { grid-template-columns:minmax(220px,.8fr) minmax(0,1fr); } }
-@media(max-width:600px) { .landing-review-grid { grid-template-columns:1fr; } .landing-review-card { padding:21px; } .landing-video-card { grid-template-columns:1fr; } .landing-video-frame { max-width:330px; } .landing-video-copy { text-align:center; } .landing-video-copy>p { text-align:center; } }
+/* ==========================================
+   NEO FLUX — CADASTRO GUIADO RESPONSIVO
+========================================== */
+.neo-auth-screen {
+    width: min(100% - 28px, 560px) !important;
+    max-width: 560px !important;
+    margin: 28px auto !important;
+}
+.neo-auth-card {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(22px, 5vw, 42px);
+    border: 1px solid rgba(0, 210, 255, .26);
+    border-radius: 26px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(138,43,226,.22), transparent 38%),
+      radial-gradient(circle at 0% 100%, rgba(0,210,255,.10), transparent 42%),
+      linear-gradient(145deg, #11121b, #090a10 72%);
+    box-shadow: 0 24px 80px rgba(0,0,0,.35), 0 0 32px rgba(138,43,226,.10);
+    color: #f8f9ff;
+}
+.neo-auth-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 26px;
+    color: #fff;
+    font-size: .82rem;
+    font-weight: 800;
+    letter-spacing: .18em;
+}
+.neo-auth-orb {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00d2ff, #8a2be2);
+    box-shadow: 0 0 18px rgba(0,210,255,.65);
+}
+.neo-auth-progress {
+    width: 100%;
+    height: 5px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255,255,255,.10);
+}
+#cadastro-progresso-barra {
+    display: block;
+    width: 25%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #00d2ff, #8a2be2);
+    box-shadow: 0 0 14px rgba(0,210,255,.28);
+    transition: width .28s ease;
+}
+.neo-auth-step {
+    margin: 0 0 24px;
+    color: #9e9eb8;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .15em;
+}
+.neo-auth-step-panel {
+    animation: neoAuthEnter .28s ease both;
+}
+.neo-auth-step-panel[hidden] { display: none !important; }
+.neo-auth-icon {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(0,210,255,.28);
+    border-radius: 17px;
+    background: linear-gradient(135deg, rgba(0,210,255,.13), rgba(138,43,226,.20));
+    color: #5de2ff;
+}
+.neo-auth-icon svg { width: 26px; height: 26px; }
+.neo-auth-card h2 {
+    margin: 0 0 10px;
+    color: #fff;
+    font-size: clamp(1.55rem, 5vw, 2.05rem);
+    line-height: 1.15;
+    letter-spacing: -.035em;
+}
+.neo-auth-card p {
+    color: #b5b7ca;
+    line-height: 1.6;
+}
+.neo-auth-step-panel > p { margin: 0 0 25px; }
+.neo-auth-card label:not(.neo-auth-check) {
+    display: block;
+    margin: 0 0 8px;
+    color: #e5e7f5;
+    font-size: .88rem;
+    font-weight: 650;
+}
+.neo-auth-card input:not([type="checkbox"]) {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 54px;
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    border: 1px solid #34364c;
+    border-radius: 13px;
+    outline: none;
+    background: rgba(5,6,12,.82);
+    color: #fff;
+    font: inherit;
+    font-size: 1rem;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.neo-auth-card input:not([type="checkbox"]):focus {
+    border-color: #00d2ff;
+    background: #080b14;
+    box-shadow: 0 0 0 4px rgba(0,210,255,.10);
+}
+.neo-auth-card input::placeholder { color: #70748c; }
+.neo-auth-hint {
+    display: block;
+    margin: -7px 0 16px !important;
+    color: #9296ad !important;
+    font-size: .79rem;
+}
+.neo-auth-error {
+    padding: 10px 12px;
+    border: 1px solid rgba(255,91,111,.35);
+    border-radius: 10px;
+    background: rgba(255,91,111,.08);
+    color: #ff9ca8 !important;
+    font-size: .85rem;
+}
+.neo-auth-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 26px;
+}
+.neo-auth-actions > button { flex: 1; min-height: 50px; }
+.neo-auth-actions .botao-principal,
+.neo-auth-card .botao-principal {
+    border: 0;
+    border-radius: 13px;
+    background: linear-gradient(110deg, #00bfe9, #7438d2 82%);
+    color: #fff;
+    font-weight: 750;
+    box-shadow: 0 8px 22px rgba(69,83,230,.23);
+    transition: transform .2s, filter .2s, box-shadow .2s;
+}
+.neo-auth-actions .botao-principal:hover,
+.neo-auth-card .botao-principal:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.09);
+    box-shadow: 0 12px 28px rgba(69,83,230,.32);
+}
+.neo-auth-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 1px solid #34364c;
+    border-radius: 12px;
+    background: rgba(255,255,255,.035);
+    color: #d7d9e8;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+}
+.neo-auth-login-link,
+.neo-auth-footnote {
+    margin: 22px 0 0;
+    text-align: center;
+    font-size: .86rem;
+}
+.neo-auth-login-link a,
+.neo-auth-card > a,
+.neo-auth-terms a {
+    color: #52ddff;
+    font-weight: 700;
+    text-decoration: none;
+}
+.neo-auth-login-link a:hover,
+.neo-auth-card > a:hover,
+.neo-auth-terms a:hover { text-decoration: underline; }
+.neo-auth-footnote { color: #858aa2 !important; font-size: .76rem; }
+.neo-auth-footnote strong { color: #c6b2ff; }
+.neo-auth-terms {
+    margin: 18px 0 16px;
+    padding: 13px 14px;
+    border: 1px solid #34364c;
+    border-radius: 12px;
+    background: rgba(255,255,255,.025);
+}
+.neo-auth-terms summary { cursor: pointer; color: #e2ddff; font-weight: 700; }
+.neo-auth-terms-copy {
+    max-height: 190px;
+    margin: 12px 0;
+    overflow: auto;
+    color: #c4c6d5;
+    font-size: .83rem;
+    line-height: 1.6;
+}
+.neo-auth-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: #d9dbea;
+    font-size: .85rem;
+    line-height: 1.45;
+}
+.neo-auth-check input { margin-top: 3px; accent-color: #8a2be2; }
+.neo-auth-verify { text-align: left; }
+.neo-auth-verify .neo-auth-icon { margin-top: 8px; }
+.neo-auth-verify .botao-principal { width: 100%; min-height: 52px; margin: 12px 0; }
+.neo-auth-verify .neo-auth-back { width: 100%; margin-bottom: 18px; }
+.neo-auth-status { min-height: 1.3em; font-size: .85rem; color: #7ee7ff !important; }
+@keyframes neoAuthEnter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 520px) {
+    .neo-auth-screen { width: min(100% - 20px, 560px) !important; margin: 10px auto !important; }
+    .neo-auth-card { padding: 22px 18px; border-radius: 20px; }
+    .neo-auth-brand { margin-bottom: 22px; }
+    .neo-auth-actions { flex-direction: column-reverse; }
+    .neo-auth-actions > button { width: 100%; flex: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .neo-auth-step-panel { animation: none; }
+    #cadastro-progresso-barra, .neo-auth-card input, .neo-auth-card button { transition: none; }
+}
 
-
-/* Refinamento visual da área de feedbacks — versão estática, sem carrossel */
-.landing-testimonials {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(64px, 8vw, 104px) clamp(18px, 3vw, 32px);
-  background:
-    radial-gradient(ellipse at 12% 18%, rgba(0, 210, 255, .09), transparent 36%),
-    radial-gradient(ellipse at 88% 72%, rgba(138, 43, 226, .12), transparent 34%);
-}
-.landing-testimonials::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  width: min(520px, 80vw);
-  height: min(520px, 80vw);
-  top: -280px;
-  right: -180px;
-  border: 1px solid rgba(0, 210, 255, .12);
-  border-radius: 50%;
-  box-shadow: 0 0 0 34px rgba(0,210,255,.018), 0 0 0 70px rgba(138,43,226,.018);
-  pointer-events: none;
-}
-.landing-testimonials .landing-section-heading { max-width: 760px; margin: 0 auto 30px; text-align: center; }
-.landing-testimonials .landing-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 13px;
-  border: 1px solid rgba(0,210,255,.24);
-  border-radius: 999px;
-  background: rgba(0,210,255,.06);
-  letter-spacing: .13em;
-}
-.landing-testimonials .landing-eyebrow::before {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #00d2ff;
-  box-shadow: 0 0 12px rgba(0,210,255,.75);
-}
-.landing-testimonials .landing-section-heading h2 {
-  margin: 18px 0 12px;
-  text-wrap: balance;
-  background: linear-gradient(100deg, #fff 15%, #bcefff 55%, #d6baff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.landing-testimonials .landing-section-heading p { max-width: 600px; margin-inline: auto; color: #a8a8b8; line-height: 1.8; }
-.landing-review-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  max-width: 860px;
-  margin: 0 auto 26px;
-  padding: 10px 15px;
-  border: 1px solid rgba(255,255,255,.075);
-  border-radius: 12px;
-  background: rgba(255,255,255,.025);
-  color: #858597;
-  font-size: .76rem;
-  line-height: 1.6;
-}
-.landing-review-note span { color: #8e6cff; font-size: 1rem; }
-.landing-review-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
-  gap: clamp(14px, 2vw, 22px);
-  max-width: 1180px;
-  margin: 0 auto;
-}
-.landing-review-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: clamp(22px, 2.5vw, 30px);
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,.10);
-  border-radius: 22px;
-  background: linear-gradient(145deg, rgba(25,27,41,.96), rgba(12,13,22,.98));
-  box-shadow: 0 18px 45px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.035);
-  transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease;
-}
-.landing-review-card::before {
-  content: "“";
-  position: absolute;
-  top: 6px;
-  right: 18px;
-  color: rgba(0,210,255,.11);
-  font-family: Georgia, serif;
-  font-size: 6.5rem;
-  line-height: 1;
-  pointer-events: none;
-}
-.landing-review-card:hover {
-  transform: translateY(-5px);
-  border-color: rgba(0,210,255,.34);
-  box-shadow: 0 24px 52px rgba(0,0,0,.28), 0 0 28px rgba(0,210,255,.055);
-}
-.landing-review-stars { position: relative; z-index: 1; color: #ffc857; letter-spacing: 4px; font-size: 1.22rem; text-shadow: 0 0 18px rgba(255,200,87,.16); }
-.landing-review-rating { display: inline-flex; align-items: baseline; gap: 7px; width: fit-content; margin-top: 11px; padding: 6px 10px; border: 1px solid rgba(255,200,87,.15); border-radius: 9px; background: rgba(255,200,87,.055); color: #fff; font-size: 1.1rem; font-weight: 800; }
-.landing-review-rating span { color: #9696a8; font-size: .72rem; font-weight: 500; }
-.landing-review-card>p { position: relative; flex: 1; margin: 19px 0 24px; color: #d0d0dc; font-size: .91rem; line-height: 1.85; }
-.landing-review-meta { gap: 11px; padding-top: 17px; border-top: 1px solid rgba(255,255,255,.085); }
-.landing-review-avatar { width: 43px; height: 43px; border-radius: 14px; background: linear-gradient(140deg, rgba(0,210,255,.2), rgba(138,43,226,.34)); border-color: rgba(0,210,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-.landing-review-meta strong { color: #f4f4fa; font-size: .83rem; }
-.landing-review-meta small { margin-top: 3px; color: #858598; font-size: .69rem; }
-.landing-review-meta time { color: #9b9bad; font-size: .7rem; }
-@media(max-width:850px) { .landing-review-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .landing-review-card:last-child { grid-column: 1 / -1; } }
-@media(max-width:560px) {
-  .landing-testimonials { padding: 54px 16px; }
-  .landing-review-grid { grid-template-columns: 1fr; }
-  .landing-review-card:last-child { grid-column: auto; }
-  .landing-review-card { padding: 23px; border-radius: 18px; }
-  .landing-review-card>p { margin: 16px 0 20px; }
-  .landing-review-meta time { font-size: .66rem; }
-  .landing-review-note { align-items: flex-start; text-align: left; }
-}
+.neo-auth-step-panel > .botao-principal { width: 100%; min-height: 52px; margin-top: 8px; }
