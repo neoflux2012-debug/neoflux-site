@@ -4426,3 +4426,33 @@ document.querySelectorAll("[data-neo-treino]")
     });
 
 console.log("Neo Atendente --- carregado.");
+// ==========================================
+// CORREÇÃO DE NAVEGAÇÃO - BOTÕES DA HOME
+// ==========================================
+
+document.addEventListener("DOMContentLoaded", () => {
+    // 1. Conserta o botão "Acessar" do topo
+    const btnAcessar = document.getElementById("ir-para-login");
+    if (btnAcessar) {
+        btnAcessar.addEventListener("click", (e) => {
+            e.preventDefault(); // Impede de pular para o topo
+            mostrarTela("tela-login");
+        });
+    }
+
+    // 2. Conserta os botões "Acessar meu PDV" e atalhos
+    document.querySelectorAll("[data-home-login]").forEach(botao => {
+        botao.addEventListener("click", (e) => {
+            e.preventDefault();
+            mostrarTela("tela-login");
+        });
+    });
+
+    // 3. Conserta os botões "Criar conta" da home
+    document.querySelectorAll("[data-home-create], #btn-comecar-footer").forEach(botao => {
+        botao.addEventListener("click", (e) => {
+            e.preventDefault();
+            mostrarTela("tela-planos");
+        });
+    });
+});
