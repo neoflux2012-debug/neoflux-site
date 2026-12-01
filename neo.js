@@ -423,8 +423,9 @@ async function neoCriarTesteGratis(uid, plano) {
     const ref = doc(db, 'usuarios', uid);
     return await runTransaction(db, async transaction => {
         const snap = await transaction.get(ref);
-        if (!snap.exists()) throw new Error('PERFIL_NAO_ENCONTRADO');
-        const dados = snap.data() || {};
+        // Algumas contas antigas podem ainda não ter o documento de perfil.
+        // Inicializamos o perfil dentro da mesma transação para não interromper o teste.
+        const dados = snap.exists() ? (snap.data() || {}) : {};
         if (dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true) {
             return { status: 'plano-ativo' };
         }
@@ -666,8 +667,17 @@ function mostrarTela(id) {
     }
     if (id === 'tela-login' && typeof setEtapaLoginNeo === 'function') setEtapaLoginNeo(1);
 
-    // Tela de pagamento
+    // Tela de pagamento: restaura a modalidade gratuita pendente antes de renderizar.
     if (id === 'tela-pagamento') {
+        if (!modoTesteGratisPagamento) {
+            try {
+                const planoPendente = localStorage.getItem(NEO_TRIAL_STORAGE_KEY) || '';
+                if (NEO_PLANOS_TESTE.includes(planoPendente)) {
+                    modoTesteGratisPagamento = true;
+                    planoTesteGratisPagamento = planoPendente;
+                }
+            } catch (_) {}
+        }
 
         const imgQr = document.getElementById('img-qrcode');
 
@@ -861,6 +871,17 @@ document.getElementById('btn-ir-para-login')?.addEventListener('click', async ()
     carregar(true);
     try {
         const resultado = await neoCriarTesteGratis(user.uid, plano);
+        if (resultado.status === 'trial-ativo') {
+            try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
+            modoTesteGratisPagamento = false;
+            planoTesteGratisPagamento = '';
+            const dadosAtivos = resultado.dados || {};
+            planoAtual = dadosAtivos.trialPlan || dadosAtivos.planoPreferido || plano;
+            await carregarDadosCliente(user.uid);
+            neoAtualizarBannerTesteGratis(dadosAtivos);
+            mostrarTela('tela-cliente');
+            return;
+        }
         if (resultado.status === 'plano-ativo') {
             try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
             modoTesteGratisPagamento = false;
@@ -885,8 +906,8 @@ document.getElementById('btn-ir-para-login')?.addEventListener('click', async ()
     } catch (error) {
         console.error('Falha ao ativar teste grátis pelo resumo de pagamento:', error);
         alert(error?.code === 'permission-denied'
-            ? 'O Firebase bloqueou a ativação. Confira as regras da coleção usuarios.'
-            : 'Não foi possível ativar o teste grátis. Verifique a conexão e tente novamente.');
+            ? 'O Firebase bloqueou a ativação do teste grátis. É necessário ajustar as regras da coleção usuarios para permitir ao usuário autenticado ler e atualizar somente o próprio documento. O teste não foi ativado.'
+            : `Não foi possível ativar o teste grátis${error?.message ? ': ' + error.message : '. Verifique a conexão e tente novamente.'}`);
     } finally {
         carregar(false);
     }
