@@ -60,10 +60,10 @@ body {
     background-repeat: no-repeat;
 }
 
-/* ==========================================
-   2. HEADER E LOGO
-   ========================================== */
-header {
+
+
+/* Header GLOBAL (antigo) - só o header da home usa o novo! */
+header:not(.nf-site-header) {
     width: 100%;
     padding: 40px 20px 20px;
     display: flex;
@@ -87,7 +87,6 @@ header {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-4px); }
 }
-
 /* ==========================================
    3. CONTROLE DE TELAS
    ========================================== */
@@ -100,28 +99,27 @@ main {
     flex-direction: column;
 }
 
-/* 🔹 AJUSTE DE LARGURA PARA AS TELAS */
+/* Ajuste de largura para cada tela */
 main:has(#tela-boas-vindas.ativa) { 
     max-width: 100vw !important; 
     padding: 0 !important; 
     overflow-x: hidden;
 }
-
 main:has(#tela-subsite.ativa) { max-width: 1200px !important; }
 main:has(#tela-admin-painel.ativa) { max-width: 1400px !important; }
 
-/* 🔹 CORREÇÃO DA TROCA DE TELAS */
+/* A REGRA MAIS IMPORTANTE DO ARQUIVO */
 .tela {
-    display: none !important; /* O !important é essencial aqui */
+    display: none !important;
     animation: fadeIn 0.45s cubic-bezier(0.4, 0, 0.2, 1);
     width: 100%;
 }
 
 .tela.ativa { 
-    display: block !important; /* Força a tela ativa a aparecer */
+    display: block !important;
 }
 
-/* 🔹 GARANTE QUE A NOVA HOME (nf-home) OBEDEÇA A REGRA */
+/* Home nova também obedece */
 .nf-home {
     display: none !important;
 }
@@ -130,11 +128,16 @@ main:has(#tela-admin-painel.ativa) { max-width: 1400px !important; }
     display: block !important;
 }
 
+/* A tela de boas-vindas precisa ocupar 100%, não 1200px */
+#tela-boas-vindas {
+    max-width: 100%;
+    margin: 0 auto;
+}
+
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
 }
-
 /* ==========================================
    4. TIPOGRAFIA
    ========================================== */
