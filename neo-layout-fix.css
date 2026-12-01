@@ -148,4 +148,48 @@ body > header.nf-site-header {
   .nf-footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .nf-header-actions .nf-login-link, .nf-header-actions .nf-header-cta { padding: 9px 10px !important; font-size: .72rem !important; }
 }
+/* Garante que o topo da home seja um grid de 2 colunas sem sobreposição */
+#tela-boas-vindas .hero-topo {
+    display: grid !important;
+    grid-template-columns: 1.15fr 0.85fr !important; /* Texto | Card */
+    gap: 40px !important; /* Espaço entre eles */
+    align-items: center !important;
+}
 
+/* Impede que o texto vaze para o lado do card */
+#tela-boas-vindas .hero-titulo-box {
+    max-width: 100% !important;
+    padding: 0 !important;
+    position: relative !important;
+    z-index: 1 !important;
+}
+
+/* Ajusta o tamanho do título para não quebrar o layout */
+#tela-boas-vindas .hero-titulo {
+    font-size: clamp(2.8rem, 5vw, 4.5rem) !important;
+    line-height: 1.1 !important;
+    letter-spacing: -0.04em !important;
+    word-break: break-word !important; /* Evita que palavras longas vazem */
+}
+
+/* Garante que o card fique contido na sua coluna */
+#tela-boas-vindas .hero-info-box {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+/* Ajuste para telas menores (celular) */
+@media (max-width: 900px) {
+    #tela-boas-vindas .hero-topo {
+        grid-template-columns: 1fr !important; /* Uma coluna só */
+        gap: 20px !important;
+    }
+    #tela-boas-vindas .hero-titulo {
+        font-size: 2.5rem !important;
+        text-align: center !important;
+    }
+    #tela-boas-vindas .hero-info-box {
+        margin-top: 20px !important;
+    }
+}
