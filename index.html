@@ -756,6 +756,26 @@
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+                <!-- NEO FLUX: NOVOS MÓDULOS (aditivos; recursos anteriores mantidos) -->
+                <div class="neo-suite-card">
+                    <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+                    <h3>Painel principal</h3>
+                    <p>Indicadores de faturamento, locações, pendências e estoque.</p>
+                    <button id="neo-suite-open-dashboard" type="button" class="botao-principal">Abrir Dashboard</button>
+                </div>
+                <div class="neo-suite-card">
+                    <i data-lucide="shopping-cart" aria-hidden="true"></i>
+                    <h3>PDV inteligente</h3>
+                    <p>Monte uma locação, confira disponibilidade e registre pagamentos.</p>
+                    <button id="neo-suite-open-pdv" type="button" class="botao-principal">Nova locação no PDV</button>
+                </div>
+                <div class="neo-suite-card">
+                    <i data-lucide="calendar-check" aria-hidden="true"></i>
+                    <h3>Gestão de locações</h3>
+                    <p>Consulte reservas e acompanhe o andamento de cada locação.</p>
+                    <button id="neo-suite-open-rentals" type="button" class="botao-principal">Gerenciar locações</button>
+                </div>
+
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
                     <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-1">Festas</h3>
@@ -2321,6 +2341,137 @@
     <script>lucide.createIcons();</script>
     
        <!-- Carrega o cérebro principal do sistema (Festas, FVM, Gráficos) -->
+
+<!-- NEO FLUX | MÓDULOS DE DASHBOARD, PDV E GESTÃO DE LOCAÇÕES -->
+<style>
+.neo-suite-card{background:#121212;border:1px solid #343044;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.neo-suite-card>i{color:#b57bff;width:28px;height:28px}
+.neo-suite-card h3{color:#fff;margin:0}
+.neo-suite-card p{color:#aaa;font-size:.88rem;line-height:1.45;margin:0 0 6px}
+.neo-suite-card button{margin-top:auto;width:100%}
+#neo-suite-modal{position:fixed;inset:0;z-index:10050;background:rgba(4,4,8,.94);display:none;align-items:center;justify-content:center;padding:14px;color:#f7f7fb}
+#neo-suite-modal .neo-suite-shell{width:min(1180px,100%);max-height:94vh;overflow:auto;background:#0d0d12;border:1px solid #46315f;border-radius:18px;padding:clamp(14px,2.5vw,28px);box-shadow:0 24px 80px #000a}
+#neo-suite-modal .neo-suite-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#neo-suite-modal .neo-suite-top h2{margin:0;color:#e3d2ff}
+#neo-suite-modal .neo-suite-close{background:#2b2932;border:1px solid #49434f;color:#fff;border-radius:8px;padding:9px 13px;cursor:pointer}
+#neo-suite-modal .neo-suite-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+#neo-suite-modal .neo-suite-tab{border:1px solid #51405f;background:#21192b;color:#e7d8ff;padding:10px 13px;border-radius:9px;cursor:pointer}
+#neo-suite-modal .neo-suite-tab[aria-selected="true"]{background:#7c3aed;border-color:#a78bfa;color:white}
+#neo-suite-modal .neo-suite-panel[hidden],#neo-suite-modal [hidden]{display:none!important}
+#neo-suite-modal .neo-suite-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+#neo-suite-modal .neo-suite-metric{background:#15151d;border:1px solid #2e2c39;border-radius:12px;padding:16px;min-width:0}
+#neo-suite-modal .neo-suite-metric small{display:block;color:#a7a3b2;font-size:.78rem;margin-bottom:8px}
+#neo-suite-modal .neo-suite-metric strong{display:block;color:#fff;font-size:clamp(1.15rem,2vw,1.65rem);overflow-wrap:anywhere}
+#neo-suite-modal .neo-suite-cardpanel{background:#12121a;border:1px solid #2e2c39;border-radius:12px;padding:16px;margin-top:14px}
+#neo-suite-modal .neo-suite-formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+#neo-suite-modal label{display:block;color:#c9c5d3;font-size:.85rem;margin-bottom:5px}
+#neo-suite-modal input,#neo-suite-modal select,#neo-suite-modal textarea{box-sizing:border-box;width:100%;background:#08080c;color:#fff;border:1px solid #3c3947;border-radius:8px;padding:10px;font:inherit;min-width:0}
+#neo-suite-modal input[type="checkbox"]{width:auto}
+#neo-suite-modal .neo-suite-btn{background:#7c3aed;border:1px solid #9f7aea;color:white;border-radius:8px;padding:10px 13px;cursor:pointer;font:inherit}
+#neo-suite-modal .neo-suite-btn.secondary{background:#26242d;border-color:#48434f}
+#neo-suite-modal .neo-suite-btn:disabled{opacity:.45;cursor:not-allowed}
+#neo-suite-modal .neo-suite-list{display:grid;gap:9px}
+#neo-suite-modal .neo-suite-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#171720;border:1px solid #302d3b;border-radius:10px;padding:12px}
+#neo-suite-modal .neo-suite-muted{color:#aaa;font-size:.84rem}
+#neo-suite-modal .neo-suite-pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#2b2140;color:#d9c4ff;font-size:.75rem}
+#neo-suite-modal .neo-suite-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+#neo-suite-modal .neo-suite-product{background:#171720;border:1px solid #302d3b;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#neo-suite-modal .neo-suite-product h4{margin:0;color:#fff}
+#neo-suite-modal .neo-suite-product .neo-suite-btn{margin-top:auto}
+#neo-suite-modal .neo-suite-total{font-size:1.05rem;color:#fff;display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+#neo-suite-modal .neo-suite-empty{padding:20px;text-align:center;color:#aaa;border:1px dashed #49434f;border-radius:10px}
+@media(max-width:600px){#neo-suite-modal{padding:5px}#neo-suite-modal .neo-suite-shell{max-height:98vh;border-radius:12px;padding:12px}#neo-suite-modal .neo-suite-row{align-items:flex-start}#neo-suite-modal .neo-suite-top h2{font-size:1.2rem}}
+</style>
+<div id="neo-suite-modal" role="dialog" aria-modal="true" aria-labelledby="neo-suite-title">
+  <div class="neo-suite-shell">
+    <div class="neo-suite-top">
+      <div><div class="neo-suite-muted">NEO FLUX · OPERAÇÃO</div><h2 id="neo-suite-title">Painel principal</h2></div>
+      <button type="button" id="neo-suite-close" class="neo-suite-close">Fechar ✕</button>
+    </div>
+    <div class="neo-suite-tabs" role="tablist" aria-label="Módulos">
+      <button type="button" class="neo-suite-tab" data-neo-suite-tab="dashboard" aria-selected="true">1. Dashboard</button>
+      <button type="button" class="neo-suite-tab" data-neo-suite-tab="pdv" aria-selected="false">2. PDV inteligente</button>
+      <button type="button" class="neo-suite-tab" data-neo-suite-tab="rentals" aria-selected="false">3. Gestão de locações</button>
+    </div>
+    <section id="neo-suite-panel-dashboard" class="neo-suite-panel">
+      <p class="neo-suite-muted">Indicadores calculados a partir das locações e do catálogo já registrados neste subsite.</p>
+      <div class="neo-suite-grid">
+        <div class="neo-suite-metric"><small>Faturamento deste mês</small><strong id="neo-dash-revenue">R$ 0,00</strong></div>
+        <div class="neo-suite-metric"><small>Recebido (sinais registrados)</small><strong id="neo-dash-received">R$ 0,00</strong></div>
+        <div class="neo-suite-metric"><small>Saldo pendente estimado</small><strong id="neo-dash-pending">R$ 0,00</strong></div>
+        <div class="neo-suite-metric"><small>Locações hoje</small><strong id="neo-dash-today">0</strong></div>
+        <div class="neo-suite-metric"><small>Devoluções atrasadas</small><strong id="neo-dash-overdue">0</strong></div>
+        <div class="neo-suite-metric"><small>Produtos no catálogo</small><strong id="neo-dash-products">0</strong></div>
+      </div>
+      <div class="neo-suite-cardpanel">
+        <div class="neo-suite-top"><h3 style="margin:0">Próximas locações</h3><button type="button" class="neo-suite-btn secondary" id="neo-dash-refresh">Atualizar</button></div>
+        <div id="neo-dash-upcoming" class="neo-suite-list" style="margin-top:12px"></div>
+      </div>
+      <div class="neo-suite-cardpanel">
+        <h3 style="margin-top:0">Resumo de faturamento por mês</h3>
+        <div id="neo-dash-months" class="neo-suite-list"></div>
+      </div>
+    </section>
+    <section id="neo-suite-panel-pdv" class="neo-suite-panel" hidden>
+      <p class="neo-suite-muted">Os produtos são lidos do catálogo existente. A locação é salva na coleção <code>festas</code> para manter compatibilidade com as telas atuais.</p>
+      <form id="neo-pdv-form">
+        <div class="neo-suite-cardpanel">
+          <h3 style="margin-top:0">Dados do cliente e evento</h3>
+          <div class="neo-suite-formgrid">
+            <div><label for="neo-pdv-client">Nome do cliente *</label><input id="neo-pdv-client" required maxlength="120" autocomplete="name"></div>
+            <div><label for="neo-pdv-phone">Telefone / WhatsApp</label><input id="neo-pdv-phone" maxlength="30" autocomplete="tel"></div>
+            <div><label for="neo-pdv-event-type">Tipo de evento</label><input id="neo-pdv-event-type" placeholder="Ex.: aniversário, casamento"></div>
+            <div><label for="neo-pdv-address">Endereço do evento</label><input id="neo-pdv-address" maxlength="300"></div>
+            <div><label for="neo-pdv-pickup">Retirada / início *</label><input id="neo-pdv-pickup" type="date" required></div>
+            <div><label for="neo-pdv-return">Devolução *</label><input id="neo-pdv-return" type="date" required></div>
+          </div>
+        </div>
+        <div class="neo-suite-cardpanel">
+          <div class="neo-suite-top"><h3 style="margin:0">Adicionar produtos</h3><span class="neo-suite-pill" id="neo-pdv-days">1 diária</span></div>
+          <div style="margin:12px 0"><label for="neo-pdv-search">Buscar por nome ou categoria</label><input id="neo-pdv-search" type="search" placeholder="Digite para pesquisar no catálogo"></div>
+          <div id="neo-pdv-products" class="neo-suite-products"></div>
+          <h3 style="margin:20px 0 10px">Carrinho da locação</h3>
+          <div id="neo-pdv-cart" class="neo-suite-list"></div>
+        </div>
+        <div class="neo-suite-cardpanel">
+          <h3 style="margin-top:0">Valores, taxas e pagamento</h3>
+          <div class="neo-suite-formgrid">
+            <div><label for="neo-pdv-delivery">Taxa de entrega (R$)</label><input id="neo-pdv-delivery" type="number" min="0" step="0.01" value="0"></div>
+            <div><label for="neo-pdv-assembly">Montagem (R$)</label><input id="neo-pdv-assembly" type="number" min="0" step="0.01" value="0"></div>
+            <div><label for="neo-pdv-disassembly">Desmontagem (R$)</label><input id="neo-pdv-disassembly" type="number" min="0" step="0.01" value="0"></div>
+            <div><label for="neo-pdv-discount">Desconto autorizado (R$)</label><input id="neo-pdv-discount" type="number" min="0" step="0.01" value="0"></div>
+            <div><label for="neo-pdv-deposit">Caução (R$; informativa)</label><input id="neo-pdv-deposit" type="number" min="0" step="0.01" value="0"></div>
+            <div><label for="neo-pdv-paid">Valor recebido agora (R$)</label><input id="neo-pdv-paid" type="number" min="0" step="0.01" value="0"></div>
+            <div><label for="neo-pdv-payment">Forma de pagamento</label><select id="neo-pdv-payment"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option><option>Link de pagamento</option><option>Pagamento misto</option><option>Fiado autorizado</option></select></div>
+            <div><label for="neo-pdv-notes">Observações</label><textarea id="neo-pdv-notes" rows="2" maxlength="1500"></textarea></div>
+          </div>
+          <div class="neo-suite-cardpanel" style="margin-top:14px">
+            <div class="neo-suite-total"><span>Produtos</span><strong id="neo-pdv-subtotal">R$ 0,00</strong></div>
+            <div class="neo-suite-total"><span>Taxas e serviços</span><strong id="neo-pdv-services">R$ 0,00</strong></div>
+            <div class="neo-suite-total"><span>Desconto</span><strong id="neo-pdv-discount-total">− R$ 0,00</strong></div>
+            <div class="neo-suite-total" style="border-top:1px solid #444;margin-top:6px;padding-top:12px"><span>Total da locação</span><strong id="neo-pdv-total">R$ 0,00</strong></div>
+            <div class="neo-suite-total"><span>Saldo após pagamento</span><strong id="neo-pdv-balance">R$ 0,00</strong></div>
+            <div class="neo-suite-muted" id="neo-pdv-deposit-note">Caução é informativa e não está incluída no total da locação.</div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+            <button type="button" id="neo-pdv-clear" class="neo-suite-btn secondary">Limpar formulário</button>
+            <button type="submit" id="neo-pdv-save" class="neo-suite-btn">Confirmar locação</button>
+          </div>
+        </div>
+      </form>
+    </section>
+    <section id="neo-suite-panel-rentals" class="neo-suite-panel" hidden>
+      <div class="neo-suite-formgrid">
+        <div><label for="neo-rentals-search">Buscar locação ou cliente</label><input id="neo-rentals-search" type="search" placeholder="Nome, telefone ou número"></div>
+        <div><label for="neo-rentals-status">Filtrar por status</label><select id="neo-rentals-status"><option value="">Todos os status</option><option value="orcamento">Orçamento</option><option value="aguardando_pagamento">Aguardando pagamento</option><option value="reservado">Reservado</option><option value="preparacao">Preparação</option><option value="pronto">Pronto</option><option value="em_locacao">Em locação</option><option value="em_devolucao">Em devolução</option><option value="em_conferencia">Em conferência</option><option value="concluido">Concluído</option><option value="cancelado">Cancelado</option></select></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin:12px 0"><button type="button" id="neo-rentals-refresh" class="neo-suite-btn secondary">Atualizar lista</button></div>
+      <div id="neo-rentals-list" class="neo-suite-list"></div>
+    </section>
+    <div id="neo-suite-message" role="status" aria-live="polite" class="neo-suite-muted" style="margin-top:14px"></div>
+  </div>
+</div>
+
     <script type="module" src="./neo.js?v=3"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
@@ -2526,123 +2677,6 @@
         });
     });
     if (window.lucide) window.lucide.createIcons();
-})();
-</script>
-
-
-<!-- Navegação independente do neo.js: garante que as categorias abram os planos mesmo se um módulo externo falhar. -->
-<script>
-(function () {
-  function abrirPlanosDaArea(area) {
-    var seletor = document.getElementById('seletor-area-negocio');
-    var painel = document.getElementById('painel-planos-segmento');
-    var festas = document.getElementById('planos-festas');
-    var fvm = document.getElementById('planos-fvm');
-    var titulo = document.getElementById('titulo-escolha-plano');
-    var subtitulo = document.getElementById('subtitulo-escolha-plano');
-    var selo = document.getElementById('selo-segmento');
-
-    if (area === 'restaurante') {
-      window.alert('Os planos para Restaurante estarão disponíveis em breve.');
-      return;
-    }
-    if (area !== 'festas' && area !== 'fvm') return;
-    if (!seletor || !painel || !festas || !fvm) {
-      console.error('Não foi possível abrir os planos: elementos da área não encontrados.');
-      return;
-    }
-
-    seletor.hidden = true;
-    seletor.style.display = 'none';
-    painel.hidden = false;
-    painel.style.display = 'block';
-    festas.hidden = area !== 'festas';
-    festas.style.display = area === 'festas' ? 'grid' : 'none';
-    fvm.hidden = area !== 'fvm';
-    fvm.style.display = area === 'fvm' ? 'grid' : 'none';
-    if (titulo) titulo.textContent = 'Escolha seu plano';
-    if (subtitulo) subtitulo.textContent = area === 'fvm'
-      ? 'Planos FVM para acompanhar as necessidades do seu negócio.'
-      : 'Compare as opções e escolha a ideal para sua operação de festas.';
-    if (selo) selo.textContent = area === 'fvm' ? 'FVM — Faça Você Mesmo' : 'Locação de Festas';
-    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-  }
-
-  document.addEventListener('click', function (event) {
-    var alvo = event.target;
-    if (!alvo || typeof alvo.closest !== 'function') return;
-    var card = alvo.closest('.area-negocio-card[data-area]');
-    if (!card || card.disabled) return;
-    event.preventDefault();
-    abrirPlanosDaArea(String(card.getAttribute('data-area') || '').toLowerCase());
-  }, true);
-
-  document.addEventListener('click', function (event) {
-    var alvo = event.target;
-    if (!alvo || typeof alvo.closest !== 'function') return;
-    if (!alvo.closest('#btn-voltar-areas')) return;
-    event.preventDefault();
-    var seletor = document.getElementById('seletor-area-negocio');
-    var painel = document.getElementById('painel-planos-segmento');
-    var titulo = document.getElementById('titulo-escolha-plano');
-    var subtitulo = document.getElementById('subtitulo-escolha-plano');
-    if (seletor) { seletor.hidden = false; seletor.style.display = 'grid'; }
-    if (painel) { painel.hidden = true; painel.style.display = 'none'; }
-    if (titulo) titulo.textContent = 'Qual é a área do seu negócio?';
-    if (subtitulo) subtitulo.textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
-  }, true);
-})();
-</script>
-
-</body>
-</html>
-      return;
-    }
-    if (area !== 'festas' && area !== 'fvm') return;
-    if (!seletor || !painel || !festas || !fvm) {
-      console.error('Não foi possível abrir os planos: elementos da área não encontrados.');
-      return;
-    }
-
-    seletor.hidden = true;
-    seletor.style.display = 'none';
-    painel.hidden = false;
-    painel.style.display = 'block';
-    festas.hidden = area !== 'festas';
-    festas.style.display = area === 'festas' ? 'grid' : 'none';
-    fvm.hidden = area !== 'fvm';
-    fvm.style.display = area === 'fvm' ? 'grid' : 'none';
-    if (titulo) titulo.textContent = 'Escolha seu plano';
-    if (subtitulo) subtitulo.textContent = area === 'fvm'
-      ? 'Planos FVM para acompanhar as necessidades do seu negócio.'
-      : 'Compare as opções e escolha a ideal para sua operação de festas.';
-    if (selo) selo.textContent = area === 'fvm' ? 'FVM — Faça Você Mesmo' : 'Locação de Festas';
-    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-  }
-
-  document.addEventListener('click', function (event) {
-    var alvo = event.target;
-    if (!alvo || typeof alvo.closest !== 'function') return;
-    var card = alvo.closest('.area-negocio-card[data-area]');
-    if (!card || card.disabled) return;
-    event.preventDefault();
-    abrirPlanosDaArea(String(card.getAttribute('data-area') || '').toLowerCase());
-  }, true);
-
-  document.addEventListener('click', function (event) {
-    var alvo = event.target;
-    if (!alvo || typeof alvo.closest !== 'function') return;
-    if (!alvo.closest('#btn-voltar-areas')) return;
-    event.preventDefault();
-    var seletor = document.getElementById('seletor-area-negocio');
-    var painel = document.getElementById('painel-planos-segmento');
-    var titulo = document.getElementById('titulo-escolha-plano');
-    var subtitulo = document.getElementById('subtitulo-escolha-plano');
-    if (seletor) { seletor.hidden = false; seletor.style.display = 'grid'; }
-    if (painel) { painel.hidden = true; painel.style.display = 'none'; }
-    if (titulo) titulo.textContent = 'Qual é a área do seu negócio?';
-    if (subtitulo) subtitulo.textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
-  }, true);
 })();
 </script>
 
