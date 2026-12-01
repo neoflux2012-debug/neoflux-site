@@ -1,4 +1,3 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
     getAuth,
@@ -45,7 +44,44 @@ function mostrarTela(id) {
     document.getElementById(id)?.classList.add("ativa");
 }
 
+// ==========================================
+// HELPERS
+// ==========================================
+
+function escaparHTML(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[c]);
+}
+
+function pegarVencimento(c) {
+    if (c?.vencimento) return c.vencimento;
+
+    if (c?.vencimentoEm?.toDate) {
+        return c.vencimentoEm.toDate().toISOString().split("T")[0];
+    }
+
+    return null;
+}
+
+function diasAteVencimento(vencimento) {
+    if (!vencimento) return null;
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    return Math.round(
+        (new Date(vencimento + "T00:00:00") - hoje) / 86400000
+    );
+}
+
+// ==========================================
 // LOGIN E LOGOUT
+// ==========================================
 
 document.getElementById("form-admin-login")?.addEventListener("submit", async e => {
     e.preventDefault();
@@ -66,7 +102,9 @@ document.getElementById("btn-admin-sair")?.addEventListener("click", async () =>
     await signOut(auth);
 });
 
+// ==========================================
 // CLIENTES
+// ==========================================
 
 async function carregarClientes() {
     const tabela = document.getElementById("lista-admin-clientes");
@@ -112,51 +150,47 @@ async function carregarClientes() {
                 if (!confirm("Confirmar upgrade para Elite Premium?")) return;
 
                 try {
-                   
-const vencimentoAtual = cliente.vencimento;
+                    const vencimentoAtual = pegarVencimento(cliente);
 
-const hoje = new Date();
-hoje.setHours(0, 0, 0, 0);
+                    const hoje = new Date();
+                    hoje.setHours(0, 0, 0, 0);
 
-let vencimento;
+                    let vencimento;
 
-if (
-    vencimentoAtual &&
-    new Date(vencimentoAtual + "T00:00:00") >= hoje
-) {
-    vencimento = vencimentoAtual;
-} else {
-    const novaData = new Date(hoje);
-    novaData.setDate(novaData.getDate() + 30);
+                    if (
+                        vencimentoAtual &&
+                        new Date(vencimentoAtual + "T00:00:00") >= hoje
+                    ) {
+                        vencimento = vencimentoAtual;
+                    } else {
+                        const novaData = new Date(hoje);
+                        novaData.setDate(novaData.getDate() + 30);
 
-    vencimento = [
-        novaData.getFullYear(),
-        String(novaData.getMonth() + 1).padStart(2, "0"),
-        String(novaData.getDate()).padStart(2, "0")
-    ].join("-");
-}
+                        vencimento = [
+                            novaData.getFullYear(),
+                            String(novaData.getMonth() + 1).padStart(2, "0"),
+                            String(novaData.getDate()).padStart(2, "0")
+                        ].join("-");
+                    }
 
+                    const [ano, mes, dia] = vencimento.split("-").map(Number);
 
-const [ano, mes, dia] = vencimento.split("-").map(Number);
+                    const vencimentoEm = new Date(
+                        ano,
+                        mes - 1,
+                        dia,
+                        23,
+                        59,
+                        59,
+                        999
+                    );
 
-const vencimentoEm = new Date(
-    ano,
-    mes - 1,
-    dia,
-    23,
-    59,
-    59,
-    999
-);
-
-await updateDoc(doc(db, "usuarios", cliente.id), {
-    statusPagamento: "ativo",
-    planoPreferido: "elite_premium",
-    vencimento,
-    vencimentoEm
-});
-
-
+                    await updateDoc(doc(db, "usuarios", cliente.id), {
+                        statusPagamento: "ativo",
+                        planoPreferido: "elite_premium",
+                        vencimento,
+                        vencimentoEm
+                    });
 
                     alert("Upgrade aprovado!");
                     await carregarClientes();
@@ -174,24 +208,14 @@ await updateDoc(doc(db, "usuarios", cliente.id), {
             upgrades.innerHTML = '<tr><td colspan="3">Nenhum pedido de upgrade.</td></tr>';
         }
 
-       atualizarMonitorAdmin();
-renderizarTestesGratisAdmin();
-await carregarEstadoAutopilot();
+        atualizarMonitorAdmin();
+        renderizarTestesGratisAdmin();
+        await carregarEstadoAutopilot();
 
     } catch (e) {
         console.error("Erro ao carregar clientes:", e);
         tabela.innerHTML = '<tr><td colspan="5">Erro ao carregar clientes.</td></tr>';
     }
-}
-
-function escaparHTML(valor) {
-    return String(valor ?? "").replace(/[&<>"']/g, c => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[c]);
 }
 
 function renderizarTabelaAdmin() {
@@ -217,14 +241,15 @@ function renderizarTabelaAdmin() {
     }
 
     for (const c of filtrados) {
+        const venc = pegarVencimento(c);
         let vencimento = "—";
         let badgeClass = "badge-pendente";
         let badgeText = "Pendente";
 
-        if (c.vencimento) {
-            vencimento = c.vencimento.split("-").reverse().join("/");
+        if (venc) {
+            vencimento = venc.split("-").reverse().join("/");
 
-            const data = new Date(c.vencimento + "T00:00:00");
+            const data = new Date(venc + "T00:00:00");
             const dias = Math.ceil((data - hoje) / 86400000);
 
             if (c.statusPagamento === "suspenso") {
@@ -299,25 +324,23 @@ async function adminConfirmarPagamento(uid) {
     if (!confirm(`Confirmar pagamento de ${cliente.nome}?`)) return;
 
     try {
-       
-const [ano, mes, dia] = vencimento.split("-").map(Number);
+        const [ano, mes, dia] = vencimento.split("-").map(Number);
 
-const vencimentoEm = new Date(
-    ano,
-    mes - 1,
-    dia,
-    23,
-    59,
-    59,
-    999
-);
+        const vencimentoEm = new Date(
+            ano,
+            mes - 1,
+            dia,
+            23,
+            59,
+            59,
+            999
+        );
 
-await updateDoc(doc(db, "usuarios", uid), {
-    statusPagamento: "ativo",
-    vencimento,
-    vencimentoEm
-});
-
+        await updateDoc(doc(db, "usuarios", uid), {
+            statusPagamento: "ativo",
+            vencimento,
+            vencimentoEm
+        });
 
         alert("Pagamento confirmado!");
         await carregarClientes();
@@ -394,16 +417,9 @@ async function adminExcluirConta(uid) {
     }
 }
 
+// ==========================================
 // NEO WAVE MONITOR
-
-function diasAteVencimento(vencimento) {
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-
-    return Math.round(
-        (new Date(vencimento + "T00:00:00") - hoje) / 86400000
-    );
-}
+// ==========================================
 
 function atualizarMonitorAdmin() {
     let hoje = 0;
@@ -411,18 +427,28 @@ function atualizarMonitorAdmin() {
     let atrasados = 0;
 
     for (const c of clientesAdminGlobais) {
-        if (c.statusPagamento === "suspenso" || !c.vencimento) continue;
+        if (c.statusPagamento === "suspenso") continue;
 
-        const dias = diasAteVencimento(c.vencimento);
+        const venc = pegarVencimento(c);
+        if (!venc) continue;
+
+        const dias = diasAteVencimento(venc);
 
         if (dias < 0) atrasados++;
         else if (dias === 0) hoje++;
         else if (dias <= 7) seteDias++;
     }
 
-    document.getElementById("monitor-vencem-hoje").textContent = hoje;
-    document.getElementById("monitor-vencem-7").textContent = seteDias;
-    document.getElementById("monitor-atrasados").textContent = atrasados;
+    const set = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = valor;
+    };
+
+    set("monitor-vencem-hoje", hoje);
+    set("monitor-vencem-7", seteDias);
+    set("monitor-atrasados", atrasados);
+
+    atualizarDashboardNeo();
 }
 
 document.getElementById("btn-monitor-whatsapp")
@@ -430,9 +456,12 @@ document.getElementById("btn-monitor-whatsapp")
         let lista = "Neo Wave Monitor - Cobranças\n\n";
 
         for (const c of clientesAdminGlobais) {
-            if (c.statusPagamento === "suspenso" || !c.vencimento) continue;
+            if (c.statusPagamento === "suspenso") continue;
 
-            const dias = diasAteVencimento(c.vencimento);
+            const venc = pegarVencimento(c);
+            if (!venc) continue;
+
+            const dias = diasAteVencimento(venc);
             if (dias > 7) continue;
 
             const situacao = dias < 0
@@ -452,13 +481,13 @@ document.getElementById("btn-monitor-whatsapp")
         }
     });
 
+// ==========================================
 // NEO WAVE AUTOPILOT
+// ==========================================
 
 async function carregarEstadoAutopilot() {
     try {
-        const snap = await getDoc(
-            doc(db, "config_admin", "autopilot")
-        );
+        const snap = await getDoc(doc(db, "config_admin", "autopilot"));
 
         modoAusenteAtivo = snap.exists()
             ? snap.data().ativo === true
@@ -467,11 +496,7 @@ async function carregarEstadoAutopilot() {
         atualizarBotaoAusente();
 
     } catch (e) {
-        console.error(
-            "Erro ao carregar o Neo Wave Autopilot:",
-            e.code,
-            e.message
-        );
+        console.error("Erro ao carregar o Neo Wave Autopilot:", e.code, e.message);
     }
 }
 
@@ -527,10 +552,11 @@ function gerarAcoesAutopilot() {
     tabela.replaceChildren();
 
     const vencimentos = clientesAdminGlobais
-        .filter(c => c.vencimento && c.statusPagamento !== "suspenso")
+        .filter(c => c.statusPagamento !== "suspenso" && pegarVencimento(c))
         .map(c => ({
             cliente: c,
-            dias: diasAteVencimento(c.vencimento)
+            vencimento: pegarVencimento(c),
+            dias: diasAteVencimento(pegarVencimento(c))
         }))
         .sort((a, b) => a.dias - b.dias);
 
@@ -549,7 +575,7 @@ function gerarAcoesAutopilot() {
         for (const valor of [
             c.nome || "Cliente",
             (c.planoPreferido || "—").toUpperCase(),
-            c.vencimento.split("-").reverse().join("/"),
+            item.vencimento.split("-").reverse().join("/"),
             situacao
         ]) {
             const td = document.createElement("td");
@@ -615,11 +641,12 @@ window.enviarCobrancaAutopilot = async function(uid, mensagem) {
     }
 };
 
+// ==========================================
 // MARKETPLACE ADMIN
+// ==========================================
 
 const marketAdminAutorizado = () =>
-    auth.currentUser?.email === emailAdmin &&
-    auth.currentUser?.emailVerified === true;
+    auth.currentUser?.email === emailAdmin;
 
 function marketEl(tag, texto = "") {
     const el = document.createElement(tag);
@@ -720,12 +747,7 @@ async function carregarMarketplaceAdmin() {
                             throw new Error("ID da vitrine não informado.");
                         }
 
-                        const refVitrine = doc(
-                            db,
-                            "marketplacePublicos",
-                            item.idSubsite
-                        );
-
+                        const refVitrine = doc(db, "marketplacePublicos", item.idSubsite);
                         const vitrine = await getDoc(refVitrine);
 
                         if (!vitrine.exists()) {
@@ -737,10 +759,7 @@ async function carregarMarketplaceAdmin() {
 
                         const batch = writeBatch(db);
 
-                        batch.update(refVitrine, {
-                            boosterAte: fim
-                        });
-
+                        batch.update(refVitrine, { boosterAte: fim });
                         batch.update(snap.ref, {
                             status: "aprovado",
                             aprovadoEm: inicio,
@@ -762,10 +781,7 @@ async function carregarMarketplaceAdmin() {
                     if (!confirm("Recusar solicitação?")) return;
 
                     try {
-                        await updateDoc(snap.ref, {
-                            status: "recusado"
-                        });
-
+                        await updateDoc(snap.ref, { status: "recusado" });
                         await carregarMarketplaceAdmin();
                     } catch (e) {
                         alert("Erro: " + e.message);
@@ -789,19 +805,15 @@ async function carregarMarketplaceAdmin() {
             const card = marketEl("article");
 
             card.append(
-                marketEl(
-                    "strong",
-                    `Vitrine: ${item.idVitrine || "—"} • ${item.status || "—"}`
-                ),
+                marketEl("strong", `Vitrine: ${item.idVitrine || "—"} • ${item.status || "—"}`),
                 marketEl("p", `Motivo: ${item.motivo || "—"}`)
             );
 
             if (item.status === "pendente") {
                 const resolver = async suspender => {
-                    if (!confirm(
-                        suspender
-                            ? "Suspender a vitrine pública?"
-                            : "Rejeitar denúncia?"
+                    if (!confirm(suspender
+                        ? "Suspender a vitrine pública?"
+                        : "Rejeitar denúncia?"
                     )) return;
 
                     try {
@@ -821,9 +833,7 @@ async function carregarMarketplaceAdmin() {
                                 }
                             );
 
-                            batch.delete(
-                                doc(db, "marketplacePublicos", item.idVitrine)
-                            );
+                            batch.delete(doc(db, "marketplacePublicos", item.idVitrine));
                         }
 
                         batch.update(snap.ref, {
@@ -865,14 +875,8 @@ async function carregarMarketplaceAdmin() {
 
             card.append(
                 marketEl("strong", `Vitrine: ${snap.id}`),
-                marketEl(
-                    "p",
-                    `Motivo: ${item.motivo || "—"} • ${marketData(item.criadoEm)}`
-                ),
-                marketEl(
-                    "p",
-                    "Suspensão ativa. A reativação exige revisão antes de republicar."
-                )
+                marketEl("p", `Motivo: ${item.motivo || "—"} • ${marketData(item.criadoEm)}`),
+                marketEl("p", "Suspensão ativa. A reativação exige revisão antes de republicar.")
             );
 
             suspensoes.append(card);
@@ -893,29 +897,57 @@ async function carregarMarketplaceAdmin() {
 document.getElementById("market-admin-atualizar")
     ?.addEventListener("click", carregarMarketplaceAdmin);
 
+// ==========================================
+// CONFIGURAÇÕES DE PREÇOS E PROMOÇÕES
+// ==========================================
 
-// CONFIGURACOES DE PRECOS E PROMOCOES (somente admin)
 const PRECOS_PLANOS = [
-  ['start','Start',49.99],['pro','Pro',79.99],['elite','Elite',99.99],
-  ['elite_premium','Elite Premium',149.99],['fvm_start','FVM Start',49.99],
-  ['fvm_pro','FVM Pro',79.99],['fvm_elite','FVM Elite',99.99],
-  ['fvm_elite_premium','FVM Elite Premium',149.99]
+    ['start', 'Start', 49.99], ['pro', 'Pro', 79.99], ['elite', 'Elite', 99.99],
+    ['elite_premium', 'Elite Premium', 149.99], ['fvm_start', 'FVM Start', 49.99],
+    ['fvm_pro', 'FVM Pro', 79.99], ['fvm_elite', 'FVM Elite', 99.99],
+    ['fvm_elite_premium', 'FVM Elite Premium', 149.99]
 ];
+
 const PRECOS_DOC = doc(db, 'config_admin', 'precos_promocoes');
-const precosAutorizado = () => auth.currentUser?.email === emailAdmin && auth.currentUser?.emailVerified === true;
-function campoPreco(rotulo, nome, valor, tipo='number', extra='') {
-  const label=document.createElement('label'); label.textContent=rotulo;
-  const input=document.createElement('input'); input.name=nome; input.type=tipo;
-  if(tipo==='number'){input.min='0';input.step=nome==='dias'?'1':'0.01';}
-  if(extra) input.placeholder=extra;
-  input.value=valor ?? '';
-  label.append(input);return label;
+const precosAutorizado = () => auth.currentUser?.email === emailAdmin;
+
+function campoPreco(rotulo, nome, valor, tipo = 'number', extra = '') {
+    const label = document.createElement('label');
+    label.textContent = rotulo;
+
+    const input = document.createElement('input');
+    input.name = nome;
+    input.type = tipo;
+
+    if (tipo === 'number') {
+        input.min = '0';
+        input.step = nome === 'dias' ? '1' : '0.01';
+    }
+
+    if (extra) input.placeholder = extra;
+    input.value = valor ?? '';
+
+    label.append(input);
+    return label;
 }
-function campoSelect(rotulo,nome,opcoes,valor){
-  const label=document.createElement('label');label.textContent=rotulo;
-  const select=document.createElement('select');select.name=nome;
-  for(const [id,txt] of opcoes){const o=document.createElement('option');o.value=id;o.textContent=txt;select.append(o);}
-  select.value=valor||opcoes[0][0];label.append(select);return label;
+
+function campoSelect(rotulo, nome, opcoes, valor) {
+    const label = document.createElement('label');
+    label.textContent = rotulo;
+
+    const select = document.createElement('select');
+    select.name = nome;
+
+    for (const [id, txt] of opcoes) {
+        const o = document.createElement('option');
+        o.value = id;
+        o.textContent = txt;
+        select.append(o);
+    }
+
+    select.value = valor || opcoes[0][0];
+    label.append(select);
+    return label;
 }
 
 function montarCardPreco(id, titulo, dados, precoPadrao, booster = false) {
@@ -927,7 +959,6 @@ function montarCardPreco(id, titulo, dados, precoPadrao, booster = false) {
     h.textContent = titulo;
     card.append(h);
 
-    // Mantém o Booster com o funcionamento original
     if (booster) {
         card.append(campoPreco("Preço normal (R$)", "normal", dados.normal ?? precoPadrao));
         card.append(campoPreco("Preço promocional (R$)", "promocional", dados.promocional ?? ""));
@@ -1011,13 +1042,14 @@ function montarCardPreco(id, titulo, dados, precoPadrao, booster = false) {
 
     card.append(grupoImplantacao);
 
-    // Prévia da oferta
+    // Prévia
     const previa = document.createElement("div");
     previa.className = "neo-preco-previa";
     card.append(previa);
 
     function atualizarPrevia() {
         const pegar = nome => card.querySelector(`[name="${nome}"]`);
+
         const moeda = valor => Number(valor).toLocaleString("pt-BR", {
             style: "currency",
             currency: "BRL"
@@ -1075,18 +1107,39 @@ function montarCardPreco(id, titulo, dados, precoPadrao, booster = false) {
     return card;
 }
 
-async function carregarPrecosAdmin(){
-  const status=document.getElementById('precos-status');
-  if(!precosAutorizado()){if(status)status.textContent='Acesso requer administrador com e-mail verificado.';return;}
-  try{
-    const snap=await getDoc(PRECOS_DOC),config=snap.exists()?snap.data():{};
-    const grid=document.getElementById('precos-planos-grid');
-    const boost=document.getElementById('precos-booster-grid');
-    grid.replaceChildren();boost.replaceChildren();
-    for(const [id,nome,preco] of PRECOS_PLANOS)grid.append(montarCardPreco(id,nome,config.planos?.[id]||{},preco));
-    boost.append(montarCardPreco('booster','Booster Marketplace',config.booster||{},10,true));
-    if(status)status.textContent='Configurações carregadas. Valores públicos ainda não estão integrados.';
-  }catch(e){console.error(e);if(status)status.textContent='Erro ao carregar: '+e.message;}
+async function carregarPrecosAdmin() {
+    const status = document.getElementById('precos-status');
+
+    if (!precosAutorizado()) {
+        if (status) status.textContent = 'Acesso requer administrador.';
+        return;
+    }
+
+    try {
+        const snap = await getDoc(PRECOS_DOC);
+        const config = snap.exists() ? snap.data() : {};
+
+        const grid = document.getElementById('precos-planos-grid');
+        const boost = document.getElementById('precos-booster-grid');
+
+        grid.replaceChildren();
+        boost.replaceChildren();
+
+        for (const [id, nome, preco] of PRECOS_PLANOS) {
+            grid.append(montarCardPreco(id, nome, config.planos?.[id] || {}, preco));
+        }
+
+        boost.append(montarCardPreco('booster', 'Booster Marketplace', config.booster || {}, 10, true));
+
+        if (status) status.textContent = 'Configurações carregadas. Valores públicos ainda não estão integrados.';
+
+        // Reaplica família/plano após montar os cards
+        document.querySelector(".neo-familia-btn.ativo")?.click();
+
+    } catch (e) {
+        console.error(e);
+        if (status) status.textContent = 'Erro ao carregar: ' + e.message;
+    }
 }
 
 function lerCardPreco(card) {
@@ -1099,9 +1152,7 @@ function lerCardPreco(card) {
     function lerPromocao(prefixo = "") {
         const normal = Number(pegar(prefixo + "normal").value);
         const textoPromocional = pegar(prefixo + "promocional").value;
-        const promocional = textoPromocional === ""
-            ? null
-            : Number(textoPromocional);
+        const promocional = textoPromocional === "" ? null : Number(textoPromocional);
 
         const ativo = pegar(prefixo + "ativo").checked;
         const inicio = pegar(prefixo + "inicio").value;
@@ -1114,79 +1165,85 @@ function lerCardPreco(card) {
             throw new Error("Preço normal inválido: " + identificacao);
         }
 
-        if (
-    promocional !== null &&
-    (!Number.isFinite(promocional) || promocional < 0)
-) {
-    throw new Error(
-        "Informe um preço promocional válido: " + identificacao
-    );
-}
+        if (promocional !== null && (!Number.isFinite(promocional) || promocional < 0)) {
+            throw new Error("Informe um preço promocional válido: " + identificacao);
+        }
+
         if (ativo && (!inicio || !fim || promocional === null)) {
-            throw new Error(
-                "Preencha o preço promocional e as duas datas: " +
-                identificacao
-            );
+            throw new Error("Preencha o preço promocional e as duas datas: " + identificacao);
         }
 
         if (inicio && fim && fim < inicio) {
-            throw new Error(
-                "A data final não pode ser anterior à inicial: " +
-                identificacao
-            );
+            throw new Error("A data final não pode ser anterior à inicial: " + identificacao);
         }
 
-        return {
-            normal,
-            promocional,
-            ativo,
-            inicio,
-            fim
-        };
+        return { normal, promocional, ativo, inicio, fim };
     }
 
     const resultado = lerPromocao();
 
-    // Booster continua com sua estrutura original
     if (card.dataset.id === "booster") {
         const dias = Number(pegar("dias").value);
 
         if (!Number.isInteger(dias) || dias < 1 || dias > 365) {
-            throw new Error(
-                "Duração do Booster deve ser de 1 a 365 dias."
-            );
+            throw new Error("Duração do Booster deve ser de 1 a 365 dias.");
         }
 
         resultado.dias = dias;
         return resultado;
     }
 
-    // Planos: mensalidade e implantação independentes
     resultado.aplicacao = pegar("aplicacao").value;
     resultado.implantacao = lerPromocao("implantacao_");
 
     return resultado;
 }
 
-document.getElementById('btn-salvar-precos')?.addEventListener('click',async()=>{
-  const status=document.getElementById('precos-status'),btn=document.getElementById('btn-salvar-precos');
-  if(!precosAutorizado()){alert('Administrador não autorizado ou e-mail não verificado.');return;}
-  try{
-    const planos={};
-    for(const card of document.querySelectorAll('#precos-planos-grid .admin-precos-item'))planos[card.dataset.id]=lerCardPreco(card);
-    const booster=lerCardPreco(document.querySelector('#precos-booster-grid .admin-precos-item'));
-    if (!confirm(
-    "Salvar mensalidades, taxas de implantação e promoções no Firebase? " +
-    "Os preços públicos ainda não estão integrados."
-)) return;
-    btn.disabled=true;
-    await setDoc(PRECOS_DOC,{planos,booster,atualizadoEm:new Date(),atualizadoPor:auth.currentUser.uid});
-    status.textContent='Configurações salvas no Firebase. Integração pública pendente.';
-  }catch(e){console.error(e);alert('Erro ao salvar: '+e.message);}
-  finally{btn.disabled=false;}
+document.getElementById('btn-salvar-precos')?.addEventListener('click', async () => {
+    const status = document.getElementById('precos-status');
+    const btn = document.getElementById('btn-salvar-precos');
+
+    if (!precosAutorizado()) {
+        alert('Administrador não autorizado.');
+        return;
+    }
+
+    try {
+        const planos = {};
+
+        for (const card of document.querySelectorAll('#precos-planos-grid .admin-precos-item')) {
+            planos[card.dataset.id] = lerCardPreco(card);
+        }
+
+        const booster = lerCardPreco(document.querySelector('#precos-booster-grid .admin-precos-item'));
+
+        if (!confirm(
+            "Salvar mensalidades, taxas de implantação e promoções no Firebase? " +
+            "Os preços públicos ainda não estão integrados."
+        )) return;
+
+        btn.disabled = true;
+
+        await setDoc(PRECOS_DOC, {
+            planos,
+            booster,
+            atualizadoEm: new Date(),
+            atualizadoPor: auth.currentUser.uid
+        });
+
+        status.textContent = 'Configurações salvas no Firebase. Integração pública pendente.';
+
+    } catch (e) {
+        console.error(e);
+        alert('Erro ao salvar: ' + e.message);
+    } finally {
+        btn.disabled = false;
+    }
 });
 
+// ==========================================
 // OBSERVADOR DE LOGIN
+// ==========================================
 
 onAuthStateChanged(auth, user => {
     if (user && user.email === emailAdmin) {
@@ -1194,16 +1251,15 @@ onAuthStateChanged(auth, user => {
         carregarClientes();
         carregarMarketplaceAdmin();
         carregarPrecosAdmin();
-
     } else if (user) {
         mostrarTela("tela-admin-login");
         signOut(auth);
         alert("Acesso negado. Você não é o administrador.");
-
     } else {
         mostrarTela("tela-admin-login");
     }
 });
+
 // ==========================================
 // NEO FLUX ADMIN 2.0 - MENU LATERAL
 // ==========================================
@@ -1215,9 +1271,9 @@ function iniciarNavegacaoAdmin() {
     if (!conteudo || !botoes.length) return;
 
     const grupos = {
-        inicio: [".admin-header"],
+        inicio: [".admin-header", ".neo-dashboard-inicio"],
         planos: ["#admin-precos-painel"],
-        clientes: [".admin-caixa-clientes:not(#neo-teste-admin)"],
+        clientes: [".caixa-termos"],
         comunicados: ["#neo-comunicados-admin"],
         teste: ["#neo-teste-admin"],
         wave: [".admin-card-monitor", ".admin-card-autopilot"],
@@ -1225,11 +1281,6 @@ function iniciarNavegacaoAdmin() {
     };
 
     const secoes = [];
-    const dashboard = conteudo.querySelector(".neo-dashboard-inicio");
-if (dashboard) {
-    dashboard.dataset.adminSecao = "inicio";
-    secoes.push(dashboard);
-}
 
     for (const [aba, seletores] of Object.entries(grupos)) {
         for (const seletor of seletores) {
@@ -1265,7 +1316,10 @@ if (dashboard) {
 }
 
 iniciarNavegacaoAdmin();
+
+// ==========================================
 // NEO FLUX - INDICADORES DO DASHBOARD
+// ==========================================
 
 function atualizarDashboardNeo() {
     const clientes = clientesAdminGlobais;
@@ -1273,23 +1327,23 @@ function atualizarDashboardNeo() {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
 
-    const ativos = clientes.filter(c =>
-        c.statusPagamento === "ativo" &&
-        c.vencimento &&
-        new Date(c.vencimento + "T00:00:00") >= hoje
-    );
+    const ativos = clientes.filter(c => {
+        if (c.statusPagamento !== "ativo") return false;
+        const venc = pegarVencimento(c);
+        return venc && new Date(venc + "T00:00:00") >= hoje;
+    });
 
-    const vencemHoje = clientes.filter(c =>
-        c.statusPagamento !== "suspenso" &&
-        c.vencimento &&
-        diasAteVencimento(c.vencimento) === 0
-    );
+    const vencemHoje = clientes.filter(c => {
+        if (c.statusPagamento === "suspenso") return false;
+        const venc = pegarVencimento(c);
+        return venc && diasAteVencimento(venc) === 0;
+    });
 
-    const atrasados = clientes.filter(c =>
-        c.statusPagamento !== "suspenso" &&
-        c.vencimento &&
-        diasAteVencimento(c.vencimento) < 0
-    );
+    const atrasados = clientes.filter(c => {
+        if (c.statusPagamento === "suspenso") return false;
+        const venc = pegarVencimento(c);
+        return venc && diasAteVencimento(venc) < 0;
+    });
 
     const atualizar = (id, valor) => {
         const elemento = document.getElementById(id);
@@ -1302,14 +1356,6 @@ function atualizarDashboardNeo() {
     atualizar("neo-atrasados", atrasados.length);
 }
 
-// Atualiza o resumo sempre que o monitor for atualizado
-const atualizarMonitorOriginal = atualizarMonitorAdmin;
-
-atualizarMonitorAdmin = function() {
-    atualizarMonitorOriginal();
-    atualizarDashboardNeo();
-};
-
 // Atalhos da tela inicial
 document.querySelectorAll("[data-admin-atalho]").forEach(botao => {
     botao.addEventListener("click", () => {
@@ -1318,6 +1364,7 @@ document.querySelectorAll("[data-admin-atalho]").forEach(botao => {
         )?.click();
     });
 });
+
 // ==========================================
 // NEO FLUX ADMIN 2.0 - SELETOR DE PLANOS
 // ==========================================
@@ -1342,9 +1389,7 @@ function iniciarEditorInteligente() {
     function selecionarPlano(id) {
         planoAtual = id;
 
-        const idCompleto = familiaAtual === "fvm"
-            ? "fvm_" + id
-            : id;
+        const idCompleto = familiaAtual === "fvm" ? "fvm_" + id : id;
 
         grid.querySelectorAll(".admin-precos-item").forEach(card => {
             card.classList.toggle(
@@ -1353,14 +1398,10 @@ function iniciarEditorInteligente() {
             );
         });
 
-        titulo.textContent =
-            (familiaAtual === "fvm" ? "FVM " : "") + nomes[id];
+        titulo.textContent = (familiaAtual === "fvm" ? "FVM " : "") + nomes[id];
 
         lista.querySelectorAll(".neo-plano-btn").forEach(botao => {
-            botao.classList.toggle(
-                "ativo",
-                botao.dataset.plano === id
-            );
+            botao.classList.toggle("ativo", botao.dataset.plano === id);
         });
     }
 
@@ -1375,7 +1416,6 @@ function iniciarEditorInteligente() {
             botao.textContent = nome;
 
             botao.addEventListener("click", () => selecionarPlano(id));
-
             lista.append(botao);
         });
 
@@ -1397,8 +1437,6 @@ function iniciarEditorInteligente() {
 
     montarLista();
 
-    // Os cards são recriados após carregar os dados do Firebase.
-    // Observa essa atualização para manter o plano selecionado visível.
     const observador = new MutationObserver(() => {
         selecionarPlano(planoAtual);
     });
@@ -1408,9 +1446,9 @@ function iniciarEditorInteligente() {
 
 iniciarEditorInteligente();
 
- // ==========================================
- // TESTE GRÁTIS ELITE - MONITOR ADMIN
- // ==========================================
+// ==========================================
+// TESTE GRÁTIS ELITE - MONITOR ADMIN
+// ==========================================
 
 function neoTesteData(valor) {
     if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
@@ -1477,10 +1515,7 @@ function renderizarTestesGratisAdmin() {
         document.getElementById("neo-teste-filtro")?.value || "todos";
 
     const registros = clientesAdminGlobais
-        .map(c => ({
-            c,
-            teste: neoTesteSituacao(c)
-        }))
+        .map(c => ({ c, teste: neoTesteSituacao(c) }))
         .filter(x => x.teste);
 
     const contar = (id, quantidade) => {
@@ -1488,34 +1523,26 @@ function renderizarTestesGratisAdmin() {
         if (el) el.textContent = quantidade;
     };
 
-    contar(
-        "neo-teste-ativos",
-        registros.filter(x =>
-            ["ativo", "proximo"].includes(x.teste.status)
-        ).length
+    contar("neo-teste-ativos",
+        registros.filter(x => ["ativo", "proximo"].includes(x.teste.status)).length
     );
 
-    contar(
-        "neo-teste-proximos",
+    contar("neo-teste-proximos",
         registros.filter(x => x.teste.status === "proximo").length
     );
 
-    contar(
-        "neo-teste-encerrados",
+    contar("neo-teste-encerrados",
         registros.filter(x => x.teste.status === "encerrado").length
     );
 
-    contar(
-        "neo-teste-convertidos",
+    contar("neo-teste-convertidos",
         registros.filter(x => x.teste.status === "convertido").length
     );
 
     const visiveis = registros
         .filter(({ c, teste }) =>
             (filtro === "todos" || teste.status === filtro) &&
-            `${c.nome || ""} ${c.email || ""}`
-                .toLowerCase()
-                .includes(busca)
+            `${c.nome || ""} ${c.email || ""}`.toLowerCase().includes(busca)
         )
         .sort((a, b) => a.teste.fim - b.teste.fim);
 
@@ -1536,9 +1563,7 @@ function renderizarTestesGratisAdmin() {
             "ELITE",
             neoTesteFormatar(teste.inicio),
             neoTesteFormatar(teste.fim),
-            teste.dias > 0
-                ? `${teste.dias} dia(s)`
-                : "0 dias",
+            teste.dias > 0 ? `${teste.dias} dia(s)` : "0 dias",
             statusNome
         ];
 
@@ -1556,7 +1581,6 @@ function renderizarTestesGratisAdmin() {
         const td = document.createElement("td");
 
         td.colSpan = 6;
-
         td.textContent = registros.length
             ? "Nenhum teste corresponde aos filtros."
             : "Nenhum teste registrado ainda. A ativação será integrada no painel do cliente.";
@@ -1579,15 +1603,12 @@ document.getElementById("neo-teste-busca")
 document.getElementById("neo-teste-filtro")
     ?.addEventListener("change", renderizarTestesGratisAdmin);
 
- // ==========================================
- // NEO FLUX - COMUNICADOS GERAIS
- // ==========================================
+// ==========================================
+// NEO FLUX - COMUNICADOS GERAIS
+// ==========================================
 
 async function publicarComunicadoNeo(titulo, mensagem) {
-    if (
-        auth.currentUser?.email !== emailAdmin ||
-        auth.currentUser?.emailVerified !== true
-    ) {
+    if (auth.currentUser?.email !== emailAdmin) {
         throw new Error("Administrador não autorizado.");
     }
 
@@ -1611,3 +1632,48 @@ async function publicarComunicadoNeo(titulo, mensagem) {
         criadoPor: auth.currentUser.uid
     });
 }
+
+// ==========================================
+// FORM DE COMUNICADOS (listener)
+// ==========================================
+
+document.getElementById("neo-form-comunicado")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const status = document.getElementById("neo-comunicado-status");
+    const btn = e.target.querySelector("button[type=submit]");
+
+    try {
+        btn.disabled = true;
+        if (status) status.textContent = "Publicando...";
+
+        await publicarComunicadoNeo(
+            document.getElementById("neo-comunicado-titulo").value,
+            document.getElementById("neo-comunicado-mensagem").value
+        );
+
+        if (status) {
+            status.textContent = "✅ Comunicado publicado!";
+            status.style.color = "#00c853";
+        }
+
+        e.target.reset();
+
+    } catch (err) {
+        if (status) {
+            status.textContent = "❌ " + err.message;
+            status.style.color = "#e74c3c";
+        }
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+// ==========================================
+// RENDERIZA ÍCONES CRIADOS DINAMICAMENTE
+// ==========================================
+
+const lucideObserver = new MutationObserver(() => {
+    if (window.lucide) window.lucide.createIcons();
+});
+lucideObserver.observe(document.body, { childList: true, subtree: true });
