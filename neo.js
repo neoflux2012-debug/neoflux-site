@@ -566,28 +566,66 @@ document.getElementById('btn-comecar')?.addEventListener('click', () => {
     mostrarTela('tela-planos');
 });
 
-document.querySelectorAll('.area-negocio-card[data-area]').forEach(card => {
-    card.addEventListener('click', () => {
-        const area = card.dataset.area;
-        const selector = document.getElementById('seletor-area-negocio');
-        const panel = document.getElementById('painel-planos-segmento');
-        const festas = document.getElementById('planos-festas');
-        const fvm = document.getElementById('planos-fvm');
-        if (selector) selector.hidden = true;
-        if (panel) panel.hidden = false;
-        if (festas) festas.hidden = area !== 'festas';
-        if (fvm) fvm.hidden = area !== 'fvm';
-        document.getElementById('titulo-escolha-plano').textContent = 'Escolha seu plano';
-        document.getElementById('subtitulo-escolha-plano').textContent = area === 'fvm' ? 'Planos FVM para acompanhar as necessidades do seu negócio.' : 'Compare as opções e escolha a ideal para sua operação de festas.';
-        document.getElementById('selo-segmento').textContent = area === 'fvm' ? 'FVM — Faça Você Mesmo' : 'Locação de Festas';
-        if (window.lucide) window.lucide.createIcons();
-    });
+// Seleção de categoria: delegação no document para funcionar mesmo se os cards
+// forem renderizados depois que este arquivo JavaScript carregar.
+document.addEventListener('click', (event) => {
+    const card = event.target.closest('.area-negocio-card[data-area]');
+    if (!card) return;
+
+    event.preventDefault();
+    const areaRaw = String(card.dataset.area || '').trim().toLowerCase();
+    const area = ({
+        'festas': 'festas',
+        'locacao': 'festas',
+        'locação': 'festas',
+        'locacao-festas': 'festas',
+        'locação de festas': 'festas',
+        'fvm': 'fvm',
+        'restaurante': 'restaurante',
+        'food': 'restaurante'
+    })[areaRaw] || areaRaw;
+
+    const selector = document.getElementById('seletor-area-negocio');
+    const panel = document.getElementById('painel-planos-segmento');
+    const festas = document.getElementById('planos-festas');
+    const fvm = document.getElementById('planos-fvm');
+    const restaurante = document.getElementById('planos-restaurante');
+
+    // Restaurante ainda não está disponível; mantém a pessoa na seleção.
+    if (area === 'restaurante') {
+        alert('Os planos para Restaurante estão chegando em breve.');
+        return;
+    }
+    if (area !== 'festas' && area !== 'fvm') {
+        console.warn('Categoria sem configuração de planos:', areaRaw);
+        return;
+    }
+
+    if (selector) { selector.hidden = true; selector.style.display = 'none'; }
+    if (panel) { panel.hidden = false; panel.style.display = ''; }
+    if (festas) { festas.hidden = area !== 'festas'; festas.style.display = area === 'festas' ? '' : 'none'; }
+    if (fvm) { fvm.hidden = area !== 'fvm'; fvm.style.display = area === 'fvm' ? '' : 'none'; }
+    if (restaurante) { restaurante.hidden = true; restaurante.style.display = 'none'; }
+
+    const titulo = document.getElementById('titulo-escolha-plano');
+    const subtitulo = document.getElementById('subtitulo-escolha-plano');
+    const selo = document.getElementById('selo-segmento');
+    if (titulo) titulo.textContent = 'Escolha seu plano';
+    if (subtitulo) subtitulo.textContent = area === 'fvm'
+        ? 'Planos FVM para acompanhar as necessidades do seu negócio.'
+        : 'Compare as opções e escolha a ideal para sua operação de festas.';
+    if (selo) selo.textContent = area === 'fvm' ? 'FVM — Faça Você Mesmo' : 'Locação de Festas';
+    if (window.lucide) window.lucide.createIcons();
 });
 document.getElementById('btn-voltar-areas')?.addEventListener('click', () => {
-    document.getElementById('seletor-area-negocio').hidden = false;
-    document.getElementById('painel-planos-segmento').hidden = true;
-    document.getElementById('titulo-escolha-plano').textContent = 'Qual é a área do seu negócio?';
-    document.getElementById('subtitulo-escolha-plano').textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
+    const selector = document.getElementById('seletor-area-negocio');
+    const panel = document.getElementById('painel-planos-segmento');
+    if (selector) { selector.hidden = false; selector.style.display = ''; }
+    if (panel) { panel.hidden = true; panel.style.display = 'none'; }
+    const titulo = document.getElementById('titulo-escolha-plano');
+    const subtitulo = document.getElementById('subtitulo-escolha-plano');
+    if (titulo) titulo.textContent = 'Qual é a área do seu negócio?';
+    if (subtitulo) subtitulo.textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
     if (window.lucide) window.lucide.createIcons();
 });
 document.getElementById('voltar-inicio')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-boas-vindas'); });
