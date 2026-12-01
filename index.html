@@ -2399,7 +2399,7 @@
 #neo-pdv-save{font-weight:750;min-height:48px}
 #neo-dash-months{display:none}
 @media(max-width:900px){#neo-suite-modal .neo-suite-shell{grid-template-columns:200px minmax(0,1fr)}#neo-suite-modal .neo-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#neo-pdv-form{grid-template-columns:minmax(0,1fr)}#neo-pdv-form>.neo-suite-cardpanel:first-child,#neo-pdv-form>.neo-suite-cardpanel:nth-child(2),#neo-pdv-form>.neo-suite-cardpanel:nth-child(3){grid-column:1;grid-row:auto}#neo-pdv-form>.neo-suite-cardpanel:nth-child(3){position:static}}
-@media(max-width:620px){#neo-suite-modal .neo-suite-shell{grid-template-columns:64px minmax(0,1fr);grid-template-rows:66px minmax(0,1fr)}#neo-suite-modal .neo-suite-top{padding:0 12px}#neo-suite-modal .neo-suite-top h2{font-size:1rem}#neo-suite-modal .neo-suite-top .neo-suite-muted{font-size:.58rem}#neo-suite-modal .neo-suite-close{font-size:.75rem;padding:8px}#neo-suite-modal .neo-suite-tabs{padding:14px 5px}#neo-suite-modal .neo-suite-tabs:before{content:'MENU';font-size:.52rem;text-align:center;padding:0 0 10px;letter-spacing:.04em}#neo-suite-modal .neo-suite-tab{font-size:0;justify-content:center;padding:13px 4px}#neo-suite-modal .neo-suite-tab svg{width:20px;height:20px}#neo-suite-modal .neo-suite-panel{padding:15px 12px 26px}#neo-suite-modal .neo-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#neo-suite-modal .neo-suite-metric{padding:12px}#neo-suite-modal .neo-suite-metric small{font-size:.68rem}#neo-suite-modal .neo-suite-metric strong{font-size:1.05rem}#neo-suite-modal .neo-suite-cardpanel{padding:13px;margin-top:12px}#neo-suite-modal .neo-suite-products{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}#neo-suite-modal .neo-suite-chart-wrap{height:220px}}
+@media(max-width:620px){#neo-suite-legacy-host{left:64px;top:66px}#neo-suite-modal .neo-suite-shell{grid-template-columns:64px minmax(0,1fr);grid-template-rows:66px minmax(0,1fr)}#neo-suite-modal .neo-suite-top{padding:0 12px}#neo-suite-modal .neo-suite-top h2{font-size:1rem}#neo-suite-modal .neo-suite-top .neo-suite-muted{font-size:.58rem}#neo-suite-modal .neo-suite-close{font-size:.75rem;padding:8px}#neo-suite-modal .neo-suite-tabs{padding:14px 5px}#neo-suite-modal .neo-suite-tabs:before{content:'MENU';font-size:.52rem;text-align:center;padding:0 0 10px;letter-spacing:.04em}#neo-suite-modal .neo-suite-tab{font-size:0;justify-content:center;padding:13px 4px}#neo-suite-modal .neo-suite-tab svg{width:20px;height:20px}#neo-suite-modal .neo-suite-panel{padding:15px 12px 26px}#neo-suite-modal .neo-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#neo-suite-modal .neo-suite-metric{padding:12px}#neo-suite-modal .neo-suite-metric small{font-size:.68rem}#neo-suite-modal .neo-suite-metric strong{font-size:1.05rem}#neo-suite-modal .neo-suite-cardpanel{padding:13px;margin-top:12px}#neo-suite-modal .neo-suite-products{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}#neo-suite-modal .neo-suite-chart-wrap{height:220px}}
 </style>
 <div id="neo-suite-modal" role="dialog" aria-modal="true" aria-labelledby="neo-suite-title">
   <div class="neo-suite-shell">
@@ -2418,8 +2418,8 @@
       <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-marketplace"><i data-lucide="store" aria-hidden="true"></i> Marketplace</button>
       <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-reuniao"><i data-lucide="calendar" aria-hidden="true"></i> Reuniões</button>
       <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-orcamento-inteligente"><i data-lucide="file-text" aria-hidden="true"></i> Orçamento Inteligente</button>
-      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="neo-wave-open"><i data-lucide="brain-circuit" aria-hidden="true"></i> Neo Wave Analista</button>
-      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="neo-campanhas-open"><i data-lucide="users" aria-hidden="true"></i> Clientes e Campanhas</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-analista"><i data-lucide="brain-circuit" aria-hidden="true"></i> Neo Wave Analista</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-clientes-campanhas"><i data-lucide="users" aria-hidden="true"></i> Clientes e Campanhas</button>
     </div>
     <section id="neo-suite-panel-dashboard" class="neo-suite-panel">
       <p class="neo-suite-muted">Indicadores calculados a partir das locações e do catálogo já registrados neste subsite.</p>
@@ -2501,49 +2501,168 @@
       <div id="neo-rentals-list" class="neo-suite-list"></div>
     </section>
     <div id="neo-suite-message" role="status" aria-live="polite" class="neo-suite-muted" style="margin-top:14px"></div>
+    <div id="neo-suite-legacy-host" hidden aria-live="polite"></div>
   </div>
 </div>
 
     <script>
-    // Navegação de segurança: mantém os módulos acessíveis mesmo se um módulo externo falhar.
+    // Navegação unificada Neo Flux: módulos legados são abertos dentro da área de trabalho PDV.
     (() => {
       const modal = document.getElementById('neo-suite-modal');
-      const labels = { dashboard: 'Painel principal', pdv: 'PDV inteligente', rentals: 'Gestão de locações' };
-      function openModule(tab) {
+      const shell = modal?.querySelector('.neo-suite-shell');
+      const host = document.getElementById('neo-suite-legacy-host');
+      const title = document.getElementById('neo-suite-title');
+      const message = document.getElementById('neo-suite-message');
+      const labels = {
+        dashboard:'Painel principal', pdv:'PDV inteligente', rentals:'Gestão de locações',
+        'btn-agendar-festa':'Festas', 'btn-abrir-catalogo':'Catálogo', 'btn-abrir-kits':'Kits',
+        'btn-relatorios':'Relatórios', 'btn-abrir-marketplace':'Marketplace',
+        'btn-abrir-reuniao':'Reuniões', 'btn-abrir-orcamento-inteligente':'Orçamento Inteligente',
+        'btn-abrir-analista':'Neo Wave Analista', 'btn-abrir-clientes-campanhas':'Clientes e Campanhas'
+      };
+      const nativeTabs = ['dashboard','pdv','rentals'];
+      const modalIds = ['modal-agendar-festa','modal-catalogo','modal-kits','modal-relatorios',
+        'modal-reuniao','modal-orcamento-inteligente','modal-clientes-campanhas','modal-analista',
+        'modal-planilhas','modal-fvm','modal-comandos-neo-wave'];
+      let marketplaceOriginal = null;
+      let marketplaceNode = null;
+      const originalPlacements = new Map();
+      function restoreMarketplace(){
+        if(!marketplaceNode)return;
+        marketplaceNode.classList.remove('neo-suite-integrated-marketplace');
+        marketplaceNode.style.display='none';
+        if(marketplaceOriginal?.parent){try{marketplaceOriginal.parent.insertBefore(marketplaceNode,marketplaceOriginal.next && marketplaceOriginal.next.parentNode===marketplaceOriginal.parent ? marketplaceOriginal.next : null);}catch(_e){}}
+        marketplaceNode=null;
+        const sub=document.getElementById('tela-subsite');if(sub){sub.hidden=false;sub.style.display='block';}
+      }
+      function restoreHostedModules(){
+        if(!host)return;
+        [...host.children].forEach(el=>{
+          if(el.classList.contains('neo-suite-integrated-marketplace'))return;
+          const original=originalPlacements.get(el);
+          el.classList.remove('neo-suite-integrated-overlay');
+          if(original && original.parent){
+            try{original.parent.insertBefore(el, original.next && original.next.parentNode===original.parent ? original.next : null);}catch(_e){}
+            originalPlacements.delete(el);
+          }
+        });
+      }
+
+      function openNative(tab) {
         if (!modal) return;
+        if(marketplaceNode) restoreMarketplace();
         modal.style.display = 'flex';
-        const title = document.getElementById('neo-suite-title');
+        if (host) { restoreHostedModules(); host.hidden = true; }
         if (title) title.textContent = labels[tab] || labels.dashboard;
         document.querySelectorAll('[data-neo-suite-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.neoSuiteTab === tab)));
-        ['dashboard','pdv','rentals'].forEach(name => { const panel = document.getElementById('neo-suite-panel-' + name); if (panel) panel.hidden = name !== tab; });
-        const msg = document.getElementById('neo-suite-message');
-        if (msg && !window.neoFluxAbrirModulo) msg.textContent = 'A tela foi aberta, mas o módulo de dados não carregou. Verifique o carregamento de neo.js e firebase-config.js.';
+        nativeTabs.forEach(name => { const panel=document.getElementById('neo-suite-panel-'+name); if(panel) panel.hidden=name!==tab; });
+        if (message) message.textContent = '';
         if (typeof lucide !== 'undefined') lucide.createIcons();
       }
-      document.addEventListener('click', e => {
-        const legacyNav = e.target.closest('[data-neo-legacy-action]');
-        if (legacyNav) {
-          e.preventDefault();
-          const id = legacyNav.dataset.neoLegacyAction;
-          const target = document.getElementById(id);
-          if (target) { modal.style.display = 'none'; target.click(); }
-          else {
-            const msg = document.getElementById('neo-suite-message');
-            if (msg) msg.textContent = 'Este módulo ainda não possui um botão de integração identificado nesta versão.';
-          }
+      function isVisible(el) {
+        if (!el || el.hidden) return false;
+        const st=getComputedStyle(el);
+        return st.display!=='none' && st.visibility!=='hidden' && el.getAttribute('aria-hidden')!=='true';
+      }
+      function integrateOverlay(el, label) {
+        if (!el || !host) return false;
+        host.hidden=false;
+        host.replaceChildren();
+        nativeTabs.forEach(name=>{const panel=document.getElementById('neo-suite-panel-'+name);if(panel)panel.hidden=true;});
+        document.querySelectorAll('[data-neo-suite-tab]').forEach(b=>b.setAttribute('aria-selected','false'));
+        if (title) title.textContent=label || 'Módulo';
+        if(!originalPlacements.has(el)) originalPlacements.set(el,{parent:el.parentNode,next:el.nextSibling});
+        el.classList.add('neo-suite-integrated-overlay');
+        host.appendChild(el);
+        if (message) message.textContent='';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        return true;
+      }
+      function openLegacy(id) {
+        const target=document.getElementById(id);
+        if (!target) {
+          if(message) message.textContent='Não encontrei o botão deste módulo nesta versão. Verifique se o arquivo neo.js está atualizado.';
           return;
         }
-        const open = e.target.closest('#neo-suite-open-dashboard,#neo-suite-open-pdv,#neo-suite-open-rentals');
-        if (open) { e.preventDefault(); openModule(open.id === 'neo-suite-open-pdv' ? 'pdv' : open.id === 'neo-suite-open-rentals' ? 'rentals' : 'dashboard'); }
-        const tab = e.target.closest('[data-neo-suite-tab]');
-        if (tab) openModule(tab.dataset.neoSuiteTab);
-        if (e.target.closest('#neo-suite-close') || e.target === modal) { if (modal) modal.style.display = 'none'; }
-      });
+        modal.style.display='flex';
+        if (id === 'btn-abrir-marketplace') {
+          marketplaceNode=document.getElementById('tela-marketplace');
+          if (marketplaceNode && host) {
+            if (!marketplaceOriginal) marketplaceOriginal={parent:marketplaceNode.parentNode,next:marketplaceNode.nextSibling};
+            host.hidden=false; host.replaceChildren();
+            nativeTabs.forEach(name=>{const panel=document.getElementById('neo-suite-panel-'+name);if(panel)panel.hidden=true;});
+            document.querySelectorAll('[data-neo-suite-tab]').forEach(b=>b.setAttribute('aria-selected','false'));
+            if(title)title.textContent=labels[id];
+            host.appendChild(marketplaceNode);
+            marketplaceNode.classList.add('neo-suite-integrated-marketplace');
+            target.click();
+            const sub=document.getElementById('tela-subsite'); if(sub){sub.hidden=false;sub.style.display='block';}
+            modal.style.display='flex';
+            marketplaceNode.style.display='block';
+            if(typeof lucide!=='undefined')lucide.createIcons();
+            return;
+          }
+        }
+        const before=new Map(modalIds.map(mid=>{const el=document.getElementById(mid);return [mid,el?{visible:isVisible(el),parent:el.parentNode}:null]}));
+        target.click();
+        // The click handlers may open asynchronously (e.g. analytics); inspect immediately and shortly after.
+        const finish=()=>{
+          let opened=null;
+          for(const mid of modalIds){
+            const el=document.getElementById(mid); const old=before.get(mid);
+            if(el && isVisible(el) && (!old || !old.visible || el.parentNode!==old.parent)) {opened=el;break;}
+          }
+          if(!opened){
+            // A known modal may already have been opened previously and reused.
+            for(const mid of modalIds){const el=document.getElementById(mid);if(el && isVisible(el) && (id==='btn-agendar-festa'&&mid==='modal-agendar-festa'||id==='btn-abrir-catalogo'&&mid==='modal-catalogo'||id==='btn-abrir-kits'&&mid==='modal-kits'||id==='btn-relatorios'&&mid==='modal-relatorios'||id==='btn-abrir-reuniao'&&mid==='modal-reuniao'||id==='btn-abrir-orcamento-inteligente'&&mid==='modal-orcamento-inteligente'||id==='btn-abrir-clientes-campanhas'&&mid==='modal-clientes-campanhas'||id==='btn-abrir-analista'&&mid==='modal-analista')){opened=el;break;}}
+          }
+          if(opened) integrateOverlay(opened, labels[id]);
+          else if(message) message.textContent='O módulo foi acionado, mas não abriu uma janela identificável. Confirme as permissões do plano e o carregamento do Firebase.';
+        };
+        finish();
+        setTimeout(finish,120);
+      }
+      document.addEventListener('click', e => {
+        const legacy=e.target.closest('[data-neo-legacy-action]');
+        if(legacy){e.preventDefault();e.stopPropagation();openLegacy(legacy.dataset.neoLegacyAction);return;}
+        const native=e.target.closest('[data-neo-suite-tab]');
+        if(native){e.preventDefault();openNative(native.dataset.neoSuiteTab);return;}
+        if(e.target.closest('#neo-suite-open-dashboard,#neo-suite-open-pdv,#neo-suite-open-rentals')){
+          const id=e.target.closest('#neo-suite-open-dashboard,#neo-suite-open-pdv,#neo-suite-open-rentals').id;
+          openNative(id==='neo-suite-open-pdv'?'pdv':id==='neo-suite-open-rentals'?'rentals':'dashboard');return;
+        }
+        if(e.target.closest('#btn-voltar-marketplace') && marketplaceNode && host?.contains(marketplaceNode)){
+          e.preventDefault();e.stopPropagation();
+          marketplaceNode.classList.remove('neo-suite-integrated-marketplace');
+          if(marketplaceOriginal?.parent){marketplaceOriginal.parent.insertBefore(marketplaceNode,marketplaceOriginal.next?.parentNode===marketplaceOriginal.parent?marketplaceOriginal.next:null);}
+          marketplaceNode.classList.remove('neo-suite-integrated-marketplace');
+          marketplaceNode.style.display='none'; marketplaceNode=null; host.hidden=true;
+          const sub=document.getElementById('tela-subsite');if(sub){sub.hidden=false;sub.style.display='block';}
+          openNative('dashboard');return;
+        }
+        if(e.target.closest('#neo-suite-close') || e.target===modal){
+          if(modal)modal.style.display='none';
+          if(marketplaceNode)restoreMarketplace();
+          if(host){host.hidden=true; restoreHostedModules();}
+        }
+      }, true);
+      // When a module's own close button hides its modal, restore the regular PDV workspace.
+      if(host && typeof MutationObserver!=='undefined') new MutationObserver(()=>{
+        if(host.hidden)return;
+        const visible=[...host.children].some(el=>isVisible(el));
+        if(!visible && !host.querySelector('.neo-suite-integrated-marketplace')) openNative('dashboard');
+      }).observe(host,{subtree:true,attributes:true,attributeFilter:['style','class','hidden']});
     })();
     </script>
 
     <style>
       #neo-legacy-module-actions{display:none!important}
+      #neo-suite-modal .neo-suite-shell{position:relative}
+      #neo-suite-legacy-host{position:absolute;z-index:10051;top:76px;right:0;bottom:0;left:238px;overflow:auto;background:#0c1020;pointer-events:none}
+      #neo-suite-legacy-host[hidden]{display:none!important}
+      #neo-suite-legacy-host .neo-suite-integrated-overlay{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100%!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;z-index:10052!important;overflow:auto!important;pointer-events:auto!important}
+      #neo-suite-legacy-host .neo-suite-integrated-marketplace{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;overflow:auto!important;background:#f4f6fb!important;color:#20294a!important;pointer-events:auto!important}
+      #neo-suite-modal .neo-suite-legacy-nav{flex-shrink:0}
       #tela-subsite > div[style*="grid-template-columns: repeat(auto-fit"]{display:none!important}
       #neo-suite-modal .neo-suite-legacy-nav{flex-shrink:0}
       #neo-suite-modal .neo-suite-tabs{scrollbar-width:thin}
@@ -2566,7 +2685,7 @@
       window.addEventListener('load', () => setTimeout(launch, 250));
     })();
     </script>
-    <script type="module" src="./neo.js?v=6"></script>
+    <script type="module" src="./neo.js?v=7"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
