@@ -4951,4 +4951,3 @@ console.log("Neo Atendente --- carregado.");
     window.neoFluxAbrirModulo = suiteOpen;
     console.log('Neo Flux Dashboard, PDV inteligente e Gestão de locações carregados.');
 })();
-
