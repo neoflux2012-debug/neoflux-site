@@ -468,3 +468,33 @@ body:has(#tela-boas-vindas.ativa) { align-items:stretch; }
 }
 
 .neo-auth-step-panel > .botao-principal { width: 100%; min-height: 52px; margin-top: 8px; }
+
+
+/* Teste grátis de 7 dias — Neo Flux */
+.btn-teste-gratis {
+    width: 100%; margin-top: 10px; min-height: 43px; padding: 10px 12px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border-radius: 9px; border: 1px solid rgba(255,166,0,.7);
+    background: linear-gradient(135deg, rgba(255,166,0,.16), rgba(255,120,0,.08));
+    color: #ffad33; font-weight: 800; letter-spacing: .035em; cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.btn-teste-gratis span { font-size: .7rem; padding: 3px 6px; border-radius: 5px; background: rgba(255,166,0,.15); }
+.btn-teste-gratis:hover { transform: translateY(-2px); background: rgba(255,166,0,.2); box-shadow: 0 8px 22px rgba(255,153,0,.14); }
+.neo-trial-banner {
+    display: flex; align-items: center; gap: 14px; margin: 0 0 20px; padding: 17px 20px;
+    border: 1px solid rgba(255,157,35,.55); border-radius: 16px;
+    background: linear-gradient(115deg, rgba(255,153,0,.15), rgba(255,153,0,.045));
+    box-shadow: 0 10px 30px rgba(255,153,0,.08); color: #fff;
+}
+.neo-trial-banner[hidden] { display: none !important; }
+.neo-trial-banner-icon { width: 46px; height: 46px; display: grid; place-items: center; flex: 0 0 46px; border-radius: 13px; color: #ffad33; background: rgba(255,166,0,.13); }
+.neo-trial-banner-icon svg { width: 24px; height: 24px; }
+.neo-trial-banner-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.neo-trial-banner-copy strong { color: #ffad33; font-size: .94rem; letter-spacing: .04em; }
+.neo-trial-banner-copy span { color: #c9c9d2; font-size: .78rem; }
+.neo-trial-banner-copy b { color: #fff; font-size: 1.3rem; font-variant-numeric: tabular-nums; letter-spacing: .045em; }
+.neo-trial-pill { margin-left: auto; white-space: nowrap; color: #ffbd59; border: 1px solid rgba(255,166,0,.4); border-radius: 999px; padding: 7px 10px; font-size: .68rem; font-weight: 800; }
+.neo-trial-expired-message { padding: 12px 14px; border-left: 3px solid #f39c12; border-radius: 8px; background: rgba(243,156,18,.1); color: #ffc46b !important; }
+@media (max-width: 560px) { .neo-trial-banner { padding: 14px; gap: 10px; align-items: flex-start; } .neo-trial-pill { display: none; } .neo-trial-banner-copy strong { font-size: .8rem; } .neo-trial-banner-copy b { font-size: 1.15rem; } }
+@media (prefers-reduced-motion: reduce) { .btn-teste-gratis { transition: none; } }
