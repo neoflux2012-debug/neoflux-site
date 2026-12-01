@@ -755,7 +755,7 @@
                 <button id="btn-voltar-cliente" class="botao-principal" style="width: auto; background: #333;">Voltar</button>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+            <div id="neo-legacy-module-actions" hidden aria-hidden="true">            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <!-- NEO FLUX: NOVOS MÓDULOS (aditivos; recursos anteriores mantidos) -->
                 <div class="neo-suite-card">
                     <i data-lucide="layout-dashboard" aria-hidden="true"></i>
@@ -937,6 +937,8 @@
                     </div>
                 </div>
             </div>
+            </div>
+
         </section>
         
 <!-- NEO FLUX - CLIENTES E CAMPANHAS -->
@@ -2403,12 +2405,21 @@
   <div class="neo-suite-shell">
     <div class="neo-suite-top">
       <div><div class="neo-suite-muted">NEO FLUX · OPERAÇÃO</div><h2 id="neo-suite-title">Painel principal</h2></div>
-      <button type="button" id="neo-suite-close" class="neo-suite-close">Fechar ✕</button>
+      <button type="button" id="neo-suite-close" class="neo-suite-close">Voltar</button>
     </div>
     <div class="neo-suite-tabs" role="tablist" aria-label="Módulos">
       <button type="button" class="neo-suite-tab" data-neo-suite-tab="dashboard" aria-selected="true"><i data-lucide="layout-dashboard" aria-hidden="true"></i> Painel principal</button>
       <button type="button" class="neo-suite-tab" data-neo-suite-tab="pdv" aria-selected="false"><i data-lucide="shopping-bag" aria-hidden="true"></i> PDV inteligente</button>
       <button type="button" class="neo-suite-tab" data-neo-suite-tab="rentals" aria-selected="false"><i data-lucide="calendar-check" aria-hidden="true"></i> Gestão de locações</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-agendar-festa"><i data-lucide="party-popper" aria-hidden="true"></i> Festas</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-catalogo"><i data-lucide="package" aria-hidden="true"></i> Catálogo</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-kits"><i data-lucide="boxes" aria-hidden="true"></i> Kits</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-relatorios"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i> Relatórios</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-marketplace"><i data-lucide="store" aria-hidden="true"></i> Marketplace</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-reuniao"><i data-lucide="calendar" aria-hidden="true"></i> Reuniões</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="btn-abrir-orcamento-inteligente"><i data-lucide="file-text" aria-hidden="true"></i> Orçamento Inteligente</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="neo-wave-open"><i data-lucide="brain-circuit" aria-hidden="true"></i> Neo Wave Analista</button>
+      <button type="button" class="neo-suite-tab neo-suite-legacy-nav" data-neo-legacy-action="neo-campanhas-open"><i data-lucide="users" aria-hidden="true"></i> Clientes e Campanhas</button>
     </div>
     <section id="neo-suite-panel-dashboard" class="neo-suite-panel">
       <p class="neo-suite-muted">Indicadores calculados a partir das locações e do catálogo já registrados neste subsite.</p>
@@ -2510,6 +2521,18 @@
         if (typeof lucide !== 'undefined') lucide.createIcons();
       }
       document.addEventListener('click', e => {
+        const legacyNav = e.target.closest('[data-neo-legacy-action]');
+        if (legacyNav) {
+          e.preventDefault();
+          const id = legacyNav.dataset.neoLegacyAction;
+          const target = document.getElementById(id);
+          if (target) { modal.style.display = 'none'; target.click(); }
+          else {
+            const msg = document.getElementById('neo-suite-message');
+            if (msg) msg.textContent = 'Este módulo ainda não possui um botão de integração identificado nesta versão.';
+          }
+          return;
+        }
         const open = e.target.closest('#neo-suite-open-dashboard,#neo-suite-open-pdv,#neo-suite-open-rentals');
         if (open) { e.preventDefault(); openModule(open.id === 'neo-suite-open-pdv' ? 'pdv' : open.id === 'neo-suite-open-rentals' ? 'rentals' : 'dashboard'); }
         const tab = e.target.closest('[data-neo-suite-tab]');
@@ -2518,7 +2541,32 @@
       });
     })();
     </script>
-    <script type="module" src="./neo.js?v=5"></script>
+
+    <style>
+      #neo-legacy-module-actions{display:none!important}
+      #tela-subsite > div[style*="grid-template-columns: repeat(auto-fit"]{display:none!important}
+      #neo-suite-modal .neo-suite-legacy-nav{flex-shrink:0}
+      #neo-suite-modal .neo-suite-tabs{scrollbar-width:thin}
+    </style>
+    <script>
+    (() => {
+      const launch = () => {
+        const subsite = document.getElementById('tela-subsite');
+        const panel = document.getElementById('neo-suite-modal');
+        if (!subsite || !panel) return;
+        const visible = !subsite.hidden && getComputedStyle(subsite).display !== 'none' && subsite.offsetWidth > 0;
+        if (visible && !panel.dataset.openedOnce) {
+          panel.dataset.openedOnce = '1';
+          panel.style.display = 'flex';
+          if (typeof window.neoFluxAbrirModulo === 'function') window.neoFluxAbrirModulo('dashboard');
+        }
+      };
+      document.addEventListener('click', () => setTimeout(launch, 80));
+      new MutationObserver(launch).observe(document.body, {subtree:true, attributes:true, attributeFilter:['style','class','hidden']});
+      window.addEventListener('load', () => setTimeout(launch, 250));
+    })();
+    </script>
+    <script type="module" src="./neo.js?v=6"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
