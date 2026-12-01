@@ -4504,13 +4504,15 @@ console.log("Neo Atendente --- carregado.");
     }
 
     async function suiteOpen(tab) {
-        if (!subsiteAtualId) {
-            alert('Abra primeiro o seu subsite para usar os novos módulos.');
-            return;
-        }
         const modal = $suite('neo-suite-modal');
         if (!modal) return;
         modal.style.display = 'flex';
+        if (!subsiteAtualId) {
+            suiteShowTab(tab);
+            const msg = $suite('neo-suite-message');
+            if (msg) msg.textContent = 'Selecione/abra seu subsite para carregar os dados. A tela está aberta, mas os dados dependem do subsite ativo.';
+            return;
+        }
         suiteShowTab(tab);
     }
     function suiteClose() {
