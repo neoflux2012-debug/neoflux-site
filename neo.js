@@ -10,7 +10,8 @@ import {
     updateDoc,
     deleteDoc,
     addDoc,
-    writeBatch
+    writeBatch,
+    runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -21,6 +22,7 @@ import {
     sendEmailVerification,
     signInWithEmailAndPassword,
     sendPasswordResetEmail,
+    deleteUser,
     signOut,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -460,6 +462,7 @@ function mostrarTela(id) {
     if (tela) {
         tela.classList.add('ativa');
     }
+    if (id === 'tela-login' && typeof setEtapaLoginNeo === 'function') setEtapaLoginNeo(1);
 
     // Tela de pagamento
     if (id === 'tela-pagamento') {
@@ -647,8 +650,11 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
         const card = e.target.closest('.card-plano');
         planoAtual = card.getAttribute('data-plano');
         const nomePlano = card.querySelector('h3').textContent;
-        document.getElementById('titulo-termos').textContent = `Termos e Condições - ${nomePlano}`;
-        document.getElementById('texto-termos').innerHTML = termosPlanos[planoAtual] || "";
+        const tituloTermos = document.getElementById('titulo-termos');
+        if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
+        const textoTermos = document.getElementById('texto-termos');
+        if (textoTermos) textoTermos.innerHTML = termosPlanos[planoAtual] || "";
+        setEtapaCadastroNeo(1);
         
         const resumoConta = document.getElementById('resumo-plano-conta');
         if (resumoConta) resumoConta.textContent = nomesPlanos[planoAtual] || nomePlano;
@@ -657,43 +663,390 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     });
 });
 
-document.getElementById('form-termos')?.addEventListener('submit', (e) => { e.preventDefault(); mostrarTela('tela-criar-conta'); });
 
-document.getElementById('form-cadastro-final')?.addEventListener('submit', async (e) => {
-    e.preventDefault(); carregar(true);
+// ==========================================
+// CADASTRO GUIADO, DOCUMENTO FISCAL E VERIFICAÇÃO
+// ==========================================
+let etapaCadastroNeo = 1;
+
+function normalizarDocumentoFiscal(valor) {
+    return String(valor || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+}
+
+function formatarDocumentoFiscal(valor) {
+    const alnum = String(valor || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (/^\d{0,11}$/.test(alnum)) {
+        return alnum
+            .replace(/^(\d{3})(\d)/, '$1.$2')
+            .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+            .replace(/\.(\d{3})(\d)/, '.$1-$2')
+            .slice(0, 14);
+    }
+    if (/^\d{14}$/.test(alnum)) {
+        return alnum.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    }
+    return alnum.slice(0, 14);
+}
+
+function validarCPFNeo(valor) {
+    const cpf = normalizarDocumentoFiscal(valor);
+    if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+    const calc = (base, pesos) => {
+        const soma = [...base].reduce((total, digito, i) => total + Number(digito) * pesos[i], 0);
+        const resto = (soma * 10) % 11;
+        return resto === 10 ? 0 : resto;
+    };
+    const d1 = calc(cpf.slice(0, 9), [10,9,8,7,6,5,4,3,2]);
+    if (d1 !== Number(cpf[9])) return false;
+    const d2 = calc(cpf.slice(0, 10), [11,10,9,8,7,6,5,4,3,2]);
+    return d2 === Number(cpf[10]);
+}
+
+function valorCNPJNeo(caractere) {
+    return caractere.charCodeAt(0) - 48;
+}
+
+function validarCNPJNeo(valor) {
+    const cnpj = normalizarDocumentoFiscal(valor);
+    if (!/^[0-9A-Z]{12}\d{2}$/.test(cnpj) || /^([0-9A-Z])\1{13}$/.test(cnpj)) return false;
+    const calcular = (base, pesos) => {
+        const soma = [...base].reduce((total, caractere, i) => total + valorCNPJNeo(caractere) * pesos[i], 0);
+        const resto = soma % 11;
+        return resto < 2 ? 0 : 11 - resto;
+    };
+    const d1 = calcular(cnpj.slice(0, 12), [5,4,3,2,9,8,7,6,5,4,3,2]);
+    if (d1 !== Number(cnpj[12])) return false;
+    const d2 = calcular(cnpj.slice(0, 13), [6,5,4,3,2,9,8,7,6,5,4,3,2]);
+    return d2 === Number(cnpj[13]);
+}
+
+function validarDocumentoFiscal(valor) {
+    const documento = normalizarDocumentoFiscal(valor);
+    if (documento.length === 11 && /^\d+$/.test(documento)) {
+        return { valido: validarCPFNeo(documento), tipo: 'CPF', documento };
+    }
+    if (documento.length === 14 && /^[0-9A-Z]+$/.test(documento)) {
+        return { valido: validarCNPJNeo(documento), tipo: 'CNPJ', documento };
+    }
+    return { valido: false, tipo: documento.length > 11 ? 'CNPJ' : 'CPF', documento };
+}
+
+async function hashDocumentoFiscal(documento) {
+    const bytes = new TextEncoder().encode(normalizarDocumentoFiscal(documento));
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function setEtapaCadastroNeo(etapa) {
+    etapaCadastroNeo = Math.max(1, Math.min(4, etapa));
+    document.querySelectorAll('[data-cadastro-step]').forEach(painel => {
+        const ativo = Number(painel.dataset.cadastroStep) === etapaCadastroNeo;
+        painel.hidden = !ativo;
+        painel.classList.toggle('is-active', ativo);
+    });
+    const label = document.getElementById('cadastro-etapa-label');
+    const barra = document.getElementById('cadastro-progresso-barra');
+    const voltar = document.getElementById('cadastro-voltar');
+    const proximo = document.getElementById('cadastro-proximo');
+    const finalizar = document.getElementById('cadastro-finalizar');
+    if (label) label.textContent = `ETAPA ${etapaCadastroNeo} DE 4`;
+    if (barra) barra.style.width = `${etapaCadastroNeo * 25}%`;
+    if (voltar) voltar.hidden = etapaCadastroNeo === 1;
+    if (proximo) proximo.hidden = etapaCadastroNeo === 4;
+    if (finalizar) finalizar.hidden = etapaCadastroNeo !== 4;
+    const erro = document.getElementById('cadastro-doc-erro');
+    if (erro) { erro.hidden = true; erro.textContent = ''; }
+    if (window.lucide) window.lucide.createIcons();
+}
+
+function erroDocumentoCadastro(mensagem) {
+    const erro = document.getElementById('cadastro-doc-erro');
+    if (erro) { erro.textContent = mensagem; erro.hidden = false; }
+}
+
+async function validarEtapaCadastroNeo(etapa) {
+    if (etapa === 1) {
+        const campo = document.getElementById('nome-cliente');
+        if (!campo.value.trim() || campo.value.trim().length < 3) {
+            campo.setCustomValidity('Informe seu nome completo.');
+            campo.reportValidity();
+            campo.setCustomValidity('');
+            return false;
+        }
+    }
+    if (etapa === 2) {
+        const campo = document.getElementById('doc-cliente');
+        const docInfo = validarDocumentoFiscal(campo.value);
+        if (!docInfo.valido) {
+            erroDocumentoCadastro(docInfo.tipo === 'CNPJ'
+                ? 'CNPJ inválido. Confira os caracteres e os dois dígitos verificadores.'
+                : 'CPF inválido. Confira os 11 dígitos e os dígitos verificadores.');
+            campo.focus();
+            return false;
+        }
+        const erro = document.getElementById('cadastro-doc-erro');
+        if (erro) { erro.hidden = true; erro.textContent = ''; }
+        campo.value = formatarDocumentoFiscal(docInfo.documento);
+    }
+    if (etapa === 3) {
+        const campo = document.getElementById('email-cadastro');
+        if (!campo.checkValidity()) { campo.reportValidity(); return false; }
+    }
+    return true;
+}
+
+document.getElementById('doc-cliente')?.addEventListener('input', event => {
+    const input = event.currentTarget;
+    const cursorFinal = input.selectionStart === input.value.length;
+    input.value = formatarDocumentoFiscal(input.value);
+    if (cursorFinal) input.setSelectionRange(input.value.length, input.value.length);
+});
+document.getElementById('doc-atualizar')?.addEventListener('input', event => {
+    const input = event.currentTarget;
+    const cursorFinal = input.selectionStart === input.value.length;
+    input.value = formatarDocumentoFiscal(input.value);
+    if (cursorFinal) input.setSelectionRange(input.value.length, input.value.length);
+});
+document.getElementById('cadastro-proximo')?.addEventListener('click', async () => {
+    if (await validarEtapaCadastroNeo(etapaCadastroNeo)) setEtapaCadastroNeo(etapaCadastroNeo + 1);
+});
+document.getElementById('cadastro-voltar')?.addEventListener('click', () => setEtapaCadastroNeo(etapaCadastroNeo - 1));
+document.getElementById('form-cadastro-wizard')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (etapaCadastroNeo < 4) {
+        if (await validarEtapaCadastroNeo(etapaCadastroNeo)) setEtapaCadastroNeo(etapaCadastroNeo + 1);
+        return;
+    }
+    const nome = document.getElementById('nome-cliente').value.trim();
+    const email = document.getElementById('email-cadastro').value.trim().toLowerCase();
+    const senha = document.getElementById('senha-cadastro').value;
+    const confirmarSenha = document.getElementById('senha-cadastro-confirmacao').value;
+    const aceite = document.getElementById('aceite-termos');
+    const docInfo = validarDocumentoFiscal(document.getElementById('doc-cliente').value);
+    if (nome.length < 3) { setEtapaCadastroNeo(1); alert('Informe seu nome completo.'); return; }
+    if (!document.getElementById('email-cadastro').checkValidity()) { setEtapaCadastroNeo(3); alert('Informe um e-mail válido.'); return; }
+    if (!docInfo.valido) { setEtapaCadastroNeo(2); erroDocumentoCadastro('Informe um CPF/CNPJ válido para continuar.'); return; }
+    if (senha.length < 8) { alert('Sua senha precisa ter pelo menos 8 caracteres.'); return; }
+    if (senha !== confirmarSenha) { alert('As senhas não conferem.'); return; }
+    if (!aceite.checked) { aceite.reportValidity(); return; }
+
+    carregar(true);
+    let usuarioCriado = null;
+    let perfilSalvo = false;
     try {
-        const email = document.getElementById('email-cadastro').value;
-        const senha = document.getElementById('senha-cadastro').value;
-        const nome = document.getElementById('nome-cliente').value;
-
         if (window.neoflux_planoFVM && window.neoflux_planoFVM.startsWith('fvm_')) {
             planoAtual = window.neoflux_planoFVM;
         }
 
         const cred = await createUserWithEmailAndPassword(auth, email, senha);
+        usuarioCriado = cred.user;
         await updateProfile(cred.user, { displayName: nome });
+        const hashFiscal = await registrarDocumentoFiscalUsuarioNeo(docInfo.documento, cred.user.uid);
+
+        await setDoc(doc(db, 'usuarios', cred.user.uid), {
+            nome,
+            email,
+            documentoFiscal: docInfo.documento,
+            documentoFiscalTipo: docInfo.tipo,
+            documentoFiscalHash: hashFiscal,
+            cpfCnpj: docInfo.documento,
+            planoPreferido: planoAtual,
+            statusPagamento: 'pendente',
+            emailVerificado: false,
+            termosAceitos: true,
+            termosAceitosEm: new Date(),
+            criadoEm: new Date()
+        }, { merge: true });
+        perfilSalvo = true;
+
         await sendEmailVerification(cred.user);
-        await setDoc(doc(db, "usuarios", cred.user.uid), { nome: nome, email: email, planoPreferido: planoAtual, statusPagamento: "pendente" });
-        
-        document.getElementById('resumo-nome-pagamento').textContent = nome;
-        
-        const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
-        if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[planoAtual] || planoAtual;
-
-        mostrarTela('tela-pagamento');
-    } catch (error) { alert("Erro ao cadastrar: " + error.message); } finally { carregar(false); }
+        const resumoNome = document.getElementById('resumo-nome-pagamento');
+        if (resumoNome) resumoNome.textContent = nome;
+        const resumoPlano = document.getElementById('resumo-plano-pagamento');
+        if (resumoPlano) resumoPlano.textContent = nomesPlanos[planoAtual] || planoAtual || '—';
+        setEtapaCadastroNeo(1);
+        mostrarTela('tela-verificacao');
+    } catch (error) {
+        console.error('Erro no cadastro Neo Flux:', error);
+        const mensagem = String(error?.message || '');
+        if (usuarioCriado && !perfilSalvo) {
+            try {
+                const hashRollback = await hashDocumentoFiscal(docInfo.documento);
+                const refRollback = doc(db, 'documentos_fiscais', hashRollback);
+                await runTransaction(db, async transaction => {
+                    const snapRollback = await transaction.get(refRollback);
+                    if (snapRollback.exists() && snapRollback.data()?.uid === usuarioCriado.uid) transaction.delete(refRollback);
+                });
+            } catch (_) {}
+            try { await deleteUser(usuarioCriado); } catch (rollbackError) { console.warn('Não foi possível desfazer a conta criada durante a falha:', rollbackError); }
+            try { await signOut(auth); } catch (_) {}
+        }
+        if (mensagem.includes('DOCUMENTO_DUPLICADO')) {
+            setEtapaCadastroNeo(2);
+            mostrarTela('tela-termos');
+            erroDocumentoCadastro('Este CPF/CNPJ já está vinculado a uma conta. Confira os dados ou entre em contato com o suporte.');
+        } else if (error?.code === 'auth/email-already-in-use') {
+            alert('Este e-mail já possui cadastro. Entre na sua conta ou recupere sua senha.');
+        } else if (error?.code === 'permission-denied') {
+            alert('O Firestore bloqueou a validação do CPF/CNPJ. É necessário configurar as regras de acesso da coleção documentos_fiscais antes de ativar esta proteção.');
+        } else {
+            alert('Não foi possível concluir o cadastro. ' + (error?.message || 'Confira os dados e tente novamente.'));
+        }
+    } finally {
+        carregar(false);
+    }
 });
 
-document.getElementById('form-login')?.addEventListener('submit', async (e) => {
-    e.preventDefault(); carregar(true);
-    try { await signInWithEmailAndPassword(auth, document.getElementById('email-login').value, document.getElementById('senha-login').value); } 
-    catch (error) { alert("E-mail ou senha incorretos."); } finally { carregar(false); }
+async function registrarDocumentoFiscalUsuarioNeo(documento, uid) {
+    const hash = await hashDocumentoFiscal(documento);
+    const ref = doc(db, 'documentos_fiscais', hash);
+    await runTransaction(db, async transaction => {
+        const snap = await transaction.get(ref);
+        if (snap.exists()) {
+            const dados = snap.data() || {};
+            if (dados.uid && dados.uid !== uid) throw new Error('DOCUMENTO_DUPLICADO');
+            if (!dados.uid) throw new Error('DOCUMENTO_DUPLICADO');
+        }
+        transaction.set(ref, {
+            uid,
+            criadoEm: snap.exists() ? (snap.data()?.criadoEm || new Date()) : new Date(),
+            atualizadoEm: new Date()
+        });
+    });
+    return hash;
+}
+
+document.getElementById('btn-ja-verifiquei')?.addEventListener('click', async () => {
+    const status = document.getElementById('verificacao-status');
+    try {
+        if (!auth.currentUser) {
+            mostrarTela('tela-login');
+            return;
+        }
+        await auth.currentUser.reload();
+        if (auth.currentUser.emailVerified) {
+            if (status) status.textContent = 'E-mail confirmado! Abrindo sua conta…';
+            window.location.reload();
+        } else {
+            if (status) status.textContent = 'Ainda não identificamos a confirmação. Abra o link enviado ao seu e-mail e tente novamente.';
+        }
+    } catch (error) {
+        if (status) status.textContent = 'Não foi possível verificar agora. Confira sua conexão e tente novamente.';
+    }
+});
+document.getElementById('btn-reenviar-verificacao')?.addEventListener('click', async () => {
+    const status = document.getElementById('verificacao-status');
+    try {
+        if (!auth.currentUser) { mostrarTela('tela-login'); return; }
+        await sendEmailVerification(auth.currentUser);
+        if (status) status.textContent = 'Novo e-mail de verificação enviado.';
+    } catch (error) {
+        if (status) status.textContent = error?.code === 'auth/too-many-requests'
+            ? 'Muitas tentativas. Aguarde um pouco antes de solicitar outro e-mail.'
+            : 'Não foi possível reenviar. Confira a conexão e tente novamente.';
+    }
+});
+document.getElementById('btn-voltar-login-verificacao')?.addEventListener('click', async event => {
+    event.preventDefault();
+    try { if (auth.currentUser) await signOut(auth); } catch (_) {}
+    mostrarTela('tela-login');
+});
+document.getElementById('btn-sair-dados')?.addEventListener('click', async () => {
+    await signOut(auth);
+    mostrarTela('tela-boas-vindas');
 });
 
-document.getElementById('form-recuperar')?.addEventListener('submit', async (e) => {
-    e.preventDefault(); carregar(true);
-    try { await sendPasswordResetEmail(auth, document.getElementById('email-recuperar').value); alert("Link de recuperação enviado!"); } 
-    catch (error) { alert("Erro ao enviar e-mail."); } finally { carregar(false); }
+document.getElementById('form-atualizar-documento')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const user = auth.currentUser;
+    const campo = document.getElementById('doc-atualizar');
+    const erro = document.getElementById('doc-atualizar-erro');
+    const info = validarDocumentoFiscal(campo.value);
+    if (!user) { mostrarTela('tela-login'); return; }
+    if (!info.valido) {
+        if (erro) { erro.hidden = false; erro.textContent = info.tipo === 'CNPJ' ? 'CNPJ inválido. Confira os dígitos verificadores.' : 'CPF inválido. Confira os dígitos verificadores.'; }
+        return;
+    }
+    carregar(true);
+    try {
+        const hash = await registrarDocumentoFiscalUsuarioNeo(info.documento, user.uid);
+        await setDoc(doc(db, 'usuarios', user.uid), {
+            documentoFiscal: info.documento,
+            documentoFiscalTipo: info.tipo,
+            documentoFiscalHash: hash,
+            cpfCnpj: info.documento,
+            dadosAtualizadosEm: new Date()
+        }, { merge: true });
+        if (erro) { erro.hidden = true; erro.textContent = ''; }
+        document.getElementById('neo-suite-open-pdv')?.click();
+    } catch (error) {
+        console.error('Erro ao atualizar documento fiscal:', error);
+        if (erro) {
+            erro.hidden = false;
+            erro.textContent = String(error?.message || '').includes('DOCUMENTO_DUPLICADO')
+                ? 'Este CPF/CNPJ já está vinculado a outra conta.'
+                : 'Não foi possível validar o documento. Verifique a conexão e tente novamente.';
+        }
+    } finally {
+        carregar(false);
+    }
+});
+
+let etapaLoginNeo = 1;
+function setEtapaLoginNeo(etapa) {
+    etapaLoginNeo = etapa === 2 ? 2 : 1;
+    const emailStep = document.getElementById('login-passo-email');
+    const senhaStep = document.getElementById('login-passo-senha');
+    const label = document.getElementById('login-etapa-label');
+    const barra = document.getElementById('login-progresso-barra');
+    if (emailStep) emailStep.hidden = etapaLoginNeo !== 1;
+    if (senhaStep) senhaStep.hidden = etapaLoginNeo !== 2;
+    if (label) label.textContent = `ETAPA ${etapaLoginNeo} DE 2`;
+    if (barra) barra.style.width = `${etapaLoginNeo * 50}%`;
+    if (etapaLoginNeo === 2) document.getElementById('senha-login')?.focus();
+    if (window.lucide) window.lucide.createIcons();
+}
+document.getElementById('login-continuar')?.addEventListener('click', () => {
+    const email = document.getElementById('email-login');
+    if (!email.checkValidity()) { email.reportValidity(); return; }
+    setEtapaLoginNeo(2);
+});
+document.getElementById('login-voltar-email')?.addEventListener('click', () => setEtapaLoginNeo(1));
+document.getElementById('form-login')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (etapaLoginNeo === 1) {
+        const email = document.getElementById('email-login');
+        if (!email.checkValidity()) { email.reportValidity(); return; }
+        setEtapaLoginNeo(2);
+        return;
+    }
+    const email = document.getElementById('email-login');
+    const senha = document.getElementById('senha-login');
+    if (!email.checkValidity()) { setEtapaLoginNeo(1); email.reportValidity(); return; }
+    if (!senha.value) { senha.reportValidity(); return; }
+    carregar(true);
+    try {
+        const cred = await signInWithEmailAndPassword(auth, email.value.trim().toLowerCase(), senha.value);
+        if (!cred.user.emailVerified) mostrarTela('tela-verificacao');
+    } catch (error) {
+        alert(error?.code === 'auth/too-many-requests'
+            ? 'Muitas tentativas de login. Aguarde e tente novamente.'
+            : 'E-mail ou senha incorretos.');
+    } finally {
+        carregar(false);
+    }
+});
+document.getElementById('form-recuperar')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    carregar(true);
+    try {
+        await sendPasswordResetEmail(auth, document.getElementById('email-recuperar').value.trim().toLowerCase());
+        alert('Link de recuperação enviado! Confira também a pasta de spam.');
+    } catch (error) {
+        alert('Não foi possível enviar o e-mail de recuperação. Confira o endereço e tente novamente.');
+    } finally {
+        carregar(false);
+    }
 });
 // ==========================================
 // 6. ÁREA DO CLIENTE E SUBSITES
@@ -2005,7 +2358,7 @@ onAuthStateChanged(auth, async (user) => {
     if (!user) {
         carregar(false);
         const telaAtual = document.querySelector('.tela.ativa');
-        if (telaAtual && !['tela-login', 'tela-criar-conta', 'tela-recuperar', 'tela-boas-vindas', 'tela-termos', 'tela-pagamento', 'tela-planos'].includes(telaAtual.id)) {
+        if (telaAtual && !['tela-login', 'tela-criar-conta', 'tela-recuperar', 'tela-boas-vindas', 'tela-termos', 'tela-verificacao', 'tela-dados-incompletos', 'tela-pagamento', 'tela-planos'].includes(telaAtual.id)) {
             mostrarTela('tela-boas-vindas');
         }
         return;
@@ -4504,7 +4857,60 @@ console.log("Neo Atendente --- carregado.");
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
+    async function exigirDocumentoFiscalParaPDVNeo() {
+        const user = auth.currentUser;
+        if (!user) {
+            mostrarTela('tela-login');
+            return false;
+        }
+        if (!user.emailVerified) {
+            mostrarTela('tela-verificacao');
+            return false;
+        }
+        try {
+            const snap = await getDoc(doc(db, 'usuarios', user.uid));
+            const dados = snap.exists() ? (snap.data() || {}) : {};
+            const documento = dados.documentoFiscal || dados.cpfCnpj || dados.cnpj || dados.cpf || '';
+            const info = validarDocumentoFiscal(documento);
+            if (!info.valido) {
+                mostrarTela('tela-dados-incompletos');
+                return false;
+            }
+            try {
+                const hash = await registrarDocumentoFiscalUsuarioNeo(info.documento, user.uid);
+                await setDoc(doc(db, 'usuarios', user.uid), {
+                    documentoFiscal: info.documento,
+                    documentoFiscalTipo: info.tipo,
+                    documentoFiscalHash: hash,
+                    cpfCnpj: info.documento
+                }, { merge: true });
+            } catch (erroDocumento) {
+                console.error('Validação do documento fiscal no PDV:', erroDocumento);
+                mostrarTela('tela-dados-incompletos');
+                const erro = document.getElementById('doc-atualizar-erro');
+                if (erro) {
+                    erro.hidden = false;
+                    erro.textContent = String(erroDocumento?.message || '').includes('DOCUMENTO_DUPLICADO')
+                        ? 'Este CPF/CNPJ está vinculado a outra conta. Informe o documento correto.'
+                        : 'Não foi possível confirmar o documento fiscal. Confira os dados ou tente novamente.';
+                }
+                return false;
+            }
+            return true;
+        } catch (erro) {
+            console.error('Não foi possível verificar os dados do usuário:', erro);
+            mostrarTela('tela-dados-incompletos');
+            const msg = document.getElementById('doc-atualizar-erro');
+            if (msg) {
+                msg.hidden = false;
+                msg.textContent = 'Não foi possível carregar seus dados. Verifique a conexão e tente novamente.';
+            }
+            return false;
+        }
+    }
+
     async function suiteOpen(tab) {
+        if (tab === 'pdv' && !(await exigirDocumentoFiscalParaPDVNeo())) return;
         const modal = $suite('neo-suite-modal');
         if (!modal) return;
         modal.style.display = 'flex';
@@ -4757,6 +5163,7 @@ console.log("Neo Atendente --- carregado.");
 
     async function suiteSaveRental(event) {
         event.preventDefault();
+        if (!(await exigirDocumentoFiscalParaPDVNeo())) return;
         const msg = $suite('neo-suite-message');
         const submit = $suite('neo-pdv-save');
         if (!subsiteAtualId) return alert('Abra primeiro o seu subsite.');
