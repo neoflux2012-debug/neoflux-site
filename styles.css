@@ -1989,3 +1989,25 @@ button,a{transition:all .2s ease}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--nf-cyan);outline-offset:3px}
 @media(max-width:800px){header{width:calc(100% - 28px)!important;margin-top:12px!important;padding:12px 15px!important;min-height:70px}header .logo{width:105px;max-width:105px}header p{font-size:.58rem!important}header p:last-child{padding-left:10px}main:has(#tela-boas-vindas.ativa){padding:0 16px 55px!important}#tela-boas-vindas .hero-container{padding-top:38px}#tela-boas-vindas .hero-topo{grid-template-columns:1fr;gap:12px}#tela-boas-vindas .hero-titulo-box{padding:28px 0 15px}#tela-boas-vindas .hero-titulo{font-size:clamp(2.65rem,12vw,4.3rem)!important}#tela-boas-vindas .hero-info-box{padding:23px!important}#tela-boas-vindas .hero-centro{grid-template-columns:1fr;padding:24px!important;gap:12px}#tela-boas-vindas .hero-subtitulo,#tela-boas-vindas .botao-hero,#tela-boas-vindas .market-publico-link,#tela-boas-vindas .link-troca{grid-column:1;grid-row:auto}#tela-boas-vindas .botao-hero{width:100%;margin-top:8px}}
 @media(max-width:430px){header{gap:8px}header p{font-size:.5rem!important;letter-spacing:.06em!important}header p:last-child{max-width:112px}#tela-boas-vindas .hero-subtexto-lado{font-size:.98rem}}
+/* ==========================================
+   CORREÇÃO DEFINITIVA DE TROCA DE TELAS
+   ========================================== */
+   
+/* Esconde QUALQUER tela que não esteja ativa */
+.tela {
+    display: none !important;
+}
+
+/* Mostra APENAS a tela que tem a classe .ativa */
+.tela.ativa {
+    display: block !important;
+}
+
+/* Garante que a nova página inicial (nf-home) obedeça à regra acima */
+.nf-home {
+    display: none !important;
+}
+
+.nf-home.ativa {
+    display: block !important;
+}
