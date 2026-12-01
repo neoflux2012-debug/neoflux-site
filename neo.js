@@ -4416,3 +4416,494 @@ document.querySelectorAll("[data-neo-treino]")
     });
 
 console.log("Neo Atendente --- carregado.");
+
+/* ==========================================================
+   NEO FLUX UPDATE 1.0 — DASHBOARD, PDV INTELIGENTE E LOCAÇÕES
+   Aditivo: mantém os módulos e handlers anteriores ativos.
+   Usa as coleções existentes "festas" e "catalogo".
+========================================================== */
+(() => {
+    const $suite = id => document.getElementById(id);
+    const suiteMoney = value => (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const suiteNum = value => {
+        if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+        let raw = String(value ?? '0').trim();
+        if (!raw) return 0;
+        if (raw.includes(',')) raw = raw.replace(/\./g, '').replace(',', '.');
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : 0;
+    };
+    const suiteDateString = value => {
+        if (!value) return '';
+        if (typeof value === 'string') return value.slice(0, 10);
+        if (value && typeof value.toDate === 'function') return value.toDate().toISOString().slice(0, 10);
+        if (value instanceof Date) return value.toISOString().slice(0, 10);
+        return '';
+    };
+    const suiteToday = () => {
+        const d = new Date();
+        const offset = d.getTimezoneOffset();
+        return new Date(d.getTime() - offset * 60000).toISOString().slice(0, 10);
+    };
+    const suiteDateBR = value => {
+        const s = suiteDateString(value);
+        if (!s) return 'Data não informada';
+        const [y, m, d] = s.split('-');
+        return y && m && d ? `${d}/${m}/${y}` : s;
+    };
+    const suiteEsc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const suiteStatusLabel = value => ({
+        orcamento: 'Orçamento',
+        aguardando_pagamento: 'Aguardando pagamento',
+        reservado: 'Reservado',
+        preparacao: 'Preparação',
+        pronto: 'Pronto',
+        em_locacao: 'Em locação',
+        em_devolucao: 'Em devolução',
+        em_conferencia: 'Em conferência',
+        concluido: 'Concluído',
+        cancelado: 'Cancelado',
+        atrasado: 'Atrasado'
+    }[value] || (value ? String(value).replaceAll('_', ' ') : 'Reservado'));
+    const suiteGetStatus = rental => rental.statusLocacao || rental.status || 'reservado';
+    const suiteLoad = async () => {
+        if (!subsiteAtualId) throw new Error('Abra primeiro um subsite da Neo Flux.');
+        const [rentalSnap, productSnap] = await Promise.all([
+            getDocs(query(collection(db, 'festas'), where('idSubsite', '==', subsiteAtualId))),
+            getDocs(query(collection(db, 'catalogo'), where('idSubsite', '==', subsiteAtualId)))
+        ]);
+        const rentals = rentalSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const products = productSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        return { rentals, products };
+    };
+
+    let suiteCurrentTab = 'dashboard';
+    let suiteRentalsCache = [];
+    let suiteProductsCache = [];
+    let suiteCart = [];
+
+    function suiteShowTab(tab) {
+        suiteCurrentTab = tab;
+        const labels = { dashboard: 'Painel principal', pdv: 'PDV inteligente', rentals: 'Gestão de locações' };
+        const title = $suite('neo-suite-title');
+        if (title) title.textContent = labels[tab] || labels.dashboard;
+        document.querySelectorAll('[data-neo-suite-tab]').forEach(button => {
+            const active = button.dataset.neoSuiteTab === tab;
+            button.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        ['dashboard', 'pdv', 'rentals'].forEach(name => {
+            const panel = $suite(`neo-suite-panel-${name}`);
+            if (panel) panel.hidden = name !== tab;
+        });
+        const message = $suite('neo-suite-message');
+        if (message) message.textContent = '';
+        if (tab === 'dashboard') suiteRefreshDashboard();
+        if (tab === 'pdv') suiteInitPDV();
+        if (tab === 'rentals') suiteRefreshRentals();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    async function suiteOpen(tab) {
+        if (!subsiteAtualId) {
+            alert('Abra primeiro o seu subsite para usar os novos módulos.');
+            return;
+        }
+        const modal = $suite('neo-suite-modal');
+        if (!modal) return;
+        modal.style.display = 'flex';
+        suiteShowTab(tab);
+    }
+    function suiteClose() {
+        const modal = $suite('neo-suite-modal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    async function suiteRefreshDashboard() {
+        const msg = $suite('neo-suite-message');
+        try {
+            if (msg) msg.textContent = 'Atualizando indicadores…';
+            const { rentals, products } = await suiteLoad();
+            const today = suiteToday();
+            const nowMonth = today.slice(0, 7);
+            const activeRentals = rentals.filter(r => !['cancelado', 'concluido'].includes(suiteGetStatus(r)));
+            const monthly = rentals.filter(r => suiteDateString(r.data || r.dataRetirada).startsWith(nowMonth) && suiteGetStatus(r) !== 'cancelado');
+            const revenue = monthly.reduce((sum, r) => sum + suiteNum(r.total), 0);
+            const received = rentals.reduce((sum, r) => sum + suiteNum(r.sinal), 0);
+            const pending = rentals.filter(r => suiteGetStatus(r) !== 'cancelado').reduce((sum, r) => sum + Math.max(0, suiteNum(r.total) - suiteNum(r.sinal)), 0);
+            const todayCount = activeRentals.filter(r => suiteDateString(r.data || r.dataRetirada) === today).length;
+            const overdue = activeRentals.filter(r => {
+                const due = suiteDateString(r.dataDevolucao || r.data);
+                return due && due < today && !['concluido', 'cancelado'].includes(suiteGetStatus(r));
+            }).length;
+            if ($suite('neo-dash-revenue')) $suite('neo-dash-revenue').textContent = suiteMoney(revenue);
+            if ($suite('neo-dash-received')) $suite('neo-dash-received').textContent = suiteMoney(received);
+            if ($suite('neo-dash-pending')) $suite('neo-dash-pending').textContent = suiteMoney(pending);
+            if ($suite('neo-dash-today')) $suite('neo-dash-today').textContent = String(todayCount);
+            if ($suite('neo-dash-overdue')) $suite('neo-dash-overdue').textContent = String(overdue);
+            if ($suite('neo-dash-products')) $suite('neo-dash-products').textContent = String(products.length);
+
+            const upcoming = $suite('neo-dash-upcoming');
+            if (upcoming) {
+                const list = activeRentals.filter(r => {
+                    const date = suiteDateString(r.dataRetirada || r.data);
+                    return date && date >= today;
+                }).sort((a, b) => suiteDateString(a.dataRetirada || a.data).localeCompare(suiteDateString(b.dataRetirada || b.data))).slice(0, 8);
+                upcoming.innerHTML = list.length ? list.map(r => `
+                    <div class="neo-suite-row">
+                      <div><strong>${suiteEsc(r.nome || 'Cliente não informado')}</strong><div class="neo-suite-muted">${suiteDateBR(r.dataRetirada || r.data)}${r.dataDevolucao ? ` — devolução ${suiteDateBR(r.dataDevolucao)}` : ''} · ${suiteEsc(r.numeroLocacao || 'Locação existente')}</div></div>
+                      <span class="neo-suite-pill">${suiteEsc(suiteStatusLabel(suiteGetStatus(r)))}</span>
+                    </div>`).join('') : '<div class="neo-suite-empty">Nenhuma locação futura encontrada.</div>';
+            }
+            const monthBox = $suite('neo-dash-months');
+            if (monthBox) {
+                const d = new Date();
+                const monthItems = [];
+                for (let offset = 5; offset >= 0; offset--) {
+                    const date = new Date(d.getFullYear(), d.getMonth() - offset, 1);
+                    const key = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+                    const label = date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+                    const total = rentals.filter(r => suiteDateString(r.data || r.dataRetirada).startsWith(key) && suiteGetStatus(r) !== 'cancelado').reduce((s, r) => s + suiteNum(r.total), 0);
+                    monthItems.push({ label, total });
+                }
+                const max = Math.max(1, ...monthItems.map(m => m.total));
+                monthBox.innerHTML = monthItems.map(m => `<div><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:5px"><span>${suiteEsc(m.label)}</span><strong>${suiteMoney(m.total)}</strong></div><div style="height:7px;border-radius:9px;background:#2b2932;overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,(m.total/max)*100))}%;background:linear-gradient(90deg,#7c3aed,#22d3ee)"></div></div></div>`).join('');
+            }
+            if (msg) msg.textContent = 'Indicadores atualizados. Valores são estimativas com base nos registros existentes.';
+        } catch (error) {
+            console.error('Falha ao atualizar Dashboard Neo Flux:', error);
+            if (msg) msg.textContent = `Não foi possível atualizar o Dashboard: ${error.message}`;
+        }
+    }
+
+    function suiteRentalDateRange(rental) {
+        const start = suiteDateString(rental.dataRetirada || rental.data);
+        const end = suiteDateString(rental.dataDevolucao || rental.data);
+        return { start, end: end || start };
+    }
+    function suiteProductBooked(product, rentals, start, end) {
+        return rentals.reduce((sum, rental) => {
+            const status = suiteGetStatus(rental);
+            if (['cancelado', 'concluido'].includes(status)) return sum;
+            const range = suiteRentalDateRange(rental);
+            if (!range.start || !range.end || range.start > end || range.end < start) return sum;
+            if (Array.isArray(rental.itensLocacao)) {
+                return sum + rental.itensLocacao.reduce((s, item) => s + ((item.produtoId === product.id || (!item.produtoId && item.nome === product.nome)) ? Math.max(0, Math.floor(suiteNum(item.quantidade))) : 0), 0);
+            }
+            if (Array.isArray(rental.pecas)) return sum + rental.pecas.filter(name => name === product.nome).length;
+            return sum;
+        }, 0);
+    }
+    function suiteDays() {
+        const start = $suite('neo-pdv-pickup')?.value;
+        const end = $suite('neo-pdv-return')?.value;
+        if (!start || !end || end < start) return 0;
+        return Math.max(1, Math.round((new Date(`${end}T12:00:00`) - new Date(`${start}T12:00:00`)) / 86400000) || 1);
+    }
+    function suitePDVAvailability(product) {
+        const start = $suite('neo-pdv-pickup')?.value || suiteToday();
+        const end = $suite('neo-pdv-return')?.value || start;
+        const stock = Math.max(0, Math.floor(suiteNum(product.quantidade)));
+        const booked = suiteProductBooked(product, suiteRentalsCache, start, end);
+        const inCart = suiteCart.find(item => item.produtoId === product.id)?.quantidade || 0;
+        return Math.max(0, stock - booked - inCart);
+    }
+    function suiteRenderProducts() {
+        const box = $suite('neo-pdv-products');
+        if (!box) return;
+        const term = ($suite('neo-pdv-search')?.value || '').trim().toLocaleLowerCase('pt-BR');
+        const days = suiteDays();
+        const filtered = suiteProductsCache.filter(p => !term || `${p.nome || ''} ${p.categoria || ''} ${p.sku || ''}`.toLocaleLowerCase('pt-BR').includes(term));
+        if (!filtered.length) {
+            box.innerHTML = '<div class="neo-suite-empty">Nenhum produto encontrado no catálogo.</div>';
+            return;
+        }
+        box.innerHTML = filtered.map(p => {
+            const available = suitePDVAvailability(p);
+            const price = Math.max(0, suiteNum(p.precoLocacao));
+            return `<article class="neo-suite-product">
+                <h4>${suiteEsc(p.nome || 'Produto sem nome')}</h4>
+                <div class="neo-suite-muted">${suiteEsc(p.categoria || 'Sem categoria')}</div>
+                <strong>${suiteMoney(price)} <span class="neo-suite-muted">/ diária</span></strong>
+                <div class="neo-suite-muted">${available} disponível(is) no período · ${days || 0} diária(s)</div>
+                <button type="button" class="neo-suite-btn" data-neo-pdv-add="${suiteEsc(p.id)}" ${available <= 0 || days <= 0 ? 'disabled' : ''}>Adicionar ao carrinho</button>
+            </article>`;
+        }).join('');
+        box.querySelectorAll('[data-neo-pdv-add]').forEach(button => button.addEventListener('click', () => {
+            const product = suiteProductsCache.find(p => p.id === button.dataset.neoPdvAdd);
+            if (!product) return;
+            if (suitePDVAvailability(product) < 1) return alert('Não há unidades disponíveis deste produto para o período escolhido.');
+            const existing = suiteCart.find(item => item.produtoId === product.id);
+            if (existing) existing.quantidade += 1;
+            else suiteCart.push({ produtoId: product.id, nome: product.nome || 'Produto', quantidade: 1, precoUnitario: Math.max(0, suiteNum(product.precoLocacao)) });
+            suiteRenderCart();
+            suiteRenderProducts();
+        }));
+    }
+    function suitePDVTotals() {
+        const days = suiteDays();
+        const products = suiteCart.reduce((sum, item) => sum + item.quantidade * item.precoUnitario * days, 0);
+        const delivery = Math.max(0, suiteNum($suite('neo-pdv-delivery')?.value));
+        const assembly = Math.max(0, suiteNum($suite('neo-pdv-assembly')?.value));
+        const disassembly = Math.max(0, suiteNum($suite('neo-pdv-disassembly')?.value));
+        const discount = Math.max(0, suiteNum($suite('neo-pdv-discount')?.value));
+        const services = delivery + assembly + disassembly;
+        const total = Math.max(0, products + services - discount);
+        const paid = Math.max(0, suiteNum($suite('neo-pdv-paid')?.value));
+        const deposit = Math.max(0, suiteNum($suite('neo-pdv-deposit')?.value));
+        return { days, products, delivery, assembly, disassembly, discount, services, total, paid, deposit, balance: Math.max(0, total - paid) };
+    }
+    function suiteRenderCart() {
+        const box = $suite('neo-pdv-cart');
+        if (box) {
+            box.innerHTML = suiteCart.length ? suiteCart.map((item, index) => `
+                <div class="neo-suite-row">
+                  <div style="flex:1;min-width:150px"><strong>${suiteEsc(item.nome)}</strong><div class="neo-suite-muted">${suiteMoney(item.precoUnitario)} por unidade / diária</div></div>
+                  <div style="display:flex;align-items:center;gap:7px"><label style="margin:0">Qtd.</label><input aria-label="Quantidade de ${suiteEsc(item.nome)}" type="number" min="1" max="999" step="1" value="${item.quantidade}" data-neo-pdv-qty="${index}" style="width:76px"><button type="button" class="neo-suite-btn secondary" data-neo-pdv-remove="${index}">Remover</button></div>
+                </div>`).join('') : '<div class="neo-suite-empty">Adicione produtos do catálogo para começar.</div>';
+            box.querySelectorAll('[data-neo-pdv-qty]').forEach(input => input.addEventListener('change', () => {
+                const index = Number(input.dataset.neoPdvQty);
+                const item = suiteCart[index];
+                if (!item) return;
+                const value = Math.max(1, Math.min(999, Math.floor(suiteNum(input.value) || 1)));
+                const product = suiteProductsCache.find(p => p.id === item.produtoId);
+                if (product) {
+                    const availableWithoutCurrent = suitePDVAvailability(product) + item.quantidade;
+                    if (value > availableWithoutCurrent) {
+                        alert(`Quantidade acima da disponibilidade (${availableWithoutCurrent}).`);
+                        input.value = String(item.quantidade);
+                        return;
+                    }
+                }
+                item.quantidade = value;
+                suiteRenderCart();
+                suiteRenderProducts();
+            }));
+            box.querySelectorAll('[data-neo-pdv-remove]').forEach(button => button.addEventListener('click', () => {
+                suiteCart.splice(Number(button.dataset.neoPdvRemove), 1);
+                suiteRenderCart();
+                suiteRenderProducts();
+            }));
+        }
+        const totals = suitePDVTotals();
+        if ($suite('neo-pdv-days')) $suite('neo-pdv-days').textContent = `${totals.days} diária(s)`;
+        if ($suite('neo-pdv-subtotal')) $suite('neo-pdv-subtotal').textContent = suiteMoney(totals.products);
+        if ($suite('neo-pdv-services')) $suite('neo-pdv-services').textContent = suiteMoney(totals.services);
+        if ($suite('neo-pdv-discount-total')) $suite('neo-pdv-discount-total').textContent = `− ${suiteMoney(totals.discount)}`;
+        if ($suite('neo-pdv-total')) $suite('neo-pdv-total').textContent = suiteMoney(totals.total);
+        if ($suite('neo-pdv-balance')) $suite('neo-pdv-balance').textContent = suiteMoney(totals.balance);
+        if ($suite('neo-pdv-deposit-note')) $suite('neo-pdv-deposit-note').textContent = `Caução informativa: ${suiteMoney(totals.deposit)}. Não incluída no total da locação.`;
+    }
+    async function suiteInitPDV() {
+        const msg = $suite('neo-suite-message');
+        try {
+            if (msg) msg.textContent = 'Carregando catálogo e disponibilidade…';
+            const { rentals, products } = await suiteLoad();
+            suiteRentalsCache = rentals;
+            suiteProductsCache = products;
+            if (!$suite('neo-pdv-pickup').value) $suite('neo-pdv-pickup').value = suiteToday();
+            if (!$suite('neo-pdv-return').value) $suite('neo-pdv-return').value = suiteToday();
+            suiteRenderProducts();
+            suiteRenderCart();
+            if (msg) msg.textContent = 'Catálogo carregado. A disponibilidade é uma verificação do período selecionado; confirme antes de fechar.';
+        } catch (error) {
+            console.error('Falha ao abrir PDV:', error);
+            if (msg) msg.textContent = `Não foi possível abrir o PDV: ${error.message}`;
+        }
+    }
+
+    async function suiteSaveRental(event) {
+        event.preventDefault();
+        const msg = $suite('neo-suite-message');
+        const submit = $suite('neo-pdv-save');
+        if (!subsiteAtualId) return alert('Abra primeiro o seu subsite.');
+        if (!suiteCart.length) return alert('Adicione pelo menos um produto ao carrinho.');
+        const client = $suite('neo-pdv-client').value.trim();
+        const pickup = $suite('neo-pdv-pickup').value;
+        const ret = $suite('neo-pdv-return').value;
+        if (!client) return alert('Informe o nome do cliente.');
+        if (!pickup || !ret || ret < pickup) return alert('Confira as datas: a devolução não pode ser anterior à retirada.');
+        const totals = suitePDVTotals();
+        if (totals.discount > totals.products + totals.services) return alert('O desconto não pode ser maior que o subtotal da locação.');
+        if (totals.paid > totals.total) return alert('O valor recebido não pode ultrapassar o total da locação. Registre a caução separadamente.');
+        if (submit) submit.disabled = true;
+        try {
+            if (msg) msg.textContent = 'Conferindo estoque e salvando a locação…';
+            const fresh = await suiteLoad();
+            const latestRentals = fresh.rentals;
+            for (const cartItem of suiteCart) {
+                const product = fresh.products.find(p => p.id === cartItem.produtoId);
+                if (!product) throw new Error(`O produto "${cartItem.nome}" não está mais no catálogo.`);
+                const available = Math.max(0, Math.floor(suiteNum(product.quantidade)) - suiteProductBooked(product, latestRentals, pickup, ret));
+                if (cartItem.quantidade > available) throw new Error(`Estoque insuficiente para "${cartItem.nome}". Disponível para o período: ${available}. Atualize a lista e ajuste o carrinho.`);
+            }
+            const now = new Date();
+            const numero = `LOC-${now.getFullYear()}-${String(Date.now()).slice(-6)}`;
+            const statusLocacao = totals.paid >= totals.total && totals.total > 0 ? 'reservado' : 'aguardando_pagamento';
+            const items = suiteCart.map(item => ({
+                produtoId: item.produtoId,
+                nome: item.nome,
+                quantidade: item.quantidade,
+                precoUnitario: item.precoUnitario,
+                subtotal: item.quantidade * item.precoUnitario * totals.days
+            }));
+            const data = {
+                idSubsite: subsiteAtualId,
+                numeroLocacao: numero,
+                nome: client,
+                telefone: $suite('neo-pdv-phone').value.trim(),
+                cpf: '',
+                data: pickup,
+                dataRetirada: pickup,
+                dataDevolucao: ret,
+                tipoEvento: $suite('neo-pdv-event-type').value.trim(),
+                enderecoEvento: $suite('neo-pdv-address').value.trim(),
+                tema: $suite('neo-pdv-event-type').value.trim(),
+                local: $suite('neo-pdv-address').value.trim(),
+                pecas: items.map(item => item.nome),
+                itensLocacao: items,
+                total: totals.total.toFixed(2),
+                sinal: totals.paid.toFixed(2),
+                custo: '0.00',
+                frete: totals.delivery.toFixed(2),
+                taxaMontagem: totals.assembly.toFixed(2),
+                taxaDesmontagem: totals.disassembly.toFixed(2),
+                desconto: totals.discount.toFixed(2),
+                caucao: totals.deposit.toFixed(2),
+                formaPagamento: $suite('neo-pdv-payment').value,
+                obs: $suite('neo-pdv-notes').value.trim(),
+                statusLocacao,
+                criadoEm: new Date(),
+                atualizadoEm: new Date()
+            };
+            const saved = await addDoc(collection(db, 'festas'), data);
+            try {
+                if (typeof ccCadastrarDaFesta === 'function') await ccCadastrarDaFesta(data);
+            } catch (clientError) {
+                console.warn('Locação salva; cadastro automático do cliente não foi concluído:', clientError);
+            }
+            if (msg) msg.textContent = `Locação ${numero} salva com sucesso.`;
+            alert(`Locação salva!\nNúmero: ${numero}\nTotal: ${suiteMoney(totals.total)}\nSaldo pendente: ${suiteMoney(totals.balance)}`);
+            suiteCart = [];
+            $suite('neo-pdv-form').reset();
+            $suite('neo-pdv-pickup').value = suiteToday();
+            $suite('neo-pdv-return').value = suiteToday();
+            $suite('neo-pdv-products').innerHTML = '';
+            suiteRenderCart();
+            await suiteInitPDV();
+            if (typeof carregarFestas === 'function') await carregarFestas(subsiteAtualId);
+        } catch (error) {
+            console.error('Erro ao salvar locação no PDV:', error);
+            if (msg) msg.textContent = `Não foi possível salvar a locação: ${error.message}`;
+            alert(`Não foi possível salvar a locação: ${error.message}`);
+        } finally {
+            if (submit) submit.disabled = false;
+        }
+    }
+
+    async function suiteRefreshRentals() {
+        const list = $suite('neo-rentals-list');
+        const msg = $suite('neo-suite-message');
+        try {
+            if (msg) msg.textContent = 'Carregando locações…';
+            const { rentals } = await suiteLoad();
+            suiteRentalsCache = rentals;
+            suiteRenderRentals();
+            if (msg) msg.textContent = `${rentals.length} locação(ões) encontrada(s).`;
+        } catch (error) {
+            console.error('Falha ao carregar locações:', error);
+            if (list) list.innerHTML = `<div class="neo-suite-empty">Erro ao carregar locações: ${suiteEsc(error.message)}</div>`;
+            if (msg) msg.textContent = 'Verifique a conexão e as regras de acesso do Firestore.';
+        }
+    }
+    function suiteRenderRentals() {
+        const list = $suite('neo-rentals-list');
+        const msg = $suite('neo-suite-message');
+        if (!list) return;
+        const term = ($suite('neo-rentals-search')?.value || '').trim().toLocaleLowerCase('pt-BR');
+        const statusFilter = $suite('neo-rentals-status')?.value || '';
+        const rentals = suiteRentalsCache.filter(r => {
+            const text = `${r.numeroLocacao || ''} ${r.nome || ''} ${r.telefone || ''} ${r.tema || ''}`.toLocaleLowerCase('pt-BR');
+            return (!term || text.includes(term)) && (!statusFilter || suiteGetStatus(r) === statusFilter);
+        }).sort((a, b) => suiteDateString(b.dataRetirada || b.data).localeCompare(suiteDateString(a.dataRetirada || a.data)));
+        if (!rentals.length) {
+            list.innerHTML = '<div class="neo-suite-empty">Nenhuma locação corresponde aos filtros.</div>';
+            return;
+        }
+        const statuses = ['orcamento','aguardando_pagamento','reservado','preparacao','pronto','em_locacao','em_devolucao','em_conferencia','concluido','cancelado'];
+        list.innerHTML = rentals.map(r => {
+            const total = suiteNum(r.total);
+            const paid = suiteNum(r.sinal);
+            const itemText = Array.isArray(r.itensLocacao) && r.itensLocacao.length
+                ? r.itensLocacao.map(i => `${i.quantidade}× ${i.nome}`).join(', ')
+                : (Array.isArray(r.pecas) ? r.pecas.join(', ') : 'Itens não detalhados');
+            return `<article class="neo-suite-row" style="align-items:flex-start">
+              <div style="flex:1;min-width:220px">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>${suiteEsc(r.numeroLocacao || `Locação ${r.id.slice(0,6)}`)}</strong><span class="neo-suite-pill">${suiteEsc(suiteStatusLabel(suiteGetStatus(r)))}</span></div>
+                <div style="margin-top:5px">${suiteEsc(r.nome || 'Cliente não informado')} · ${suiteEsc(r.telefone || 'Sem telefone')}</div>
+                <div class="neo-suite-muted">Retirada: ${suiteDateBR(r.dataRetirada || r.data)} · Devolução: ${suiteDateBR(r.dataDevolucao || r.data)}</div>
+                <div class="neo-suite-muted">${suiteEsc(itemText)}</div>
+                <div style="margin-top:7px"><strong>${suiteMoney(total)}</strong> <span class="neo-suite-muted">· Recebido ${suiteMoney(paid)} · Pendente ${suiteMoney(Math.max(0,total-paid))}</span></div>
+              </div>
+              <div style="min-width:180px;display:grid;gap:7px">
+                <label for="neo-rental-status-${suiteEsc(r.id)}">Atualizar status</label>
+                <select id="neo-rental-status-${suiteEsc(r.id)}" data-neo-rental-status="${suiteEsc(r.id)}">${statuses.map(s => `<option value="${s}" ${suiteGetStatus(r)===s?'selected':''}>${suiteEsc(suiteStatusLabel(s))}</option>`).join('')}</select>
+                <button type="button" class="neo-suite-btn" data-neo-rental-save="${suiteEsc(r.id)}">Salvar status</button>
+              </div>
+            </article>`;
+        }).join('');
+        list.querySelectorAll('[data-neo-rental-save]').forEach(button => button.addEventListener('click', async () => {
+            const id = button.dataset.neoRentalSave;
+            const select = list.querySelector(`[data-neo-rental-status="${CSS.escape(id)}"]`);
+            if (!select || !id) return;
+            const newStatus = select.value;
+            button.disabled = true;
+            try {
+                await updateDoc(doc(db, 'festas', id), { statusLocacao: newStatus, atualizadoEm: new Date() });
+                const current = suiteRentalsCache.find(r => r.id === id);
+                if (current) current.statusLocacao = newStatus;
+                if (msg) msg.textContent = 'Status da locação atualizado.';
+                suiteRenderRentals();
+            } catch (error) {
+                console.error('Erro ao atualizar status da locação:', error);
+                alert(`Não foi possível atualizar o status: ${error.message}`);
+                button.disabled = false;
+            }
+        }));
+    }
+
+    $suite('neo-suite-open-dashboard')?.addEventListener('click', () => suiteOpen('dashboard'));
+    $suite('neo-suite-open-pdv')?.addEventListener('click', () => suiteOpen('pdv'));
+    $suite('neo-suite-open-rentals')?.addEventListener('click', () => suiteOpen('rentals'));
+    $suite('neo-suite-close')?.addEventListener('click', suiteClose);
+    $suite('neo-suite-modal')?.addEventListener('click', event => {
+        if (event.target === $suite('neo-suite-modal')) suiteClose();
+    });
+    document.querySelectorAll('[data-neo-suite-tab]').forEach(button => button.addEventListener('click', () => suiteShowTab(button.dataset.neoSuiteTab)));
+    $suite('neo-dash-refresh')?.addEventListener('click', suiteRefreshDashboard);
+    $suite('neo-pdv-form')?.addEventListener('submit', suiteSaveRental);
+    $suite('neo-pdv-search')?.addEventListener('input', suiteRenderProducts);
+    ['neo-pdv-pickup','neo-pdv-return'].forEach(id => $suite(id)?.addEventListener('change', async () => {
+        if ($suite('neo-pdv-return').value && $suite('neo-pdv-pickup').value && $suite('neo-pdv-return').value < $suite('neo-pdv-pickup').value) {
+            $suite('neo-suite-message').textContent = 'A data de devolução não pode ser anterior à retirada.';
+        }
+        suiteRenderProducts();
+        suiteRenderCart();
+    }));
+    ['neo-pdv-delivery','neo-pdv-assembly','neo-pdv-disassembly','neo-pdv-discount','neo-pdv-deposit','neo-pdv-paid'].forEach(id => $suite(id)?.addEventListener('input', suiteRenderCart));
+    $suite('neo-pdv-clear')?.addEventListener('click', () => {
+        if (!confirm('Limpar os dados desta locação?')) return;
+        suiteCart = [];
+        $suite('neo-pdv-form').reset();
+        $suite('neo-pdv-pickup').value = suiteToday();
+        $suite('neo-pdv-return').value = suiteToday();
+        suiteRenderCart();
+        suiteRenderProducts();
+    });
+    $suite('neo-rentals-refresh')?.addEventListener('click', suiteRefreshRentals);
+    $suite('neo-rentals-search')?.addEventListener('input', suiteRenderRentals);
+    $suite('neo-rentals-status')?.addEventListener('change', suiteRenderRentals);
+
+    // Permite abrir os módulos por integração futura sem alterar a API existente.
+    window.neoFluxAbrirModulo = suiteOpen;
+    console.log('Neo Flux Dashboard, PDV inteligente e Gestão de locações carregados.');
+})();
