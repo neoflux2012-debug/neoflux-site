@@ -1995,46 +1995,69 @@ document.getElementById('form-reuniao')?.addEventListener('submit', async (e) =>
 // ==========================================
 // 10. OBSERVADOR DE ESTADO E ADMIN
 // ==========================================
-onAuthStateChanged(auth, (user) => {
-  
+onAuthStateChanged(auth, async (user) => {
+    // Se a página estiver sendo aberta como vitrine pública, não redirecionar.
     if (new URLSearchParams(window.location.search).has("vitrine")) {
+        carregar(false);
         return;
     }
 
-    if (user) {
-        if (!user.emailVerified) { 
-            mostrarTela('tela-verificacao'); 
-        } else {
-            getDoc(doc(db, "usuarios", user.uid)).then(snap => {
-                const dados = snap.exists() ? snap.data() : { statusPagamento: "pendente" };
-                const isAdmin = (user.email === "neoflux2012@gmail.com");
-
-                if (!isAdmin && dados.statusPagamento !== "ativo") {
-                    document.getElementById('resumo-nome-pagamento').textContent = dados.nome || user.displayName || "Cliente";
-                    const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
-                    if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[dados.planoPreferido] || dados.planoPreferido || "—";
-                    
-                    mostrarTela('tela-pagamento');
-                    alert("Sua conta está com pagamento pendente. Pague o Pix e envie o comprovante para liberar o acesso.");
-                } else {
-                    if (isAdmin) {
-                        document.getElementById('btn-neo-wave').style.display = 'none';
-                        mostrarTela('tela-escolha-admin');
-                    } else {
-                        const btnVoltar = document.getElementById('btn-voltar-escolha-admin');
-                        if (btnVoltar) btnVoltar.style.display = 'none';
-                        
-                        carregarDadosCliente(user.uid); 
-                        mostrarTela('tela-cliente');
-                    }
-                }
-            });
-        }
-    } else {
+    if (!user) {
+        carregar(false);
         const telaAtual = document.querySelector('.tela.ativa');
         if (telaAtual && !['tela-login', 'tela-criar-conta', 'tela-recuperar', 'tela-boas-vindas', 'tela-termos', 'tela-pagamento', 'tela-planos'].includes(telaAtual.id)) {
             mostrarTela('tela-boas-vindas');
         }
+        return;
+    }
+
+    carregar(true);
+    try {
+        if (!user.emailVerified) {
+            mostrarTela('tela-verificacao');
+            return;
+        }
+
+        const emailUsuario = String(user.email || '').trim().toLowerCase();
+        const isAdmin = emailUsuario === 'neoflux2012@gmail.com';
+        let dados = {};
+
+        // O documento do administrador pode não existir na coleção usuarios.
+        // Não deixar uma falha de leitura do Firestore travar a navegação após login.
+        try {
+            const snap = await getDoc(doc(db, 'usuarios', user.uid));
+            if (snap.exists()) dados = snap.data() || {};
+        } catch (erroFirestore) {
+            console.error('Falha ao carregar perfil após login:', erroFirestore);
+            if (!isAdmin) {
+                alert('Você entrou, mas não foi possível carregar seu perfil. Verifique sua conexão e as regras do Firestore e tente novamente.');
+                mostrarTela('tela-login');
+                return;
+            }
+        }
+
+        if (!isAdmin && dados.statusPagamento !== 'ativo') {
+            const nomeResumo = document.getElementById('resumo-nome-pagamento');
+            if (nomeResumo) nomeResumo.textContent = dados.nome || user.displayName || 'Cliente';
+            const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
+            if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[dados.planoPreferido] || dados.planoPreferido || '—';
+            mostrarTela('tela-pagamento');
+            alert('Sua conta está com pagamento pendente. Pague o Pix e envie o comprovante para liberar o acesso.');
+        } else if (isAdmin) {
+            const btnWave = document.getElementById('btn-neo-wave');
+            if (btnWave) btnWave.style.display = 'none';
+            mostrarTela('tela-escolha-admin');
+        } else {
+            const btnVoltar = document.getElementById('btn-voltar-escolha-admin');
+            if (btnVoltar) btnVoltar.style.display = 'none';
+            await carregarDadosCliente(user.uid);
+            mostrarTela('tela-cliente');
+        }
+    } catch (erro) {
+        console.error('Erro ao finalizar autenticação:', erro);
+        alert('O login foi reconhecido, mas ocorreu um erro ao abrir o painel. Recarregue a página e tente novamente. Se persistir, verifique o console do navegador.');
+    } finally {
+        carregar(false);
     }
 });
 
