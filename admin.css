@@ -144,6 +144,11 @@ input:focus, select:focus {
     box-shadow: 0 0 0 3px rgba(138, 43, 226, 0.15);
 }
 
+textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+}
 /* Botões */
 .botao-principal {
     width: 100%;
@@ -728,6 +733,8 @@ main {
     border: 1px solid #35264b;
     border-radius: 18px;
     min-height: 540px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 30px;
@@ -1124,7 +1131,7 @@ main {
     .neo-editor-principal {
         padding: 14px;
     }
-}7
+}
 /* ABA TESTE GRÁTIS */
 .neo-teste-admin { margin-bottom: 25px; }
 .neo-teste-descricao { text-align: left; margin: 12px 0 20px; }
