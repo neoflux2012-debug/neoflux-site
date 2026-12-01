@@ -2380,6 +2380,32 @@
 #neo-suite-modal .neo-suite-product .neo-suite-btn{margin-top:auto}
 #neo-suite-modal .neo-suite-total{font-size:1.05rem;color:#fff;display:flex;justify-content:space-between;gap:12px;padding:6px 0}
 #neo-suite-modal .neo-suite-empty{padding:20px;text-align:center;color:#aaa;border:1px dashed #49434f;border-radius:10px}
+/* PDV em layout de caixa: produtos à esquerda e fechamento à direita */
+#neo-suite-modal .neo-suite-shell{background:#f5f7fb;color:#202633;border:1px solid #dbe2ec}
+#neo-suite-modal .neo-suite-top h2{color:#172033}
+#neo-suite-modal .neo-suite-muted{color:#657084}
+#neo-suite-modal .neo-suite-tabs{background:#e9edf5;padding:7px;border-radius:12px}
+#neo-suite-modal .neo-suite-tab{background:#fff;color:#344054;border-color:#d7deea}
+#neo-suite-modal .neo-suite-tab[aria-selected="true"]{background:#16834a;border-color:#16834a;color:#fff}
+#neo-suite-modal .neo-suite-cardpanel{background:#fff;border-color:#dfe5ee;box-shadow:0 3px 12px #1720330a}
+#neo-suite-modal .neo-suite-metric{background:#fff;border-color:#dfe5ee}
+#neo-suite-modal .neo-suite-metric small{color:#657084}
+#neo-suite-modal .neo-suite-metric strong{color:#172033}
+#neo-suite-modal .neo-suite-row,#neo-suite-modal .neo-suite-product{background:#fff;border-color:#dfe5ee;color:#202633}
+#neo-suite-modal .neo-suite-product h4,#neo-suite-modal .neo-suite-total{color:#202633}
+#neo-suite-modal input,#neo-suite-modal select,#neo-suite-modal textarea{background:#fff;color:#202633;border-color:#cfd7e3}
+#neo-suite-modal .neo-suite-btn{background:#16834a;border-color:#16834a}
+#neo-suite-modal .neo-suite-btn.secondary{background:#edf1f6;border-color:#d5dce7;color:#344054}
+#neo-suite-modal .neo-suite-pill{background:#e3f5e9;color:#17683c}
+#neo-pdv-form{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:14px;align-items:start}
+#neo-pdv-form>.neo-suite-cardpanel:first-child{grid-column:1/-1}
+#neo-pdv-form>.neo-suite-cardpanel:nth-child(2){grid-column:1;grid-row:2}
+#neo-pdv-form>.neo-suite-cardpanel:nth-child(3){grid-column:2;grid-row:2;position:sticky;top:8px}
+#neo-pdv-products{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+#neo-pdv-cart:empty:after{content:"Adicione produtos do catálogo para iniciar a venda.";display:block;padding:18px;text-align:center;color:#657084;border:1px dashed #cbd5e1;border-radius:10px}
+#neo-pdv-total{color:#16834a;font-size:1.45rem}
+#neo-pdv-save{font-weight:700;min-height:46px}
+@media(max-width:760px){#neo-pdv-form{grid-template-columns:minmax(0,1fr)}#neo-pdv-form>.neo-suite-cardpanel:first-child,#neo-pdv-form>.neo-suite-cardpanel:nth-child(2),#neo-pdv-form>.neo-suite-cardpanel:nth-child(3){grid-column:1;grid-row:auto}#neo-pdv-form>.neo-suite-cardpanel:nth-child(3){position:static}}
 @media(max-width:600px){#neo-suite-modal{padding:5px}#neo-suite-modal .neo-suite-shell{max-height:98vh;border-radius:12px;padding:12px}#neo-suite-modal .neo-suite-row{align-items:flex-start}#neo-suite-modal .neo-suite-top h2{font-size:1.2rem}}
 </style>
 <div id="neo-suite-modal" role="dialog" aria-modal="true" aria-labelledby="neo-suite-title">
@@ -2472,7 +2498,32 @@
   </div>
 </div>
 
-    <script type="module" src="./neo.js?v=3"></script>
+    <script>
+    // Navegação de segurança: mantém os módulos acessíveis mesmo se um módulo externo falhar.
+    (() => {
+      const modal = document.getElementById('neo-suite-modal');
+      const labels = { dashboard: 'Painel principal', pdv: 'PDV inteligente', rentals: 'Gestão de locações' };
+      function openModule(tab) {
+        if (!modal) return;
+        modal.style.display = 'flex';
+        const title = document.getElementById('neo-suite-title');
+        if (title) title.textContent = labels[tab] || labels.dashboard;
+        document.querySelectorAll('[data-neo-suite-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.neoSuiteTab === tab)));
+        ['dashboard','pdv','rentals'].forEach(name => { const panel = document.getElementById('neo-suite-panel-' + name); if (panel) panel.hidden = name !== tab; });
+        const msg = document.getElementById('neo-suite-message');
+        if (msg && !window.neoFluxAbrirModulo) msg.textContent = 'A tela foi aberta, mas o módulo de dados não carregou. Verifique o carregamento de neo.js e firebase-config.js.';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+      document.addEventListener('click', e => {
+        const open = e.target.closest('#neo-suite-open-dashboard,#neo-suite-open-pdv,#neo-suite-open-rentals');
+        if (open) { e.preventDefault(); openModule(open.id === 'neo-suite-open-pdv' ? 'pdv' : open.id === 'neo-suite-open-rentals' ? 'rentals' : 'dashboard'); }
+        const tab = e.target.closest('[data-neo-suite-tab]');
+        if (tab) openModule(tab.dataset.neoSuiteTab);
+        if (e.target.closest('#neo-suite-close') || e.target === modal) { if (modal) modal.style.display = 'none'; }
+      });
+    })();
+    </script>
+    <script type="module" src="./neo.js?v=4"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
