@@ -556,7 +556,40 @@ window.encerrarTestePagamentoNeoFlux = function() {
 // ==========================================
 // 5. NAVEGAÇÃO E CADASTRO
 // ==========================================
-document.getElementById('btn-comecar')?.addEventListener('click', () => mostrarTela('tela-planos'));
+document.getElementById('btn-comecar')?.addEventListener('click', () => {
+    const selector = document.getElementById('seletor-area-negocio');
+    const panel = document.getElementById('painel-planos-segmento');
+    if (selector) selector.hidden = false;
+    if (panel) panel.hidden = true;
+    document.getElementById('titulo-escolha-plano').textContent = 'Qual é a área do seu negócio?';
+    document.getElementById('subtitulo-escolha-plano').textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
+    mostrarTela('tela-planos');
+});
+
+document.querySelectorAll('.area-negocio-card[data-area]').forEach(card => {
+    card.addEventListener('click', () => {
+        const area = card.dataset.area;
+        const selector = document.getElementById('seletor-area-negocio');
+        const panel = document.getElementById('painel-planos-segmento');
+        const festas = document.getElementById('planos-festas');
+        const fvm = document.getElementById('planos-fvm');
+        if (selector) selector.hidden = true;
+        if (panel) panel.hidden = false;
+        if (festas) festas.hidden = area !== 'festas';
+        if (fvm) fvm.hidden = area !== 'fvm';
+        document.getElementById('titulo-escolha-plano').textContent = 'Escolha seu plano';
+        document.getElementById('subtitulo-escolha-plano').textContent = area === 'fvm' ? 'Planos FVM para acompanhar as necessidades do seu negócio.' : 'Compare as opções e escolha a ideal para sua operação de festas.';
+        document.getElementById('selo-segmento').textContent = area === 'fvm' ? 'FVM — Faça Você Mesmo' : 'Locação de Festas';
+        if (window.lucide) window.lucide.createIcons();
+    });
+});
+document.getElementById('btn-voltar-areas')?.addEventListener('click', () => {
+    document.getElementById('seletor-area-negocio').hidden = false;
+    document.getElementById('painel-planos-segmento').hidden = true;
+    document.getElementById('titulo-escolha-plano').textContent = 'Qual é a área do seu negócio?';
+    document.getElementById('subtitulo-escolha-plano').textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
+    if (window.lucide) window.lucide.createIcons();
+});
 document.getElementById('voltar-inicio')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-boas-vindas'); });
 document.getElementById('ir-para-login')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('voltar-para-cadastro')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-boas-vindas'); });
@@ -564,24 +597,6 @@ document.getElementById('ir-para-recuperar')?.addEventListener('click', (e) => {
 document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 document.getElementById('btn-ir-para-login')?.addEventListener('click', () => mostrarTela('tela-login'));
-// ==========================================
-// NEO FLUX - RETORNO À PÁGINA INICIAL
-// ==========================================
-
-document.querySelectorAll('[data-home-return]').forEach(elemento => {
-    elemento.addEventListener('click', event => {
-        event.preventDefault();
-
-        mostrarTela('tela-boas-vindas');
-
-        history.replaceState(null, '', '#inicio');
-
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
-    });
-});
 
 document.getElementById('btn-comparar-planos')?.addEventListener('click', () => { document.getElementById('modal-comparar').style.display = 'flex'; });
 document.getElementById('btn-fechar-modal-comparar')?.addEventListener('click', () => { document.getElementById('modal-comparar').style.display = 'none'; });
@@ -803,19 +818,8 @@ if (btnSecretario) {
 }
     const btnKits = document.getElementById('btn-abrir-kits');
     if(btnKits) { btnKits.disabled = !regras.kits; btnKits.style.background = regras.kits ? "var(--gradiente-neo)" : "#333"; }
-    const cardRel = document.getElementById('card-relatorios');
-const btnRel = document.getElementById('btn-relatorios');
-
-if (cardRel) {
-    cardRel.style.display = regras.relatorios ? 'block' : 'none';
-}
-
-if (btnRel) {
-    btnRel.disabled = !regras.relatorios;
-    btnRel.style.background = regras.relatorios
-        ? "var(--gradiente-neo)"
-        : "#333";
-}
+    const btnRel = document.getElementById('btn-relatorios');
+    if(btnRel) { btnRel.disabled = !regras.relatorios; btnRel.style.background = regras.relatorios ? "var(--gradiente-neo)" : "#333"; }
     const btnContratos = document.getElementById('btn-abrir-contratos');
     if(btnContratos) { btnContratos.disabled = !regras.contratos; btnContratos.style.background = regras.contratos ? "#e67e22" : "#333"; }
     const btnNeo = document.getElementById('btn-neo-wave');
@@ -1332,93 +1336,18 @@ document.getElementById('btn-agendar-festa')?.addEventListener('click', () => {
 });
 
 document.getElementById('btn-relatorios')?.addEventListener('click', () => {
-
-    const modal = document.getElementById('modal-relatorios');
-    const tbody = document.getElementById('tabela-relatorio');
-
-    if (!modal || !tbody) {
-        console.error('Neo Flux: modal ou tabela de relatórios não encontrados.');
-        return;
-    }
-
-    modal.style.display = 'flex';
-    tbody.innerHTML = '';
-
-    const hoje = new Date();
-    const mesAtual = hoje.getMonth();
-    const anoAtual = hoje.getFullYear();
-
-    let totalMes = 0;
-    let custoMes = 0;
-
-    const formatarMoeda = valor => {
-        return (Number(valor) || 0).toLocaleString('pt-BR', {
-            style: 'currency',
-            currency: 'BRL'
-        });
-    };
-
-    (festasGlobais || []).forEach(f => {
-
-        if (!f.data) return;
-
+    document.getElementById('modal-relatorios').style.display = 'flex';
+    const tbody = document.getElementById('tabela-relatorio'); tbody.innerHTML = "";
+    const hoje = new Date(); const mesAtual = hoje.getMonth(); const anoAtual = hoje.getFullYear(); let totalMes = 0;
+    festasGlobais.forEach(f => {
         const dataFesta = new Date(f.data + 'T00:00:00');
-
-        if (
-            dataFesta.getMonth() === mesAtual &&
-            dataFesta.getFullYear() === anoAtual
-        ) {
-
-            const valor = Number(f.total) || 0;
-            const custo = Number(f.custo) || 0;
-
-            totalMes += valor;
-            custoMes += custo;
-
-            const tr = document.createElement('tr');
-            tr.style.borderBottom = '1px solid #333';
-
-            const dados = [
-                f.nome || 'Sem nome',
-                f.tema || 'Não informado',
-                f.data.split('-').reverse().join('/'),
-                formatarMoeda(valor),
-                formatarMoeda(custo)
-            ];
-
-            dados.forEach(texto => {
-                const td = document.createElement('td');
-                td.style.padding = '10px';
-                td.textContent = texto;
-                tr.appendChild(td);
-            });
-
-            tbody.appendChild(tr);
+        if (dataFesta.getMonth() === mesAtual && dataFesta.getFullYear() === anoAtual) {
+            tbody.innerHTML += `<tr style="border-bottom: 1px solid #333;"><td style="padding: 10px;">${f.nome}</td><td style="padding: 10px;">${f.tema}</td><td style="padding: 10px;">${f.data.split('-').reverse().join('/')}</td></tr>`;
+            totalMes += parseFloat(f.total) || 0;
         }
     });
-
-    if (tbody.innerHTML === '') {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="5" style="padding:10px; text-align:center; color:#888;">
-                    Nenhuma festa agendada para este mês.
-                </td>
-            </tr>
-        `;
-    }
-
-    const lucroMes = totalMes - custoMes;
-
-    document.getElementById('total-mes').textContent =
-        formatarMoeda(totalMes);
-
-    document.getElementById('custo-mes').textContent =
-        formatarMoeda(custoMes);
-
-    document.getElementById('lucro-mes').textContent =
-        formatarMoeda(lucroMes);
-
-    modal.style.display = 'flex';
+    if (tbody.innerHTML === "") tbody.innerHTML = "<tr><td colspan='3' style='padding: 10px; text-align: center; color: #888;'>Nenhuma festa agendada para este mês.</td></tr>";
+    document.getElementById('total-mes').textContent = `R$ ${totalMes.toFixed(2).replace('.', ',')}`;
 });
 
 document.getElementById('form-kit')?.addEventListener('submit', async (e) => {
@@ -4426,33 +4355,3 @@ document.querySelectorAll("[data-neo-treino]")
     });
 
 console.log("Neo Atendente --- carregado.");
-// ==========================================
-// CORREÇÃO DE NAVEGAÇÃO - BOTÕES DA HOME
-// ==========================================
-
-document.addEventListener("DOMContentLoaded", () => {
-    // 1. Conserta o botão "Acessar" do topo
-    const btnAcessar = document.getElementById("ir-para-login");
-    if (btnAcessar) {
-        btnAcessar.addEventListener("click", (e) => {
-            e.preventDefault(); // Impede de pular para o topo
-            mostrarTela("tela-login");
-        });
-    }
-
-    // 2. Conserta os botões "Acessar meu PDV" e atalhos
-    document.querySelectorAll("[data-home-login]").forEach(botao => {
-        botao.addEventListener("click", (e) => {
-            e.preventDefault();
-            mostrarTela("tela-login");
-        });
-    });
-
-    // 3. Conserta os botões "Criar conta" da home
-    document.querySelectorAll("[data-home-create], #btn-comecar-footer").forEach(botao => {
-        botao.addEventListener("click", (e) => {
-            e.preventDefault();
-            mostrarTela("tela-planos");
-        });
-    });
-});
