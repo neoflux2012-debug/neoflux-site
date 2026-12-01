@@ -136,7 +136,11 @@
             transform: translateY(-3px);
             box-shadow: 0 5px 15px rgba(0,210,255,0.1);
         }
-    </style>
+    
+        .neo-trial-payment-note { margin: 14px 0 20px; padding: 14px 16px; border: 1px solid rgba(255,153,0,.35); border-radius: 14px; background: rgba(255,153,0,.09); color: #f5d7a2; line-height: 1.6; text-align: left; }
+        .neo-trial-payment-note strong { color: #ffad33; }
+        #tela-pagamento .caixa-pix[hidden], #tela-pagamento [hidden] { display: none !important; }
+</style>
 </head>
 <body>
 
@@ -479,6 +483,7 @@
             <h2>Ative seu plano</h2>
             <p>Sua conta foi criada, <strong id="resumo-nome-pagamento">...</strong>!</p>
             <p style="text-align: left; color: #ccc;">Plano escolhido: <strong id="resumo-plano-pagamento" style="color: #00d2ff;">...</strong></p>
+            <p id="neo-trial-payment-note" class="neo-trial-payment-note" hidden>Seu teste grátis custa <strong>R$ 0,00</strong>. Ao clicar no botão abaixo, o período de 7 dias será ativado automaticamente, sem cobrança ou Pix.</p>
             <p id="neo-trial-expired-message" class="neo-trial-expired-message" hidden>Seu teste grátis terminou. Escolha a forma de pagamento para reativar seu PDV.</p>
 
            
@@ -486,7 +491,7 @@
 
     <!-- QR CODE ORIGINAL -->
     <div class="caixa-pix">
-        <p style="margin-bottom: 12px; color: #ccc;">
+        <p id="neo-payment-description" style="margin-bottom: 12px; color: #ccc;">
             Pague com Pix escaneando o QR Code abaixo:
         </p>
 
@@ -516,17 +521,17 @@
         </div>
 
         <div class="neo-total">
-            <span>Total a transferir</span>
+            <span id="neo-total-label">Total a transferir</span>
             <strong id="neo-valor-total">R$ 0,00</strong>
         </div>
 
-        <p>
+        <p id="neo-payment-reminder">
             A implantação é cobrada uma única vez.
             Nas próximas mensalidades, você paga
             somente o valor do plano.
         </p>
 
-        <p style="font-size: 0.75rem; color: #aaa;">
+        <p id="neo-pix-proof-instructions" style="font-size: 0.75rem; color: #aaa;">
             Confira o valor total e informe-o no seu
             aplicativo bancário ao realizar o Pix.
         </p>
@@ -535,7 +540,7 @@
 </div>
 
 
-            <p style="font-size: 0.85rem; color: #888; margin: 10px 0 20px 0;">
+            <p id="neo-payment-proof" style="font-size: 0.85rem; color: #888; margin: 10px 0 20px 0;">
                 Após o pagamento, envie o comprovante pelo WhatsApp <strong>(61) 99161-4509</strong> para liberação do acesso.
             </p>
 
@@ -548,22 +553,11 @@
             <p>Bem-vindo, Master. Como deseja acessar o sistema hoje?</p>
             
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px;">
-               <a href="./admin.html"
-   class="card-plano"
-   style="display: block; cursor: pointer; border-color: #f39c12; text-decoration: none; color: inherit;"
-   aria-label="Abrir Painel Administrativo">
-
-    <i data-lucide="shield-check"
-       style="color: #f39c12; width: 40px; height: 40px; margin-bottom: 15px;">
-    </i>
-
-    <h3 style="color: #f39c12;">Painel Administrativo</h3>
-
-    <p style="font-size: 0.85rem; margin-bottom: 0;">
-        Gerenciar clientes, cobranças, autopilot e relatórios gerais.
-    </p>
-
-</a>
+                <div class="card-plano" style="cursor: pointer; border-color: #f39c12;" onclick="window.location.href='./admin.html'">
+                    <i data-lucide="shield-check" style="color: #f39c12; width: 40px; height: 40px; margin-bottom: 15px;"></i>
+                    <h3 style="color: #f39c12;">Painel Administrativo</h3>
+                    <p style="font-size: 0.85rem; margin-bottom: 0;">Gerenciar clientes, cobranças, autopilot e relatórios gerais.</p>
+                </div>
 
                 <div class="card-plano" style="cursor: pointer; border-color: #00d2ff;" onclick="window.entrarComoClienteAdmin()">
                     <i data-lucide="user" style="color: #00d2ff; width: 40px; height: 40px; margin-bottom: 15px;"></i>
