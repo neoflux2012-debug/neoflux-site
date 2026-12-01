@@ -4481,6 +4481,7 @@ console.log("Neo Atendente --- carregado.");
     let suiteRentalsCache = [];
     let suiteProductsCache = [];
     let suiteCart = [];
+    let suiteRevenueChart = null;
 
     function suiteShowTab(tab) {
         suiteCurrentTab = tab;
@@ -4569,6 +4570,47 @@ console.log("Neo Atendente --- carregado.");
                 }
                 const max = Math.max(1, ...monthItems.map(m => m.total));
                 monthBox.innerHTML = monthItems.map(m => `<div><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:5px"><span>${suiteEsc(m.label)}</span><strong>${suiteMoney(m.total)}</strong></div><div style="height:7px;border-radius:9px;background:#2b2932;overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,(m.total/max)*100))}%;background:linear-gradient(90deg,#7c3aed,#22d3ee)"></div></div></div>`).join('');
+            }
+            const chartCanvas = $suite('neo-dash-revenue-chart');
+            if (chartCanvas && typeof Chart !== 'undefined') {
+                if (suiteRevenueChart) suiteRevenueChart.destroy();
+                const chartContext = chartCanvas.getContext('2d');
+                const gradient = chartContext.createLinearGradient(0, 0, 0, 260);
+                gradient.addColorStop(0, 'rgba(124, 92, 246, .28)');
+                gradient.addColorStop(1, 'rgba(124, 92, 246, .015)');
+                suiteRevenueChart = new Chart(chartContext, {
+                    type: 'line',
+                    data: {
+                        labels: monthItems.map(m => m.label.replace('.', '')),
+                        datasets: [{
+                            label: 'Faturamento estimado',
+                            data: monthItems.map(m => m.total),
+                            borderColor: '#7654e8',
+                            backgroundColor: gradient,
+                            borderWidth: 3,
+                            fill: true,
+                            tension: .35,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#7654e8',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { intersect: false, mode: 'index' },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: context => ` ${suiteMoney(context.parsed.y)}` } }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#71809f', maxRotation: 0 } },
+                            y: { beginAtZero: true, grid: { color: '#edf0f7' }, ticks: { color: '#71809f', callback: value => new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(value) } }
+                        }
+                    }
+                });
             }
             if (msg) msg.textContent = 'Indicadores atualizados. Valores são estimativas com base nos registros existentes.';
         } catch (error) {
