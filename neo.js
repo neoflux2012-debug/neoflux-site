@@ -420,25 +420,52 @@ function neoTrialDataComoDate(valor) {
 
 async function neoCriarTesteGratis(uid, plano) {
     if (!NEO_PLANOS_TESTE.includes(plano)) throw new Error('Plano de teste inválido.');
+
+    const user = auth.currentUser;
+    if (!user || user.uid !== uid) {
+        throw new Error('A sessão do usuário não corresponde à conta que vai ativar o teste.');
+    }
+
+    // Atualiza o token para que o Firestore receba as claims mais recentes,
+    // inclusive email_verified após a confirmação do e-mail.
+    await user.getIdToken(true);
+
     const ref = doc(db, 'usuarios', uid);
     return await runTransaction(db, async transaction => {
         const snap = await transaction.get(ref);
-        // Algumas contas antigas podem ainda não ter o documento de perfil.
-        // Inicializamos o perfil dentro da mesma transação para não interromper o teste.
         const dados = snap.exists() ? (snap.data() || {}) : {};
-        if (dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true) {
+
+        if (
+            dados.statusPagamento === 'ativo' ||
+            dados.planoAtivo === true ||
+            dados.assinaturaAtiva === true
+        ) {
             return { status: 'plano-ativo' };
         }
+
         const fimExistente = neoTrialDataComoDate(dados.trialEndsAt);
         if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan) {
-            if (dados.statusPagamento === 'trial' && fimExistente && fimExistente.getTime() > Date.now()) {
+            if (
+                dados.statusPagamento === 'trial' &&
+                fimExistente &&
+                fimExistente.getTime() > Date.now()
+            ) {
                 return { status: 'trial-ativo', dados };
             }
             return { status: 'teste-ja-utilizado' };
         }
+
         const inicio = new Date();
         const fim = new Date(inicio.getTime() + NEO_TRIAL_DURACAO_MS);
-        transaction.set(ref, {
+        const nomePerfil = String(
+            dados.nome ||
+            user.displayName ||
+            (user.email ? user.email.split('@')[0] : '') ||
+            'Cliente'
+        );
+        const emailPerfil = String(dados.email || user.email || '');
+
+        const atualizacao = {
             planoPreferido: plano,
             statusPagamento: 'trial',
             trialUsed: true,
@@ -448,8 +475,32 @@ async function neoCriarTesteGratis(uid, plano) {
             trialEndsAt: fim,
             trialActivatedAt: inicio,
             atualizadoEm: inicio
-        }, { merge: true });
-        return { status: 'ativado', dados: { ...dados, planoPreferido: plano, statusPagamento: 'trial', trialUsed: true, trialStatus: 'active', trialPlan: plano, trialStartedAt: inicio, trialEndsAt: fim } };
+        };
+
+        // Se o documento não existir, a operação será CREATE, não UPDATE.
+        // Incluímos os dados básicos necessários para criar um perfil utilizável.
+        if (!snap.exists()) {
+            atualizacao.nome = nomePerfil;
+            atualizacao.email = emailPerfil;
+        }
+
+        transaction.set(ref, atualizacao, { merge: true });
+
+        return {
+            status: 'ativado',
+            dados: {
+                ...dados,
+                nome: nomePerfil,
+                email: emailPerfil,
+                planoPreferido: plano,
+                statusPagamento: 'trial',
+                trialUsed: true,
+                trialStatus: 'active',
+                trialPlan: plano,
+                trialStartedAt: inicio,
+                trialEndsAt: fim
+            }
+        };
     });
 }
 
