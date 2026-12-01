@@ -231,41 +231,31 @@ body:has(#tela-boas-vindas.ativa) { align-items:stretch; }
 @media(max-width:560px) { .tela-planos-nova { width:calc(100% - 24px); padding-top:35px; } .planos-cards-novos { grid-template-columns:1fr; } .planos-segmento-topo { align-items:flex-start; flex-direction:column; } .card-plano-novo { padding:22px; } }
 
 
-/* Feedbacks animados e capa vertical Tralala — identidade Neo Flux */
-.landing-testimonials,.landing-video-testimonial { padding:clamp(52px,7vw,88px) 0; border-top:1px solid var(--landing-line); }
+/* Feedbacks e depoimento em vídeo — identidade Neo Flux */
+.landing-testimonials,.landing-video-testimonial { padding: clamp(52px,7vw,88px) 0; border-top:1px solid var(--landing-line); }
 .landing-review-note { max-width:900px; margin:0 auto 20px; padding:12px 16px; border:1px solid rgba(0,210,255,.24); border-radius:10px; background:rgba(0,210,255,.055); color:#b9dce4; font-size:.8rem; text-align:center; }
-.landing-review-marquee { position:relative; overflow:hidden; width:100%; padding:8px 0 18px; mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); }
-.landing-review-track { display:flex; align-items:stretch; gap:18px; width:max-content; animation:neoFeedbackPassa 34s linear infinite; }
-.landing-review-marquee:hover .landing-review-track,.landing-review-marquee:focus-within .landing-review-track { animation-play-state:paused; }
-.landing-review-card { flex:0 0 clamp(270px,30vw,360px); box-sizing:border-box; padding:25px; border:1px solid rgba(255,255,255,.1); border-radius:18px; background:linear-gradient(145deg,rgba(24,24,34,.98),rgba(12,12,17,.98)); box-shadow:0 14px 35px rgba(0,0,0,.2); transition:transform .3s,border-color .3s,box-shadow .3s; }
-.landing-review-card:hover { transform:translateY(-6px); border-color:rgba(0,210,255,.55); box-shadow:0 18px 42px rgba(0,210,255,.09); }
-.landing-review-stars { color:#ffc857; letter-spacing:3px; font-size:1.15rem; text-shadow:0 0 16px rgba(255,200,87,.15); }
+.landing-review-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.landing-review-card { padding:24px; border:1px solid rgba(255,255,255,.1); border-radius:16px; background:linear-gradient(145deg,rgba(24,24,34,.96),rgba(12,12,17,.96)); box-shadow:0 14px 35px rgba(0,0,0,.18); transition:transform .25s,border-color .25s; }
+.landing-review-card:hover { transform:translateY(-4px); border-color:rgba(0,210,255,.35); }
+.landing-review-stars { color:#ffc857; letter-spacing:3px; font-size:1.15rem; }
 .landing-review-stars span { color:#555563; }
-.landing-review-rating { margin-top:9px; color:#fff; font-size:1.2rem; font-weight:750; }
+.landing-review-rating { margin-top:8px; color:#fff; font-size:1.15rem; font-weight:700; }
 .landing-review-rating span { color:#9393a2; font-size:.78rem; font-weight:400; }
-.landing-review-card>p { text-align:left; margin:16px 0 22px; color:#c1c1cc; font-size:.91rem; line-height:1.8; min-height:105px; }
+.landing-review-card>p { text-align:left; margin:16px 0 22px; color:#c1c1cc; font-size:.9rem; line-height:1.8; }
 .landing-review-meta { display:flex; align-items:center; gap:10px; padding-top:16px; border-top:1px solid var(--landing-line); }
-.landing-review-avatar { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,rgba(0,210,255,.2),rgba(138,43,226,.3)); border:1px solid rgba(0,210,255,.25); color:#fff; font-size:.75rem; font-weight:700; flex-shrink:0; }
+.landing-review-avatar { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,rgba(0,210,255,.2),rgba(138,43,226,.3)); border:1px solid rgba(0,210,255,.25); color:#fff; font-size:.75rem; font-weight:700; flex-shrink:0; }
 .landing-review-meta>span:nth-child(2) { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .landing-review-meta strong { font-size:.8rem; }
 .landing-review-meta small { color:#8e8e9c; font-size:.68rem; }
 .landing-review-meta time { margin-left:auto; color:#8e8e9c; font-size:.68rem; white-space:nowrap; }
-@keyframes neoFeedbackPassa { from { transform:translateX(0); } to { transform:translateX(calc(-50% - 9px)); } }
-.landing-video-card { display:grid; grid-template-columns:minmax(280px,.9fr) minmax(0,1fr); gap:clamp(24px,5vw,54px); align-items:center; max-width:1000px; margin:0 auto; padding:clamp(18px,3vw,30px); border:1px solid rgba(255,255,255,.12); border-radius:22px; background:linear-gradient(145deg,rgba(25,25,35,.97),rgba(10,10,15,.97)); box-shadow:0 24px 65px rgba(0,0,0,.28); transition:transform .35s,border-color .35s; }
-.landing-video-card:hover { transform:translateY(-4px); border-color:rgba(138,43,226,.5); }
-.landing-video-frame { position:relative; display:block; width:100%; max-width:350px; margin:0 auto; aspect-ratio:9/16; overflow:hidden; border-radius:16px; background:#08080c; border:1px solid rgba(255,255,255,.12); box-shadow:0 16px 40px rgba(0,0,0,.32); }
-.landing-video-cover img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; transition:transform .65s; }
-.landing-video-cover:hover img { transform:scale(1.045); }
-.landing-video-play { position:absolute; inset:0; margin:auto; width:72px; height:72px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.65); border-radius:50%; color:#fff; background:linear-gradient(135deg,rgba(0,190,255,.85),rgba(138,43,226,.9)); box-shadow:0 0 0 12px rgba(255,255,255,.1),0 12px 35px rgba(0,0,0,.3); transition:transform .25s; }
-.landing-video-cover:hover .landing-video-play { transform:scale(1.1); }
-.landing-video-play svg { width:27px; height:27px; fill:currentColor; }
-.landing-video-cover-label { position:absolute; left:12px; right:12px; bottom:14px; padding:11px; border:1px solid rgba(255,255,255,.2); border-radius:9px; color:#fff; text-align:center; font-size:.7rem; font-weight:800; letter-spacing:.13em; background:rgba(5,5,12,.68); backdrop-filter:blur(8px); }
+.landing-video-card { display:grid; grid-template-columns:minmax(280px,.9fr) minmax(0,1fr); gap:clamp(24px,5vw,54px); align-items:center; max-width:1000px; margin:0 auto; padding:clamp(18px,3vw,30px); border:1px solid rgba(255,255,255,.12); border-radius:20px; background:linear-gradient(145deg,rgba(25,25,35,.97),rgba(10,10,15,.97)); box-shadow:0 24px 65px rgba(0,0,0,.28); }
+.landing-video-frame { width:100%; max-width:390px; margin:0 auto; aspect-ratio:9/16; overflow:hidden; border-radius:14px; background:#08080c; border:1px solid rgba(255,255,255,.1); }
+.landing-video-frame iframe { width:100%; height:100%; display:block; border:0; }
 .landing-video-copy h3 { font-size:clamp(1.5rem,3vw,2.25rem); margin:15px 0 10px; }
 .landing-video-copy>p { text-align:left; color:#b6b6c2; line-height:1.8; }
 .landing-video-tag { display:inline-flex; align-items:center; gap:8px; color:var(--cor-azul); font-size:.72rem; font-weight:700; letter-spacing:.1em; }
 .landing-video-tag svg { width:17px; }
 .landing-video-copy .landing-primary { text-decoration:none!important; margin-top:12px; }
 .landing-video-copy .landing-primary svg { width:17px; }
-@media(max-width:850px) { .landing-review-card { flex-basis:clamp(270px,48vw,340px); } .landing-video-card { grid-template-columns:minmax(220px,.8fr) minmax(0,1fr); } }
-@media(max-width:600px) { .landing-review-card { flex-basis:min(82vw,330px); padding:21px; } .landing-review-card>p { min-height:0; } .landing-video-card { grid-template-columns:1fr; } .landing-video-frame { max-width:300px; } .landing-video-copy { text-align:center; } .landing-video-copy>p { text-align:center; } }
-@media(prefers-reduced-motion:reduce) { .landing-review-track { animation:none; } .landing-review-marquee { overflow-x:auto; mask-image:none; } *,*:before,*:after { scroll-behavior:auto!important; } }
+@media(max-width:850px) { .landing-review-grid { grid-template-columns:1fr 1fr; } .landing-video-card { grid-template-columns:minmax(220px,.8fr) minmax(0,1fr); } }
+@media(max-width:600px) { .landing-review-grid { grid-template-columns:1fr; } .landing-review-card { padding:21px; } .landing-video-card { grid-template-columns:1fr; } .landing-video-frame { max-width:330px; } .landing-video-copy { text-align:center; } .landing-video-copy>p { text-align:center; } }
