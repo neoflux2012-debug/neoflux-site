@@ -57,6 +57,9 @@
       <button type="button" class="neo-nav-btn" data-admin-aba="clientes">
         👥 Clientes
       </button>
+      <button type="button" class="neo-nav-btn" data-admin-aba="restricoes">
+        🛡️ Restrições
+      </button>
       <button type="button" class="neo-nav-btn" data-admin-aba="teste">
   🎁 Teste Grátis
 </button>
@@ -79,6 +82,30 @@
   </aside>
 
   <div class="neo-admin-conteudo">
+
+<section id="neo-restricoes-admin" class="neo-restricoes-admin" data-admin-secao="restricoes">
+  <div class="neo-restricoes-topo"><div><h2>🛡️ Restrições de contas</h2><p>Aplique advertências, suspensões temporárias ou banimentos.</p></div></div>
+  <div class="neo-restricoes-form">
+    <label for="restricao-cliente">Cliente</label>
+    <select id="restricao-cliente"><option value="">Carregando clientes...</option></select>
+    <label for="restricao-tipo">Tipo de restrição</label>
+    <select id="restricao-tipo">
+      <option value="advertencia">Advertência — exige aceite para continuar</option>
+      <option value="market_temporario">Banimento temporário do Marketplace</option>
+      <option value="market_permanente">Banimento permanente do Marketplace</option>
+      <option value="site_temporario">Banimento temporário do site</option>
+      <option value="site_permanente">Banimento permanente do site</option>
+    </select>
+    <label for="restricao-dias">Duração em dias (somente banimentos temporários)</label>
+    <input id="restricao-dias" type="number" min="1" max="3650" value="7" />
+    <label for="restricao-motivo">Motivo / observação</label>
+    <textarea id="restricao-motivo" rows="4" placeholder="Descreva a violação ou o motivo da restrição..."></textarea>
+    <button type="button" class="botao-principal" id="restricao-aplicar">Aplicar restrição</button>
+    <p id="restricao-status" role="status"></p>
+  </div>
+  <div class="neo-restricoes-lista"><h3>Restrições registradas</h3><div id="restricoes-registros"><p>Selecione um cliente para consultar.</p></div></div>
+</section>
+
    
 <section id="neo-teste-admin" class="admin-caixa-clientes" data-admin-secao="teste">
 
