@@ -74,6 +74,9 @@
       <button type="button" class="neo-nav-btn" data-admin-aba="marketplace">
         🛍️ Marketplace
       </button>
+      <button type="button" class="neo-nav-btn" data-admin-aba="food">
+        🍔 Food PDV
+      </button>
     </nav>
 
     <div class="neo-sidebar-rodape">
@@ -423,6 +426,23 @@
       </table>
      </div>
     </div>
+
+    <section id="admin-food-painel" class="admin-marketplace" data-admin-secao="food">
+      <div class="admin-marketplace-title"><div><h2>🍔 Administração do Food PDV</h2><p>Libere, altere ou revogue o acesso ao Food PDV. Não existe contratação pública.</p></div></div>
+      <div class="admin-market-section">
+        <h3>Conceder ou atualizar acesso</h3>
+        <label for="food-admin-uid">UID do usuário (Firebase Authentication)</label>
+        <input id="food-admin-uid" class="admin-input-busca" placeholder="Cole o UID exato do usuário">
+        <label for="food-admin-plan">Plano concedido</label>
+        <select id="food-admin-plan" class="admin-input-busca"><option value="food_start">Food Start</option><option value="food_pro">Food Pro</option><option value="food_enterprise">Food Enterprise</option></select>
+        <label for="food-admin-restaurant">Nome do restaurante</label>
+        <input id="food-admin-restaurant" class="admin-input-busca" placeholder="Nome do estabelecimento">
+        <label><input type="checkbox" id="food-admin-active" checked> Acesso ativo</label>
+        <button type="button" class="botao-principal" id="food-admin-save">Salvar liberação</button>
+        <p id="food-admin-status" role="status"></p>
+      </div>
+      <div class="admin-market-section"><h3>Contas com Food PDV</h3><button type="button" class="admin-market-btn" id="food-admin-refresh">Atualizar lista</button><div id="food-admin-list">Carregando...</div></div>
+    </section>
 
     <section class="admin-marketplace" id="admin-precos-painel">
       <div class="admin-marketplace-title"><div><h2>💜 Preços e promoções</h2><p>Configure preços e campanhas para planos e anúncios da vitrine.</p></div></div>
