@@ -2466,7 +2466,44 @@
     <script>lucide.createIcons();</script>
     
        <!-- Carrega o cérebro principal do sistema (Festas, FVM, Gráficos) -->
-    <script type="module" src="./neo.js?v=9"></script>
+    <script id="pdv-festas-navigation-fallback">
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      function mostrarPDV(abrir) {
+        const pdv = $('festas-pdv');
+        if (!pdv) return;
+        const dashboard = $('festas-dashboard');
+        const cards = $('subsite-cards-grid');
+        const titulo = $('titulo-lista-festas');
+        const areaLista = titulo ? titulo.parentElement : null;
+        const elementos = [areaLista, $('lista-pastas-container'), $('lista-festas-criadas'), $('btn-abrir-modal-pasta')?.parentElement].filter(Boolean);
+        pdv.hidden = !abrir;
+        if (abrir) {
+          if (dashboard) dashboard.hidden = true;
+          if (cards) cards.hidden = true;
+          elementos.forEach((el) => { el.hidden = true; });
+          const hoje = new Date();
+          const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+          if ($('pdv-retirada') && !$('pdv-retirada').value) $('pdv-retirada').value = iso(hoje);
+          if ($('pdv-devolucao') && !$('pdv-devolucao').value) { const amanha = new Date(hoje); amanha.setDate(amanha.getDate()+1); $('pdv-devolucao').value = iso(amanha); }
+          if (typeof window.neoFluxAbrirPDVFestas === 'function') {
+            try { window.neoFluxAbrirPDVFestas(true); } catch (err) { console.error('Falha ao inicializar PDV:', err); }
+          }
+        } else {
+          if (cards) cards.hidden = false;
+          elementos.forEach((el) => { el.hidden = false; });
+          if (dashboard) dashboard.hidden = true;
+        }
+        pdv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (window.lucide?.createIcons) window.lucide.createIcons();
+      }
+      document.addEventListener('click', function (event) {
+        if (event.target.closest('#btn-abrir-pdv-festas')) { event.preventDefault(); mostrarPDV(true); }
+        if (event.target.closest('#festas-pdv-voltar')) { event.preventDefault(); mostrarPDV(false); }
+      }, true);
+    })();
+    </script>
+    <script type="module" src="./neo.js?v=10"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
