@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Food PDV | Neo Flux</title><link rel="icon" href="./logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./food.css">
+<script src="https://unpkg.com/lucide@latest"></script></head>
+<body class="neo-food-body">
+<div id="food-loading" class="food-loading">Verificando acesso ao Food PDV...</div>
+<div id="food-denied" class="food-denied" hidden><h2>Food PDV não liberado</h2><p>O acesso a este módulo é disponibilizado exclusivamente pela administração Neo Flux.</p><a href="./index.html">Voltar à Neo Flux</a></div>
+<div id="food-app" class="food-shell" hidden>
+<aside class="food-sidebar"><div class="food-brand"><img src="./logo.png"><div><b>NEO FLUX</b><small>FOOD PDV</small></div></div>
+<nav id="food-nav">
+<button data-view="dashboard" class="active"><i data-lucide="layout-dashboard"></i> Dashboard</button>
+<button data-view="pdv"><i data-lucide="shopping-cart"></i> Frente de caixa</button>
+<button data-view="mesas"><i data-lucide="table-2"></i> Mesas</button>
+<button data-view="cardapio"><i data-lucide="utensils"></i> Cardápio</button>
+<button data-view="cozinha"><i data-lucide="chef-hat"></i> Cozinha (KDS)</button>
+<button data-view="estoque"><i data-lucide="package"></i> Estoque</button>
+<button data-view="financeiro"><i data-lucide="wallet"></i> Financeiro</button>
+<button data-view="pagamentos"><i data-lucide="credit-card"></i> Pagamentos</button>
+<button data-view="delivery"><i data-lucide="bike"></i> Delivery</button>
+<button data-view="equipe"><i data-lucide="users"></i> Funcionários</button>
+<button data-view="clientes"><i data-lucide="contact"></i> Clientes</button>
+<button data-view="relatorios"><i data-lucide="chart-no-axes-combined"></i> Relatórios</button>
+<button data-view="config"><i data-lucide="settings"></i> Configurações</button></nav>
+<div class="food-sidebar-foot"><span id="food-plan-label">Plano liberado</span><button id="food-logout"><i data-lucide="log-out"></i> Sair</button></div></aside>
+<main class="food-main"><header class="food-topbar"><div><small>NEO FLUX / FOOD</small><h1 id="food-page-title">Dashboard</h1></div><div class="food-top-user"><span id="food-restaurant-name">Meu restaurante</span><span class="food-user-dot">●</span></div></header>
+<div id="food-alert" class="food-alert" hidden></div><section id="food-content"></section></main></div>
+<script type="module" src="./food.js"></script></body></html>

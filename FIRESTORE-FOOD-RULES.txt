@@ -1,0 +1,28 @@
+// TRECHO DE REFERÊNCIA — integrar às regras atuais do Firestore.
+// Não substitua suas regras existentes sem revisar os outros módulos Neo Flux.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isNeoAdmin() {
+      return request.auth != null && request.auth.token.email == 'neoflux2012@gmail.com';
+    }
+    function foodEnabled(ownerUid) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/usuarios/$(ownerUid)).data.food.ativo == true;
+    }
+
+    // A administração concede/revoga food. Usuário não pode alterar o próprio campo food.
+    match /usuarios/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isNeoAdmin());
+      allow create: if request.auth != null && request.auth.uid == userId &&\n        !request.resource.data.keys().hasAny(['food']);
+      allow update: if isNeoAdmin() ||
+        (request.auth != null && request.auth.uid == userId &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['food']));
+    }
+
+    // Dados operacionais separados por proprietário.
+    match /food/{ownerUid}/{document=**} {
+      allow read, write: if isNeoAdmin() || foodEnabled(ownerUid);
+    }
+  }
+}
