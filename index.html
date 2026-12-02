@@ -143,21 +143,9 @@
 
 /* Wizard do agendamento de festas */
 .festa-wizard-progress{display:flex;gap:7px;margin:0 0 18px;flex-wrap:wrap}.festa-wizard-dot{flex:1;min-width:95px;padding:9px 8px;border:1px solid #34343d;border-radius:9px;color:#8d94a4;font-size:.78rem;text-align:center;background:#090b10}.festa-wizard-dot.active{color:#fff;border-color:#00d2ff;background:linear-gradient(110deg,rgba(0,210,255,.18),rgba(138,43,226,.18));font-weight:800}.festa-wizard-dot.done{color:#00d2ff;border-color:#285c68}.festa-etapa-titulo{color:#fff;margin:0 0 16px;font-size:1.05rem}.festa-etapa-descricao{color:#a7adba;font-size:.86rem;margin:-8px 0 16px}.festa-wizard-actions{display:flex;gap:10px;justify-content:space-between;margin-top:22px;position:sticky;bottom:-30px;background:#121212;padding:14px 0 0}.festa-wizard-actions button{flex:1;min-height:42px}.festa-step[hidden]{display:none!important}@media(max-width:520px){.festa-wizard-dot{min-width:40%;font-size:.72rem}.festa-wizard-actions{bottom:-20px}}
-
-/* Wizard de agendamento: etapa ativa */
-.festa-step[hidden]{display:none!important}
-.festa-step:not([hidden]){display:block!important}
-.festa-wizard-progress{display:flex;gap:7px;margin:0 0 18px;flex-wrap:wrap}
-.festa-wizard-dot{flex:1;min-width:95px;padding:9px 8px;border:1px solid #34343d;border-radius:9px;color:#8d94a4;font-size:.78rem;text-align:center;background:#090b10}
-.festa-wizard-dot.active{color:#fff;border-color:#00d2ff;background:linear-gradient(110deg,rgba(0,210,255,.18),rgba(138,43,226,.18));font-weight:800}
-.festa-wizard-dot.done{color:#00d2ff;border-color:#285c68}
-.festa-etapa-titulo{color:#fff;margin:0 0 16px;font-size:1.05rem}
-.festa-etapa-descricao{color:#a7adba;font-size:.86rem;margin:-8px 0 16px}
-.festa-wizard-actions{display:flex;gap:10px;justify-content:space-between;margin-top:22px;position:sticky;bottom:-30px;background:#121212;padding:14px 0 0}
-.festa-wizard-actions button{flex:1;min-height:42px}
-@media(max-width:520px){.festa-wizard-dot{min-width:40%;font-size:.72rem}.festa-wizard-actions{bottom:-20px}}
 </style>
 <style id="festas-pdv-styles">.pdv-label{display:block;color:#aaa;font-size:.82rem;margin:8px 0 5px}.pdv-input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #383d48;background:#090b10;color:#fff}.pdv-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pdv-muted{color:#8b93a2;font-size:.83rem}.pdv-link{border:0;background:transparent;color:#00d2ff;cursor:pointer;padding:0;font-weight:700;text-align:left}.pdv-total-row{display:flex;justify-content:space-between;color:#b4bdcc;font-size:.88rem;margin-top:6px}.pdv-total-final{color:#fff;font-size:1.1rem;margin-top:10px}.pdv-product{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#191d27;border:1px solid #30333b;border-radius:8px}.pdv-product button{width:auto;padding:7px 10px}@media(max-width:520px){.pdv-duo{grid-template-columns:1fr}}</style>
+<style id="festas-pdv-wizard-styles">.pdv-wizard-dot{padding:11px 8px;border:1px solid #34343d;border-radius:9px;color:#8d94a4;font-size:.82rem;text-align:center;background:#090b10}.pdv-wizard-dot.active{color:#fff;border-color:#00d2ff;background:linear-gradient(110deg,rgba(0,210,255,.18),rgba(138,43,226,.18));font-weight:800}.pdv-wizard-dot.done{color:#00d2ff;border-color:#285c68}.pdv-step-panel[hidden]{display:none!important}.pdv-step-panel>div{max-width:100%;box-sizing:border-box}.pdv-wizard-actions button{min-height:42px}@media(max-width:600px){#pdv-wizard-progress{grid-template-columns:1fr!important}.pdv-wizard-dot{padding:8px;text-align:left}.pdv-duo{grid-template-columns:1fr}}</style>
 </head>
 <body>
 
@@ -878,7 +866,13 @@
 <!-- PDV INTELIGENTE DE FESTAS -->
 <section id="festas-pdv" hidden aria-label="PDV Inteligente de Festas" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.07),rgba(138,43,226,.09));border:1px solid #293746;border-radius:16px;color:#fff">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px"><div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">LOCAÇÃO RÁPIDA</span><h2 style="margin:5px 0;color:#fff">PDV Inteligente</h2><p style="margin:0;color:#aaa;font-size:.88rem">Monte o carrinho, confira a disponibilidade e finalize a locação.</p></div><button id="festas-pdv-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#30333b">← Voltar ao painel</button></div>
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
+ <div class="pdv-wizard-progress" id="pdv-wizard-progress" aria-label="Etapas do PDV" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 auto 16px;max-width:900px">
+  <div class="pdv-wizard-dot active" data-pdv-progress="0">1. Cliente e período</div>
+  <div class="pdv-wizard-dot" data-pdv-progress="1">2. Carrinho e valores</div>
+  <div class="pdv-wizard-dot" data-pdv-progress="2">3. Pagamento e finalização</div>
+ </div>
+ <div id="pdv-wizard-content" style="display:block;max-width:900px;margin:0 auto">
+  <section class="pdv-step-panel" data-pdv-step="0">
   <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px">
    <h3 style="margin:0 0 12px">1. Cliente e período</h3>
    <label class="pdv-label">Nome do cliente *</label><input id="pdv-cliente" class="pdv-input" placeholder="Nome completo">
@@ -887,6 +881,8 @@
    <label class="pdv-label">Pesquisar por nome, código, SKU ou código de barras</label><input id="pdv-busca-produto" class="pdv-input" type="search" placeholder="Digite para pesquisar…" autocomplete="off">
    <div id="pdv-resultados-produtos" style="display:grid;gap:8px;margin-top:10px"><p class="pdv-muted">Defina o período para consultar o catálogo.</p></div>
   </div>
+  </section>
+  <section class="pdv-step-panel" data-pdv-step="1" hidden>
   <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px">
    <h3 style="margin:0 0 12px">2. Carrinho e valores</h3><div id="pdv-carrinho"><p class="pdv-muted">Nenhum produto adicionado.</p></div>
    <div class="pdv-duo"><div><label class="pdv-label">Serviços adicionais (R$)</label><input id="pdv-servicos" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Entrega (R$)</label><input id="pdv-entrega" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Montagem (R$)</label><input id="pdv-montagem" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Desmontagem (R$)</label><input id="pdv-desmontagem" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Caução (R$)</label><input id="pdv-caucao" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Desconto autorizado (R$)</label><input id="pdv-desconto" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div></div>
@@ -894,15 +890,40 @@
    <label class="pdv-label">Observações da locação</label><textarea id="pdv-observacoes" class="pdv-input" rows="2" placeholder="Detalhes e instruções"></textarea>
    <div style="margin-top:14px;padding:14px;border-radius:10px;background:#191d27"><div class="pdv-total-row"><span>Subtotal</span><strong id="pdv-subtotal">R$ 0,00</strong></div><div class="pdv-total-row"><span>Descontos</span><strong id="pdv-total-descontos">R$ 0,00</strong></div><div class="pdv-total-row pdv-total-final"><span>Total da locação</span><strong id="pdv-total">R$ 0,00</strong></div></div>
   </div>
+  </section>
+  <section class="pdv-step-panel" data-pdv-step="2" hidden>
   <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px">
    <h3 style="margin:0 0 12px">3. Pagamento e finalização</h3><label class="pdv-label">Forma de pagamento</label><select id="pdv-forma-pagamento" class="pdv-input"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option><option>Link de pagamento</option><option>Pagamento misto</option><option>Fiado autorizado</option></select>
-   <div style="margin-top:10px;padding:12px;border:1px solid #30333b;border-radius:9px"><button id="pdv-toggle-pix-config" type="button" class="pdv-link">⚙ Cadastrar/abrir informações PIX</button><div id="pdv-pix-config-conteudo" hidden style="margin-top:10px"><label class="pdv-label">Chave PIX</label><input id="pdv-chave-pix" class="pdv-input" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"><label class="pdv-label">Nome do recebedor</label><input id="pdv-pix-nome" class="pdv-input" placeholder="Nome/empresa"><label class="pdv-label">Cidade do recebedor</label><input id="pdv-pix-cidade" class="pdv-input" placeholder="Cidade"><button id="pdv-salvar-pix" type="button" class="botao-principal" style="margin-top:10px">Salvar chave PIX</button></div><button id="pdv-toggle-pix-pagamento" type="button" class="pdv-link" style="display:block;margin-top:12px">Abrir informações de pagamento PIX</button><div id="pdv-pix-pagamento-conteudo" hidden style="margin-top:12px"><div id="pdv-pix-qr" style="text-align:center"></div><textarea id="pdv-pix-copia-cola" class="pdv-input" readonly rows="4" style="margin-top:8px"></textarea><button id="pdv-copiar-pix" type="button" class="botao-principal" style="margin-top:8px">Copiar PIX copia e cola</button></div></div>
+   <div id="pdv-pix-config" style="margin-top:10px;padding:12px;border:1px solid #30333b;border-radius:9px"><button id="pdv-toggle-pix-config" type="button" class="pdv-link">⚙ Cadastrar/abrir informações PIX</button><div id="pdv-pix-config-conteudo" hidden style="margin-top:10px"><label class="pdv-label">Chave PIX</label><input id="pdv-chave-pix" class="pdv-input" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"><label class="pdv-label">Nome do recebedor</label><input id="pdv-pix-nome" class="pdv-input" placeholder="Nome/empresa"><label class="pdv-label">Cidade do recebedor</label><input id="pdv-pix-cidade" class="pdv-input" placeholder="Cidade"><button id="pdv-salvar-pix" type="button" class="botao-principal" style="margin-top:10px">Salvar chave PIX</button></div><button id="pdv-toggle-pix-pagamento" type="button" class="pdv-link" style="display:block;margin-top:12px">Abrir informações de pagamento PIX</button><div id="pdv-pix-pagamento-conteudo" hidden style="margin-top:12px"><div id="pdv-pix-qr" style="text-align:center"></div><textarea id="pdv-pix-copia-cola" class="pdv-input" readonly rows="4" style="margin-top:8px"></textarea><button id="pdv-copiar-pix" type="button" class="botao-principal" style="margin-top:8px">Copiar PIX copia e cola</button></div></div>
    <div id="pdv-pagamento-detalhes" style="margin-top:10px"></div>
    <div class="pdv-duo"><div><label class="pdv-label">Valor recebido agora (R$)</label><input id="pdv-pago-agora" class="pdv-input" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Parcelas (simulação)</label><select id="pdv-parcelas" class="pdv-input"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>10</option><option>12</option></select></div></div><p id="pdv-parcelamento-resultado" class="pdv-muted"></p>
    <label style="display:flex;gap:8px;align-items:flex-start;color:#aaa;font-size:.82rem;margin:10px 0"><input id="pdv-fiado-autorizado" type="checkbox" style="margin-top:3px"> Fiado autorizado pelo responsável</label>
    <label class="pdv-label">Link de pagamento (se aplicável)</label><input id="pdv-link-pagamento" class="pdv-input" type="url" placeholder="https://…">
    <div style="display:grid;gap:9px;margin-top:14px"><button id="pdv-finalizar-locacao" type="button" class="botao-principal" style="background:linear-gradient(100deg,#00d2ff,#8a2be2)">Finalizar locação</button><button id="pdv-emitir-comprovante" type="button" class="botao-principal" style="background:#252a35">Emitir comprovante</button><button id="pdv-gerar-contrato" type="button" class="botao-principal" style="background:#252a35">Gerar contrato</button></div><p id="pdv-status" role="status" class="pdv-muted"></p>
   </div>
+  </section>
+ </div>
+ <div class="pdv-wizard-actions" style="display:flex;gap:10px;justify-content:space-between;max-width:900px;margin:16px auto 0">
+  <button id="pdv-etapa-anterior" type="button" class="botao-principal" style="width:auto;background:#30333b" hidden>← Anterior</button>
+  <span id="pdv-etapa-ajuda" style="color:#9ba3af;align-self:center;font-size:.84rem">Etapa 1 de 3</span>
+  <button id="pdv-etapa-proxima" type="button" class="botao-principal" style="width:auto;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Próximo →</button>
+ </div>
+</section>
+
+<!-- GESTÃO DE CUPONS DO PDV DE FESTAS -->
+<section id="festas-cupons" hidden aria-label="Cadastro de cupons" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.07),rgba(138,43,226,.09));border:1px solid #293746;border-radius:16px;color:#fff">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px"><div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">PROMOÇÕES</span><h2 style="margin:5px 0;color:#fff">Cupons de desconto</h2><p style="margin:0;color:#aaa;font-size:.88rem">Cadastre e gerencie os cupons aceitos pelo PDV.</p></div><button id="festas-cupons-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#30333b">← Voltar ao painel</button></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start">
+  <form id="form-cupom-festa" style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px;display:grid;gap:10px">
+   <h3 style="margin:0 0 4px">Cadastrar cupom</h3>
+   <label class="pdv-label" for="cupom-festa-codigo">Código *</label><input id="cupom-festa-codigo" class="pdv-input" required maxlength="32" placeholder="EX.: FESTA10" style="text-transform:uppercase">
+   <label class="pdv-label" for="cupom-festa-descricao">Descrição</label><input id="cupom-festa-descricao" class="pdv-input" placeholder="Promoção de lançamento">
+   <div class="pdv-duo"><div><label class="pdv-label" for="cupom-festa-tipo">Tipo de desconto</label><select id="cupom-festa-tipo" class="pdv-input"><option value="percentual">Percentual (%)</option><option value="fixo">Valor fixo (R$)</option></select></div><div><label class="pdv-label" for="cupom-festa-valor">Desconto *</label><input id="cupom-festa-valor" class="pdv-input" type="number" min="0.01" step="0.01" required value="10"></div></div>
+   <div class="pdv-duo"><div><label class="pdv-label" for="cupom-festa-validade">Validade (opcional)</label><input id="cupom-festa-validade" class="pdv-input" type="date"></div><div><label class="pdv-label" for="cupom-festa-limite">Limite de usos</label><input id="cupom-festa-limite" class="pdv-input" type="number" min="1" step="1" placeholder="Sem limite"></div></div>
+   <label style="display:flex;align-items:center;gap:8px;color:#bbb;font-size:.85rem"><input id="cupom-festa-ativo" type="checkbox" checked> Cupom ativo</label>
+   <button type="submit" id="cupom-festa-salvar" class="botao-principal">Salvar cupom</button><button type="button" id="cupom-festa-cancelar-edicao" class="botao-principal" hidden style="background:#30333b">Cancelar edição</button><p id="cupom-festa-status" role="status" class="pdv-muted"></p>
+  </form>
+  <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px;min-width:0"><h3 style="margin:0 0 12px">Cupons cadastrados</h3><div id="lista-cupons-festa"><p class="pdv-muted">Abra esta área para carregar os cupons.</p></div></div>
  </div>
 </section>
 
@@ -916,6 +937,12 @@
                 <div style="background:linear-gradient(135deg,rgba(0,210,255,.10),rgba(138,43,226,.12));border:1px solid #8a2be2;border-radius:12px;padding:25px;">
                     <i data-lucide="shopping-cart" style="color:#b57bff;width:28px;height:28px;margin-bottom:10px;"></i><h3 style="color:white;margin:0 0 10px">PDV Inteligente</h3>
                     <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Faça locações, calcule valores e registre pagamentos em poucos passos.</p><button id="btn-abrir-pdv-festas" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Abrir PDV</button>
+                </div>
+                <div id="card-cupons-festas" style="background:linear-gradient(135deg,rgba(138,43,226,.10),rgba(0,210,255,.08));border:1px solid #8a2be2;border-radius:12px;padding:25px;">
+                    <i data-lucide="ticket-percent" style="color:#b57bff;width:28px;height:28px;margin-bottom:10px;"></i>
+                    <h3 style="color:white;margin:0 0 10px">Cupons</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Cadastre códigos promocionais e defina descontos para o PDV.</p>
+                    <button id="btn-abrir-cupons-festas" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Cadastrar cupons</button>
                 </div>
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
@@ -2543,7 +2570,7 @@
       }, true);
     })();
     </script>
-    <script type="module" src="./neo.js?v=wizard-final-20261202"></script>
+    <script type="module" src="./neo.js?v=wizard3"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
@@ -2816,48 +2843,5 @@
 })();
 </script>
 
-
-<script>
-/* Navegação independente das etapas do formulário de festas. */
-(function(){
-  function iniciarWizardFesta(){
-    const form=document.getElementById('form-agendar-festa');
-    if(!form || form.dataset.wizardStandalone==='1') return;
-    form.dataset.wizardStandalone='1';
-    const modal=document.getElementById('modal-agendar-festa');
-    const steps=Array.from(form.querySelectorAll('.festa-step'));
-    const dots=Array.from(form.querySelectorAll('.festa-wizard-dot'));
-    const prev=document.getElementById('festa-etapa-anterior');
-    const next=document.getElementById('festa-etapa-proxima');
-    const finish=document.getElementById('btn-salvar-festa');
-    let current=0;
-    if(!steps.length || !next || !finish) return;
-    function mostrar(n){
-      current=Math.max(0,Math.min(n,steps.length-1));
-      steps.forEach((el,i)=>{const active=i===current;el.hidden=!active;el.style.display=active?'block':'none';});
-      dots.forEach((el,i)=>{el.classList.toggle('active',i===current);el.classList.toggle('done',i<current);el.setAttribute('aria-current',i===current?'step':'false');});
-      if(prev){prev.hidden=current===0;prev.style.display=current===0?'none':'';}
-      next.hidden=current===steps.length-1; next.style.display=current===steps.length-1?'none':'';
-      finish.hidden=current!==steps.length-1; finish.style.display=current===steps.length-1?'':'none';
-      const box=modal&&modal.querySelector(':scope > div'); if(box) box.scrollTop=0;
-    }
-    function validar(){
-      const campos=Array.from(steps[current].querySelectorAll('input,select,textarea')).filter(el=>el.required&&!el.disabled);
-      for(const campo of campos){if(!campo.checkValidity()){campo.reportValidity();campo.focus();return false;}}
-      return true;
-    }
-    next.addEventListener('click',function(e){e.preventDefault();if(validar())mostrar(current+1);});
-    prev&&prev.addEventListener('click',function(e){e.preventDefault();mostrar(current-1);});
-    form.addEventListener('reset',()=>setTimeout(()=>mostrar(0),0));
-    const abrir=document.getElementById('btn-agendar-festa');
-    abrir&&abrir.addEventListener('click',()=>mostrar(0));
-    const fechar=document.getElementById('btn-fechar-modal-festa');
-    fechar&&fechar.addEventListener('click',()=>mostrar(0));
-    if(modal&&window.MutationObserver){new MutationObserver(()=>{if(getComputedStyle(modal).display!=='none')mostrar(0);}).observe(modal,{attributes:true,attributeFilter:['style','class']});}
-    mostrar(0);
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciarWizardFesta); else iniciarWizardFesta();
-})();
-</script>
 </body>
 </html>
