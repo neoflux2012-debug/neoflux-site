@@ -639,22 +639,6 @@ async function neoSolicitarTesteGratis(plano) {
         carregar(false);
     }
 }
-// Clique nos botões de TESTE GRÁTIS dos planos.
-// Delegado ao document para funcionar em todos os cards.
-document.addEventListener('click', async (event) => {
-    const botao = event.target.closest('.btn-teste-gratis');
-    if (!botao) return;
-
-    event.preventDefault();
-
-    const plano = botao.dataset.trialPlan;
-    if (!NEO_PLANOS_TESTE.includes(plano)) {
-        alert('Não foi possível identificar o plano selecionado.');
-        return;
-    }
-
-    await neoSolicitarTesteGratis(plano);
-});
 
 /* ==========================================
    RESUMO DE PAGAMENTO - NEO FLUX
@@ -1206,32 +1190,15 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
         usuarioCriado = cred.user;
         await updateProfile(cred.user, { displayName: nome });
       
-        let planoTesteSolicitado = '';
 
-        try {
-            planoTesteSolicitado =
-                localStorage.getItem(NEO_TRIAL_STORAGE_KEY) || '';
-        } catch (_) {}
-
-        const testeGratisSolicitado =
-            NEO_PLANOS_TESTE.includes(planoTesteSolicitado);
-        
         await setDoc(doc(db, 'usuarios', cred.user.uid), {
             nome,
             email,
             documentoFiscal: docInfo.documento,
             documentoFiscalTipo: docInfo.tipo,
             cpfCnpj: docInfo.documento,
-           planoPreferido: testeGratisSolicitado
-    ? planoTesteSolicitado
-    : planoAtual,
-
-testeGratisSolicitado,
-planoTesteGratisSolicitado: testeGratisSolicitado
-    ? planoTesteSolicitado
-    : '',
-
-statusPagamento: 'pendente',
+            planoPreferido: planoAtual,
+            statusPagamento: 'pendente',
             emailVerificado: false,
             termosAceitos: true,
             termosAceitosEm: new Date(),
@@ -1947,7 +1914,7 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  const $ = id => document.getElementById(id);
  const money = n => (Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const num = v => Math.max(0, Number(String(v ?? 0).replace(',','.')) || 0);
- let produtos = [], carrinho = [], cupomAplicado = false, ultimaLocacao = null, configPix = {chave:'',nome:'',cidade:''};
+ let produtos = [], carrinho = [], cupomAplicado = false, cupomDetalhes = null, ultimaLocacao = null, configPix = {chave:'',nome:'',cidade:''};
  const hojeISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
  const diasLocacao = () => { const a=$('pdv-retirada')?.value,b=$('pdv-devolucao')?.value;if(!a||!b)return 1;const n=Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)+1;return Math.max(1,n); };
  const valorProduto = p => num(p.precoLocacao ?? p.preco ?? p.valorLocacao ?? p.valor ?? 0);
@@ -1958,7 +1925,7 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
    carrinho.forEach(i=>{i.subtotal=valorProduto(i.produto)*i.quantidade*dias;produtosTotal+=i.subtotal;});
    const serv=num($('pdv-servicos')?.value),entrega=num($('pdv-entrega')?.value),mont=num($('pdv-montagem')?.value),desmont=num($('pdv-desmontagem')?.value),caucao=num($('pdv-caucao')?.value);
    const subtotal=produtosTotal+serv+entrega+mont+desmont+caucao;
-   let desconto=num($('pdv-desconto')?.value);if(cupomAplicado)desconto+=Math.min(20,produtosTotal*.05);
+   let desconto=num($('pdv-desconto')?.value);if(cupomAplicado&&cupomDetalhes){desconto+=cupomDetalhes.tipo==='percentual'?produtosTotal*(Number(cupomDetalhes.valor)||0)/100:(Number(cupomDetalhes.valor)||0);}
    desconto=Math.min(desconto,subtotal);const total=Math.max(0,subtotal-desconto);
    if($('pdv-subtotal'))$('pdv-subtotal').textContent=money(subtotal);
    if($('pdv-total-descontos'))$('pdv-total-descontos').textContent=money(desconto);
@@ -1985,7 +1952,7 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  function crc16(payload){let crc=0xFFFF;for(let i=0;i<payload.length;i++){crc^=payload.charCodeAt(i)<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xFFFF;}return crc.toString(16).toUpperCase().padStart(4,'0');}
  function montarPix(chave,nome,cidade,valor){const nomeLimpo=String(nome||'RECEBEDOR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25)||'RECEBEDOR';const cidadeLimpa=String(cidade||'BRASILIA').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,15)||'BRASILIA';const gui=tlv('00','br.gov.bcb.pix')+tlv('01',chave);let payload=tlv('00','01')+tlv('26',gui)+tlv('52','0000')+tlv('53','986')+(valor>0?tlv('54',valor.toFixed(2)):'')+tlv('58','BR')+tlv('59',nomeLimpo)+tlv('60',cidadeLimpa)+tlv('62',tlv('05','***'))+'6304';return payload+crc16(payload);}
  function atualizarPix(){const metodo=$('pdv-forma-pagamento')?.value;if(metodo!=='PIX')return;const chave=String($('pdv-chave-pix')?.value||configPix.chave||'').trim();const nome=$('pdv-pix-nome')?.value||configPix.nome;const cidade=$('pdv-pix-cidade')?.value||configPix.cidade;const total=totalizarSemPix().total;const ta=$('pdv-pix-copia-cola'),qr=$('pdv-pix-qr');if(!ta||!qr)return;if(!chave){ta.value='Cadastre a chave PIX da empresa para gerar o código.';qr.innerHTML='<p class="pdv-muted">Chave PIX não cadastrada.</p>';return;}const payload=montarPix(chave,nome,cidade,total);ta.value=payload;qr.innerHTML=`<img alt="QR Code PIX" style="width:190px;height:190px;background:#fff;padding:8px;border-radius:8px" src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(payload)}"><p style="color:#aaa;font-size:.8rem">Valor: ${money(total)}</p>`;}
- function totalizarSemPix(){const dias=diasLocacao(),prod=carrinho.reduce((a,i)=>a+valorProduto(i.produto)*i.quantidade*dias,0),caucao=num($('pdv-caucao')?.value),subtotal=prod+num($('pdv-servicos')?.value)+num($('pdv-entrega')?.value)+num($('pdv-montagem')?.value)+num($('pdv-desmontagem')?.value)+caucao;let desconto=num($('pdv-desconto')?.value);if(cupomAplicado)desconto+=Math.min(20,prod*.05);return {total:Math.max(0,subtotal-Math.min(subtotal,desconto))};}
+ function totalizarSemPix(){const dias=diasLocacao(),prod=carrinho.reduce((a,i)=>a+valorProduto(i.produto)*i.quantidade*dias,0),caucao=num($('pdv-caucao')?.value),subtotal=prod+num($('pdv-servicos')?.value)+num($('pdv-entrega')?.value)+num($('pdv-montagem')?.value)+num($('pdv-desmontagem')?.value)+caucao;let desconto=num($('pdv-desconto')?.value);if(cupomAplicado&&cupomDetalhes){desconto+=cupomDetalhes.tipo==='percentual'?prod*(Number(cupomDetalhes.valor)||0)/100:(Number(cupomDetalhes.valor)||0);}return {total:Math.max(0,subtotal-Math.min(subtotal,desconto))};}
  async function salvarPix(){const chave=$('pdv-chave-pix')?.value.trim(),nome=$('pdv-pix-nome')?.value.trim(),cidade=$('pdv-pix-cidade')?.value.trim();if(!chave||!nome||!cidade){status('Preencha chave PIX, nome do recebedor e cidade.',true);return;}configPix={chave,nome,cidade};try{const q=await getDocs(query(collection(db,'pdv_config'),where('idSubsite','==',subsiteAtualId)));if(q.empty)await addDoc(collection(db,'pdv_config'),{idSubsite:subsiteAtualId,chavePix:chave,nomePix:nome,cidadePix:cidade,atualizadoEm:new Date()});else await updateDoc(doc(db,'pdv_config',q.docs[0].id),{chavePix:chave,nomePix:nome,cidadePix:cidade,atualizadoEm:new Date()});status('Configuração PIX salva.');}catch(e){console.error(e);status('PIX foi configurado nesta tela, mas o Firebase bloqueou o salvamento. Confira as regras da coleção pdv_config.',true);}atualizarPix();}
  async function carregarPix(){try{const q=await getDocs(query(collection(db,'pdv_config'),where('idSubsite','==',subsiteAtualId)));if(!q.empty){const d=q.docs[0].data();configPix={chave:d.chavePix||'',nome:d.nomePix||'',cidade:d.cidadePix||''};$('pdv-chave-pix').value=configPix.chave;$('pdv-pix-nome').value=configPix.nome;$('pdv-pix-cidade').value=configPix.cidade;}}catch(e){console.warn('Configuração PIX não carregada:',e.message);}}
  function dadosRecibo(f){const v=f.total||0;return `<html><head><meta charset="utf-8"><title>Comprovante de locação</title><style>body{font:14px Arial;padding:28px;color:#111}h1{font-size:22px}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style></head><body><h1>Comprovante de locação</h1><p><b>Cliente:</b> ${escapeHTML(f.nome)}</p><p><b>Telefone:</b> ${escapeHTML(f.telefone||'—')}</p><p><b>Retirada:</b> ${escapeHTML(f.dataRetirada)} &nbsp; <b>Devolução:</b> ${escapeHTML(f.dataDevolucao)}</p><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço/dia</th></tr></thead><tbody>${(f.itens||[]).map(i=>`<tr><td>${escapeHTML(i.nome)}</td><td>${i.quantidade}</td><td>${money(i.precoUnitario)}</td></tr>`).join('')}</tbody></table><p>Serviços: ${money(f.servicos)} | Entrega: ${money(f.frete)} | Montagem: ${money(f.montagem)} | Desmontagem: ${money(f.desmontagem)} | Caução: ${money(f.caucao)}</p><h2>Total: ${money(v)}</h2><p>Recebido: ${money(f.sinal)} | Saldo: ${money(Math.max(0,v-f.sinal))}</p><p>Pagamento: ${escapeHTML(f.formaPagamento||'')}</p><p>Observações: ${escapeHTML(f.observacoes||'—')}</p><p>Gerado em ${new Date().toLocaleString('pt-BR')}</p><script>window.onload=()=>window.print()</script></body></html>`;}
@@ -1993,15 +1960,39 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  async function finalizar(){try{if(!subsiteAtualId)throw new Error('Empresa não identificada. Atualize a página e entre novamente.');const nome=$('pdv-cliente').value.trim(),ret=$('pdv-retirada').value,dev=$('pdv-devolucao').value;if(!nome)throw new Error('Informe o nome do cliente.');if(!ret||!dev||dev<ret)throw new Error('Informe datas válidas de retirada e devolução.');if(!carrinho.length)throw new Error('Adicione pelo menos um produto ao carrinho.');const forma=$('pdv-forma-pagamento').value;if(forma==='Fiado autorizado'&&!$('pdv-fiado-autorizado').checked)throw new Error('Marque a autorização do responsável para registrar fiado.');const t=totalizar();let pago=Math.min(t.total,num($('pdv-pago-agora').value));if(forma==='Pagamento misto'){const misto=num($('pdv-misto-valor1')?.value)+num($('pdv-misto-valor2')?.value);if(misto>t.total+0.001)throw new Error('A soma dos pagamentos mistos não pode ultrapassar o total.');pago=misto;}const itens=carrinho.map(i=>({idProduto:i.produto.id,nome:i.produto.nome,quantidade:i.quantidade,precoUnitario:valorProduto(i.produto),observacao:i.observacao||''}));
    // Verifica conflitos de datas com os registros existentes antes de gravar.
    const snap=await getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId)));const atuais=snap.docs.map(d=>({id:d.id,...d.data()}));for(const item of itens){const estoque=quantidadeEstoque(carrinho.find(i=>i.produto.id===item.idProduto).produto);let reservado=0;atuais.forEach(f=>{const fd=f.dataRetirada||f.data,td=f.dataDevolucao||f.data;if(!fd||!td||fd>dev||td<ret||String(f.status||'').toLowerCase()==='cancelado')return;const fi=f.itens||[];const match=fi.filter(x=>String(x.idProduto||'')===String(item.idProduto)||String(x.nome||'').toLowerCase()===String(item.nome).toLowerCase()).reduce((a,x)=>a+(Number(x.quantidade)||1),0);if(match)reservado+=match;else if(!fi.length&&(f.pecas||[]).some(x=>String(typeof x==='string'?x:x.nome||'').toLowerCase()===String(item.nome).toLowerCase()))reservado++;});if(estoque&&reservado+item.quantidade>estoque)throw new Error(`Disponibilidade insuficiente para ${item.nome}. Estoque: ${estoque}; já reservado: ${reservado}.`);}
-   const frete=t.entrega;const festa={idSubsite:subsiteAtualId,nome,telefone:$('pdv-telefone').value.trim(),cpf:$('pdv-documento').value.trim(),data:ret,dataRetirada:ret,dataDevolucao:dev,pecas:itens.map(i=>i.nome),itens,total:Number(t.total.toFixed(2)),sinal:Number(pago.toFixed(2)),frete:Number(frete.toFixed(2)),servicos:Number(t.serv.toFixed(2)),montagem:Number(t.mont.toFixed(2)),desmontagem:Number(t.desmont.toFixed(2)),caucao:Number(t.caucao.toFixed(2)),desconto:Number(t.desconto.toFixed(2)),formaPagamento:forma,pagamentos:forma==='Pagamento misto'?[{forma:$('pdv-misto-forma1')?.value||'PIX',valor:num($('pdv-misto-valor1')?.value)},{forma:$('pdv-misto-forma2')?.value||'Dinheiro',valor:num($('pdv-misto-valor2')?.value)}]:[{forma,valor:pago}],linkPagamento:$('pdv-link-pagamento').value.trim(),parcelas:Number($('pdv-parcelas').value)||1,observacoes:$('pdv-observacoes').value.trim(),status:'agendada',origem:'pdv',criadoEm:new Date(),cupom:cupomAplicado?String($('pdv-cupom').value||'').trim():''};
-   const ref=await addDoc(collection(db,'festas'),festa);festa.id=ref.id;ultimaLocacao=festa;window.__pdvFestasCache.push(festa);status(`Locação registrada com sucesso! Código: ${ref.id}.`);if(typeof carregarFestas==='function')await carregarFestas(subsiteAtualId);renderCarrinho();$('pdv-emitir-comprovante').disabled=false;$('pdv-gerar-contrato').disabled=false;abrirDocumento(festa);
+   const frete=t.entrega;const festa={idSubsite:subsiteAtualId,nome,telefone:$('pdv-telefone').value.trim(),cpf:$('pdv-documento').value.trim(),data:ret,dataRetirada:ret,dataDevolucao:dev,pecas:itens.map(i=>i.nome),itens,total:Number(t.total.toFixed(2)),sinal:Number(pago.toFixed(2)),frete:Number(frete.toFixed(2)),servicos:Number(t.serv.toFixed(2)),montagem:Number(t.mont.toFixed(2)),desmontagem:Number(t.desmont.toFixed(2)),caucao:Number(t.caucao.toFixed(2)),desconto:Number(t.desconto.toFixed(2)),formaPagamento:forma,pagamentos:forma==='Pagamento misto'?[{forma:$('pdv-misto-forma1')?.value||'PIX',valor:num($('pdv-misto-valor1')?.value)},{forma:$('pdv-misto-forma2')?.value||'Dinheiro',valor:num($('pdv-misto-valor2')?.value)}]:[{forma,valor:pago}],linkPagamento:$('pdv-link-pagamento').value.trim(),parcelas:Number($('pdv-parcelas').value)||1,observacoes:$('pdv-observacoes').value.trim(),status:'agendada',origem:'pdv',criadoEm:new Date(),cupom:cupomAplicado?String($('pdv-cupom').value||'').trim().toUpperCase():'',cupomId:cupomAplicado&&cupomDetalhes?cupomDetalhes.id:null};
+   const ref=await addDoc(collection(db,'festas'),festa);festa.id=ref.id;if(cupomAplicado&&cupomDetalhes?.id){try{const cupRef=doc(db,'cupons_festas',cupomDetalhes.id);const cupSnap=await getDoc(cupRef);if(cupSnap.exists())await updateDoc(cupRef,{usos:(Number(cupSnap.data().usos)||0)+1,atualizadoEm:new Date()});}catch(cupErr){console.warn('Locação salva, mas não foi possível atualizar o contador do cupom:',cupErr);}}ultimaLocacao=festa;window.__pdvFestasCache.push(festa);status(`Locação registrada com sucesso! Código: ${ref.id}.`);if(typeof carregarFestas==='function')await carregarFestas(subsiteAtualId);renderCarrinho();$('pdv-emitir-comprovante').disabled=false;$('pdv-gerar-contrato').disabled=false;abrirDocumento(festa);
  }catch(e){console.error('Erro ao finalizar PDV:',e);status(e.message||'Não foi possível finalizar a locação.',true);}}
- function abrirPDV(abrir){const pdv=$('festas-pdv'),dash=$('festas-dashboard'),cards=$('subsite-cards-grid');const areaLista=$('titulo-lista-festas')?.parentElement;const pastas=$('lista-pastas-container'),lista=$('lista-festas-criadas'),criar=$('btn-abrir-modal-pasta')?.parentElement;const els=[areaLista,pastas,lista,criar].filter(Boolean);if(pdv)pdv.hidden=!abrir;if(abrir){if(dash)dash.hidden=true;els.forEach(e=>e.hidden=true);if(cards)cards.hidden=true;pdv.scrollIntoView({behavior:'smooth',block:'start'});if(!$('pdv-retirada').value)$('pdv-retirada').value=hojeISO();if(!$('pdv-devolucao').value){const d=new Date();d.setDate(d.getDate()+1);$('pdv-devolucao').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}carregarDados().then(carregarPix).catch(e=>{console.error(e);status(e.message||'Erro ao carregar catálogo e locações.',true);});}else{if(cards)cards.hidden=false;els.forEach(e=>e.hidden=false);pdv.scrollIntoView({behavior:'smooth',block:'start'});}if(typeof lucide!=='undefined')lucide.createIcons();}
+ function abrirPDV(abrir){const pdv=$('festas-pdv'),dash=$('festas-dashboard'),cards=$('subsite-cards-grid');const areaLista=$('titulo-lista-festas')?.parentElement;const pastas=$('lista-pastas-container'),lista=$('lista-festas-criadas'),criar=$('btn-abrir-modal-pasta')?.parentElement;const els=[areaLista,pastas,lista,criar].filter(Boolean);if(pdv)pdv.hidden=!abrir;if(abrir){mostrarEtapaPDV(0);if(dash)dash.hidden=true;els.forEach(e=>e.hidden=true);if(cards)cards.hidden=true;pdv.scrollIntoView({behavior:'smooth',block:'start'});if(!$('pdv-retirada').value)$('pdv-retirada').value=hojeISO();if(!$('pdv-devolucao').value){const d=new Date();d.setDate(d.getDate()+1);$('pdv-devolucao').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}carregarDados().then(carregarPix).catch(e=>{console.error(e);status(e.message||'Erro ao carregar catálogo e locações.',true);});}else{if(cards)cards.hidden=false;els.forEach(e=>e.hidden=false);pdv.scrollIntoView({behavior:'smooth',block:'start'});}if(typeof lucide!=='undefined')lucide.createIcons();}
+ // Navegação do PDV em três etapas: cliente/período, carrinho/valores e pagamento/finalização.
+ let etapaPDV=0;
+ function mostrarEtapaPDV(indice){etapaPDV=Math.max(0,Math.min(2,indice));document.querySelectorAll('#festas-pdv [data-pdv-step]').forEach((el,i)=>{el.hidden=i!==etapaPDV;});document.querySelectorAll('#pdv-wizard-progress [data-pdv-progress]').forEach((el,i)=>{el.classList.toggle('active',i===etapaPDV);el.classList.toggle('done',i<etapaPDV);});const anterior=$('pdv-etapa-anterior'),proxima=$('pdv-etapa-proxima'),ajuda=$('pdv-etapa-ajuda');if(anterior)anterior.hidden=etapaPDV===0;if(proxima)proxima.hidden=etapaPDV===2;if(ajuda)ajuda.textContent=`Etapa ${etapaPDV+1} de 3`;}
+ $('pdv-etapa-proxima')?.addEventListener('click',()=>{if(etapaPDV===0){const nome=$('pdv-cliente')?.value.trim(),ret=$('pdv-retirada')?.value,dev=$('pdv-devolucao')?.value;if(!nome){status('Informe o nome do cliente antes de avançar.',true);$('pdv-cliente')?.focus();return;}if(!ret||!dev||dev<ret){status('Informe um período válido de retirada e devolução.',true);return;}if(!carrinho.length){status('Adicione pelo menos um produto antes de avançar.',true);return;}}if(etapaPDV===1&&!carrinho.length){status('Adicione pelo menos um produto ao carrinho.',true);return;}mostrarEtapaPDV(etapaPDV+1);$('festas-pdv')?.scrollIntoView({behavior:'smooth',block:'start'});});
+ $('pdv-etapa-anterior')?.addEventListener('click',()=>{mostrarEtapaPDV(etapaPDV-1);$('festas-pdv')?.scrollIntoView({behavior:'smooth',block:'start'});});
+ mostrarEtapaPDV(0);
  window.neoFluxAbrirPDVFestas = abrirPDV;
  $('pdv-busca-produto')?.addEventListener('input',renderProdutos);['pdv-retirada','pdv-devolucao'].forEach(id=>$(id)?.addEventListener('change',()=>{renderProdutos();renderCarrinho();}));document.querySelectorAll('.pdv-custo').forEach(el=>el.addEventListener('input',totalizar));['pdv-pago-agora','pdv-parcelas'].forEach(id=>$(id)?.addEventListener('input',totalizar));$('pdv-forma-pagamento')?.addEventListener('change',()=>{const metodo=$('pdv-forma-pagamento').value;const show=metodo==='PIX';$('pdv-pix-config').style.display=show?'block':'none';const det=$('pdv-pagamento-detalhes');if(det){if(metodo==='Pagamento misto'){det.innerHTML='<div class="pdv-duo"><div><label class="pdv-label">1ª forma</label><select id="pdv-misto-forma1" class="pdv-input"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 1 (R$)</label><input id="pdv-misto-valor1" class="pdv-input" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">2ª forma</label><select id="pdv-misto-forma2" class="pdv-input"><option>Dinheiro</option><option>PIX</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 2 (R$)</label><input id="pdv-misto-valor2" class="pdv-input" type="number" min="0" step="0.01" value="0"></div></div><p class="pdv-muted">A soma dos valores mistos será registrada como pagamento recebido.</p>';['pdv-misto-valor1','pdv-misto-valor2'].forEach(id=>$(id)?.addEventListener('input',()=>{const a=num($('pdv-misto-valor1')?.value),b=num($('pdv-misto-valor2')?.value);$('pdv-pago-agora').value=(a+b).toFixed(2);totalizar();}));}else{det.innerHTML=metodo==='Link de pagamento'?'<p class="pdv-muted">Cole abaixo o link gerado pelo seu provedor de pagamento. O sistema não cobra automaticamente.</p>':metodo==='Transferência'?'<p class="pdv-muted">Informe os dados da transferência nas observações, se necessário.</p>':'';}}totalizar();});
- $('pdv-aplicar-cupom')?.addEventListener('click',()=>{const c=$('pdv-cupom').value.trim();if(!c){cupomAplicado=false;status('Digite um cupom para aplicar.',true);return;}cupomAplicado=true;totalizar();status('Cupom aplicado como desconto promocional de até R$ 20,00. Para cupons oficiais, cadastre a tabela de cupons do negócio.');});
+ $('pdv-aplicar-cupom')?.addEventListener('click',async()=>{const codigo=String($('pdv-cupom')?.value||'').trim().toUpperCase();if(!codigo){cupomAplicado=false;cupomDetalhes=null;totalizar();status('Digite o código do cupom.',true);return;}try{if(!subsiteAtualId)throw new Error('Empresa não identificada.');const snap=await getDocs(query(collection(db,'cupons_festas'),where('idSubsite','==',subsiteAtualId)));const docCupom=snap.docs.find(d=>String(d.data().codigo||'').trim().toUpperCase()===codigo);if(!docCupom)throw new Error('Cupom não encontrado.');const c=docCupom.data();if(c.ativo===false)throw new Error('Este cupom está desativado.');if(c.validade&&c.validade<hojeISO())throw new Error('Este cupom está vencido.');if(Number(c.limiteUsos)>0&&Number(c.usos||0)>=Number(c.limiteUsos))throw new Error('Este cupom atingiu o limite de usos.');const valor=Number(c.valor)||0;if(valor<=0)throw new Error('O cupom está sem um desconto válido.');cupomDetalhes={id:docCupom.id,codigo,tipo:c.tipo==='fixo'?'fixo':'percentual',valor};cupomAplicado=true;totalizar();status(`Cupom ${codigo} aplicado: ${cupomDetalhes.tipo==='percentual'?`${valor}%` : money(valor)} de desconto.`);}catch(e){cupomAplicado=false;cupomDetalhes=null;totalizar();status(e.message||'Não foi possível validar o cupom.',true);}});
  $('pdv-toggle-pix-config')?.addEventListener('click',()=>{$('pdv-pix-config-conteudo').hidden=!$('pdv-pix-config-conteudo').hidden;});$('pdv-toggle-pix-pagamento')?.addEventListener('click',()=>{$('pdv-pix-pagamento-conteudo').hidden=!$('pdv-pix-pagamento-conteudo').hidden;atualizarPix();});$('pdv-salvar-pix')?.addEventListener('click',salvarPix);$('pdv-copiar-pix')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pdv-pix-copia-cola').value);status('Código PIX copiado.');}catch(e){$('pdv-pix-copia-cola').select();status('Selecione e copie o código PIX manualmente.',true);}});
  $('pdv-finalizar-locacao')?.addEventListener('click',finalizar);$('pdv-emitir-comprovante')?.addEventListener('click',()=>{if(ultimaLocacao)abrirDocumento(ultimaLocacao);else status('Finalize uma locação antes de emitir o comprovante.',true);});$('pdv-gerar-contrato')?.addEventListener('click',async()=>{if(!ultimaLocacao){status('Finalize uma locação antes de gerar o contrato.',true);return;}try{await addDoc(collection(db,'contratos'),{idSubsite:subsiteAtualId,idFesta:ultimaLocacao.id,cliente:ultimaLocacao.nome,telefone:ultimaLocacao.telefone,cpf:ultimaLocacao.cpf,dataRetirada:ultimaLocacao.dataRetirada,dataDevolucao:ultimaLocacao.dataDevolucao,itens:ultimaLocacao.itens,valorTotal:ultimaLocacao.total,observacoes:ultimaLocacao.observacoes,criadoEm:new Date(),origem:'pdv'});abrirDocumento(ultimaLocacao);status('Contrato registrado e documento aberto para impressão. Revise os termos jurídicos antes de usar como contrato definitivo.');}catch(e){console.error(e);status('Não foi possível salvar o contrato no Firebase: '+e.message,true);}});
+})();
+
+/* ==========================================
+   GESTÃO DE CUPONS DO PDV DE FESTAS
+========================================== */
+(function configurarCuponsFestas(){
+ const $=id=>document.getElementById(id);let editando=null;
+ const money=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function mensagem(t,erro=false){const el=$('cupom-festa-status');if(el){el.textContent=t;el.style.color=erro?'#ff8b8b':'#a9f0c0';}}
+ function resetForm(){editando=null;$('form-cupom-festa')?.reset();if($('cupom-festa-ativo'))$('cupom-festa-ativo').checked=true;if($('cupom-festa-salvar'))$('cupom-festa-salvar').textContent='Salvar cupom';if($('cupom-festa-cancelar-edicao'))$('cupom-festa-cancelar-edicao').hidden=true;}
+ async function carregar(){const lista=$('lista-cupons-festa');if(!lista)return;lista.innerHTML='<p class="pdv-muted">Carregando cupons…</p>';try{if(!subsiteAtualId)throw new Error('Não foi possível identificar a empresa ativa.');const snap=await getDocs(query(collection(db,'cupons_festas'),where('idSubsite','==',subsiteAtualId)));if(snap.empty){lista.innerHTML='<p class="pdv-muted">Nenhum cupom cadastrado ainda.</p>';return;}lista.innerHTML=snap.docs.map(d=>{const c=d.data();return `<article style="padding:12px;margin-bottom:9px;background:#191d27;border:1px solid #30333b;border-radius:9px"><div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><strong style="color:#00d2ff">${escape(c.codigo||'SEM CÓDIGO')}</strong><div style="color:#aab2c0;font-size:.84rem">${escape(c.descricao||'Sem descrição')}</div><div style="margin-top:5px">${c.tipo==='fixo'?money(c.valor):`${Number(c.valor)||0}%`} · ${c.ativo===false?'Inativo':'Ativo'} · Usos: ${Number(c.usos)||0}${Number(c.limiteUsos)>0?`/${Number(c.limiteUsos)}`:''}</div><div style="color:#8992a2;font-size:.78rem">Validade: ${escape(c.validade||'Sem vencimento')}</div></div><div style="display:flex;gap:6px"><button type="button" class="botao-principal" data-cupom-editar="${d.id}" style="width:auto;padding:7px 10px">Editar</button><button type="button" class="botao-principal" data-cupom-apagar="${d.id}" style="width:auto;padding:7px 10px;background:#53252c">Excluir</button></div></div></article>`;}).join('');lista.querySelectorAll('[data-cupom-editar]').forEach(b=>b.addEventListener('click',()=>editar(snap.docs.find(d=>d.id===b.dataset.cupomEditar))));lista.querySelectorAll('[data-cupom-apagar]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Excluir este cupom?'))return;try{await deleteDoc(doc(db,'cupons_festas',b.dataset.cupomApagar));await carregar();mensagem('Cupom excluído.');}catch(e){mensagem('Não foi possível excluir o cupom: '+e.message,true);}}));}catch(e){console.error('Falha ao carregar cupons:',e);lista.innerHTML=`<p style="color:#ff8b8b">Não foi possível carregar os cupons: ${escape(e.message)}</p>`;}}
+ function editar(snap){if(!snap)return;const c=snap.data();editando=snap.id;$('cupom-festa-codigo').value=c.codigo||'';$('cupom-festa-descricao').value=c.descricao||'';$('cupom-festa-tipo').value=c.tipo==='fixo'?'fixo':'percentual';$('cupom-festa-valor').value=Number(c.valor)||'';$('cupom-festa-validade').value=c.validade||'';$('cupom-festa-limite').value=Number(c.limiteUsos)>0?c.limiteUsos:'';$('cupom-festa-ativo').checked=c.ativo!==false;$('cupom-festa-salvar').textContent='Atualizar cupom';$('cupom-festa-cancelar-edicao').hidden=false;mensagem('Editando cupom '+(c.codigo||''));$('form-cupom-festa')?.scrollIntoView({behavior:'smooth',block:'start'});}
+ $('form-cupom-festa')?.addEventListener('submit',async e=>{e.preventDefault();try{if(!subsiteAtualId)throw new Error('Empresa não identificada.');const codigo=String($('cupom-festa-codigo').value||'').trim().toUpperCase().replace(/\s+/g,'');const tipo=$('cupom-festa-tipo').value;const valor=Number($('cupom-festa-valor').value);if(!/^[A-Z0-9_-]{3,32}$/.test(codigo))throw new Error('Use de 3 a 32 caracteres: letras, números, hífen ou sublinhado.');if(!Number.isFinite(valor)||valor<=0)throw new Error('Informe um desconto maior que zero.');if(tipo==='percentual'&&valor>100)throw new Error('O percentual não pode passar de 100%.');const existente=await getDocs(query(collection(db,'cupons_festas'),where('idSubsite','==',subsiteAtualId)));if(existente.docs.some(d=>d.id!==editando&&String(d.data().codigo||'').toUpperCase()===codigo))throw new Error('Já existe um cupom com esse código.');const dados={idSubsite:subsiteAtualId,codigo,descricao:$('cupom-festa-descricao').value.trim(),tipo,valor,validade:$('cupom-festa-validade').value||'',limiteUsos:Number($('cupom-festa-limite').value)||0,ativo:$('cupom-festa-ativo').checked,atualizadoEm:new Date()};if(editando){await updateDoc(doc(db,'cupons_festas',editando),dados);}else{dados.usos=0;dados.criadoEm=new Date();await addDoc(collection(db,'cupons_festas'),dados);}resetForm();mensagem('Cupom salvo com sucesso.');await carregar();}catch(e){console.error(e);mensagem(e.message||'Erro ao salvar cupom.',true);}});
+ $('cupom-festa-cancelar-edicao')?.addEventListener('click',resetForm);
+ // Navegação da categoria Cupons, sem alterar o painel de PDV existente.
+ function abrirCupons(abrir){const painel=$('festas-cupons'),pdv=$('festas-pdv'),dash=$('festas-dashboard'),cards=$('subsite-cards-grid');const areaLista=$('titulo-lista-festas')?.parentElement;const els=[areaLista,$('lista-pastas-container'),$('lista-festas-criadas'),$('btn-abrir-modal-pasta')?.parentElement].filter(Boolean);if(painel)painel.hidden=!abrir;if(abrir){if(pdv)pdv.hidden=true;if(dash)dash.hidden=true;if(cards)cards.hidden=true;els.forEach(el=>el.hidden=true);carregar();painel?.scrollIntoView({behavior:'smooth',block:'start'});}else{if(cards)cards.hidden=false;els.forEach(el=>el.hidden=false);painel?.scrollIntoView({behavior:'smooth',block:'start'});}if(typeof lucide!=='undefined')lucide.createIcons();}
+ $('btn-abrir-cupons-festas')?.addEventListener('click',()=>abrirCupons(true));$('festas-cupons-voltar')?.addEventListener('click',()=>abrirCupons(false));
 })();
 
 function renderizarCardFesta(festa, regras) {
@@ -3117,43 +3108,32 @@ onAuthStateChanged(auth, async (user) => {
                 window.neoMarketplaceBloqueado = false;
             }
         }
-        // Ativa automaticamente o teste grátis após a confirmação do e-mail.
+
+        // Se a pessoa selecionou TESTE GRÁTIS antes de entrar/cadastrar,
+        // abrir o resumo gratuito. A ativação só acontece ao clicar no botão da tela.
         if (!isAdmin) {
             let planoPendente = '';
-
-            try {
-                planoPendente = localStorage.getItem(NEO_TRIAL_STORAGE_KEY) || '';
-            } catch (_) {}
-
+            try { planoPendente = localStorage.getItem(NEO_TRIAL_STORAGE_KEY) || ''; } catch (_) {}
             if (planoPendente && NEO_PLANOS_TESTE.includes(planoPendente)) {
-                carregar(true);
-
-                try {
-                    const resultado = await neoCriarTesteGratis(user.uid, planoPendente);
-
-                    if (resultado.status === 'plano-ativo') {
-                        localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
-                        alert('Sua conta já possui uma assinatura ativa.');
-                    } else if (resultado.status === 'teste-ja-utilizado') {
-                        localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
-                        alert('Esta conta já utilizou o teste grátis de 7 dias. Cada conta pode utilizá-lo apenas uma vez.');
-                        mostrarTela('tela-pagamento');
-                        return;
-                    } else {
-                        localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
-
-                        const dadosTrial = resultado.dados || {};
-                        planoAtual = dadosTrial.trialPlan || dadosTrial.planoPreferido || planoPendente;
-
-                        await carregarDadosCliente(user.uid);
-                        neoAtualizarBannerTesteGratis(dadosTrial);
-                        mostrarTela('tela-cliente');
-                        return;
-                    }
-                } catch (erroTrial) {
-                    console.error('Erro ao ativar teste grátis após confirmação:', erroTrial);
-                    alert('Seu e-mail foi confirmado, mas não conseguimos ativar o teste grátis. Tente entrar novamente. Se o erro persistir, confira as regras do Firestore.');
-                    mostrarTela('tela-login');
+                const fimPendente = neoTrialDataComoDate(dados.trialEndsAt);
+                const trialJaAtivo = dados.statusPagamento === 'trial' && fimPendente && fimPendente.getTime() > Date.now();
+                const possuiPlanoAtivo = dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true;
+                const jaUsouTeste = dados.trialUsed === true || Boolean(dados.trialStartedAt) || Boolean(dados.trialPlan);
+                if (possuiPlanoAtivo || trialJaAtivo) {
+                    try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
+                    // Plano ativo ou teste já em andamento: não iniciar outro teste.
+                } else if (jaUsouTeste) {
+                    try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
+                    alert('Este cadastro já utilizou o teste grátis de 7 dias. Cada conta pode ativá-lo apenas uma vez.');
+                } else {
+                    modoTesteGratisPagamento = true;
+                    planoTesteGratisPagamento = planoPendente;
+                    planoAtual = planoPendente;
+                    const nome = document.getElementById('resumo-nome-pagamento');
+                    if (nome) nome.textContent = dados.nome || user.displayName || 'Cliente';
+                    const avisoExpirado = document.getElementById('neo-trial-expired-message');
+                    if (avisoExpirado) avisoExpirado.hidden = true;
+                    mostrarTela('tela-pagamento');
                     return;
                 }
             }
