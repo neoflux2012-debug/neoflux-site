@@ -2729,6 +2729,68 @@ onAuthStateChanged(auth, async (user) => {
             }
         }
 
+        // ==========================================
+        // BLOQUEIOS E ADVERTÊNCIAS ADMINISTRATIVAS
+        // ==========================================
+        if (!isAdmin && dados.restricao) {
+            const r = dados.restricao;
+            const agora = Date.now();
+            const fimRestricao = r.expiraEm?.toDate ? r.expiraEm.toDate() : (r.expiraEm ? new Date(r.expiraEm) : null);
+            const restricaoExpirada = fimRestricao && !Number.isNaN(fimRestricao.getTime()) && fimRestricao.getTime() <= agora;
+            const restricaoAtiva = r.revogada !== true && !restricaoExpirada;
+            if (restricaoAtiva && (r.tipo === 'site_permanente' || r.tipo === 'site_temporario')) {
+                const tela = document.getElementById('neo-tela-banimento') || (() => {
+                    const el = document.createElement('section');
+                    el.id = 'neo-tela-banimento';
+                    el.className = 'tela';
+                    el.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#17181d;color:#f5f5f7;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;overflow:auto;font-family:Arial,sans-serif;';
+                    el.innerHTML = `<div style="width:min(100%,440px)"><h2 style="font-size:24px;margin:0 0 28px">🚫 Acesso restrito</h2><p style="line-height:1.5">O acesso a esta conta foi suspenso pela administração do Neo Flux.</p><div style="background:#24252c;border-radius:12px;padding:20px;margin-top:24px"><b>Motivo:</b><p id="neo-ban-motivo" style="margin:6px 0 18px;line-height:1.5"></p><b>Tipo:</b><p id="neo-ban-tipo" style="margin:6px 0 18px"></p><b>Prazo:</b><p id="neo-ban-prazo" style="margin:6px 0 0"></p></div><p style="color:#b9bac3;font-size:13px;margin-top:22px">Se acredita que houve um engano, entre em contato com o suporte.</p><button id="neo-ban-sair" style="width:100%;padding:14px;border:0;border-radius:9px;background:#393a43;color:white;font-weight:700;margin-top:18px">Sair da conta</button></div>`;
+                    document.body.appendChild(el);
+                    return el;
+                })();
+                tela.querySelector('#neo-ban-motivo').textContent = r.motivo || 'Não informado';
+                tela.querySelector('#neo-ban-tipo').textContent = r.tipo === 'site_permanente' ? 'Banimento permanente' : 'Banimento temporário';
+                tela.querySelector('#neo-ban-prazo').textContent = fimRestricao ? `Até ${fimRestricao.toLocaleString('pt-BR')}` : 'Por tempo indeterminado';
+                tela.querySelector('#neo-ban-sair')?.addEventListener('click', () => signOut(auth));
+                mostrarTela('neo-tela-banimento');
+                return;
+            }
+            if (restricaoAtiva && r.tipo === 'advertencia' && r.aceita !== true) {
+                const overlay = document.getElementById('neo-advertencia-overlay') || document.createElement('div');
+                overlay.id = 'neo-advertencia-overlay';
+                overlay.style.cssText = 'position:fixed;inset:0;z-index:999998;background:#17181d;color:#f5f5f7;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Arial,sans-serif;';
+                overlay.innerHTML = `<div style="width:min(100%,440px)"><h2 style="font-size:24px;margin-bottom:26px">⚠️ Advertência</h2><p style="line-height:1.5">Sua conta recebeu uma advertência por possível violação das regras da plataforma.</p><div style="background:#24252c;border-radius:12px;padding:20px;margin:22px 0"><b>Motivo:</b><p id="neo-advertencia-motivo" style="line-height:1.5;margin:8px 0 0"></p></div><p style="font-size:14px;color:#c5c5cc">Leia o motivo e confirme que está ciente para continuar usando o painel.</p><button id="neo-advertencia-aceitar" style="width:100%;padding:14px;border:0;border-radius:9px;background:#393a43;color:white;font-weight:700;margin-top:18px">Estou ciente e aceito</button></div>`;
+                document.body.appendChild(overlay);
+                overlay.querySelector('#neo-advertencia-motivo').textContent = r.motivo || 'Não informado';
+                const aceitar = overlay.querySelector('#neo-advertencia-aceitar');
+                aceitar.onclick = async () => {
+                    aceitar.disabled = true;
+                    aceitar.textContent = 'Salvando...';
+                    try {
+                        await updateDoc(doc(db,'usuarios',user.uid), { 'restricao.aceita': true, 'restricao.aceitaEm': new Date() });
+                        overlay.remove();
+                        dados.restricao.aceita = true;
+                        window.location.reload();
+                    } catch (erroAceite) {
+                        console.error('Falha ao registrar aceite da advertência:', erroAceite);
+                        aceitar.disabled = false;
+                        aceitar.textContent = 'Tentar novamente';
+                        alert('Não foi possível registrar seu aceite. Verifique as regras do Firestore e tente novamente.');
+                    }
+                };
+                mostrarTela('tela-login');
+                return;
+            }
+            // Restrições do Marketplace são aplicadas à interface e também ficam registradas na conta.
+            if (restricaoAtiva && (r.tipo === 'market_temporario' || r.tipo === 'market_permanente')) {
+                window.neoMarketplaceBloqueado = true;
+                window.neoMarketplaceMotivo = r.motivo || '';
+                document.querySelectorAll('[data-neo-marketplace], #btn-marketplace, #btn-abrir-marketplace, .neo-marketplace-atalho').forEach(el => { el.hidden = true; el.setAttribute('aria-hidden','true'); });
+            } else {
+                window.neoMarketplaceBloqueado = false;
+            }
+        }
+
         // Se a pessoa selecionou TESTE GRÁTIS antes de entrar/cadastrar,
         // abrir o resumo gratuito. A ativação só acontece ao clicar no botão da tela.
         if (!isAdmin) {
