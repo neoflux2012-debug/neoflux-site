@@ -639,6 +639,22 @@ async function neoSolicitarTesteGratis(plano) {
         carregar(false);
     }
 }
+// Clique nos botões de TESTE GRÁTIS dos planos.
+// Delegado ao document para funcionar em todos os cards.
+document.addEventListener('click', async (event) => {
+    const botao = event.target.closest('.btn-teste-gratis');
+    if (!botao) return;
+
+    event.preventDefault();
+
+    const plano = botao.dataset.trialPlan;
+    if (!NEO_PLANOS_TESTE.includes(plano)) {
+        alert('Não foi possível identificar o plano selecionado.');
+        return;
+    }
+
+    await neoSolicitarTesteGratis(plano);
+});
 
 /* ==========================================
    RESUMO DE PAGAMENTO - NEO FLUX
@@ -1190,15 +1206,32 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
         usuarioCriado = cred.user;
         await updateProfile(cred.user, { displayName: nome });
       
+        let planoTesteSolicitado = '';
 
+        try {
+            planoTesteSolicitado =
+                localStorage.getItem(NEO_TRIAL_STORAGE_KEY) || '';
+        } catch (_) {}
+
+        const testeGratisSolicitado =
+            NEO_PLANOS_TESTE.includes(planoTesteSolicitado);
+        
         await setDoc(doc(db, 'usuarios', cred.user.uid), {
             nome,
             email,
             documentoFiscal: docInfo.documento,
             documentoFiscalTipo: docInfo.tipo,
             cpfCnpj: docInfo.documento,
-            planoPreferido: planoAtual,
-            statusPagamento: 'pendente',
+           planoPreferido: testeGratisSolicitado
+    ? planoTesteSolicitado
+    : planoAtual,
+
+testeGratisSolicitado,
+planoTesteGratisSolicitado: testeGratisSolicitado
+    ? planoTesteSolicitado
+    : '',
+
+statusPagamento: 'pendente',
             emailVerificado: false,
             termosAceitos: true,
             termosAceitosEm: new Date(),
@@ -2235,6 +2268,49 @@ function calcularFrete() {
 ['frete-km', 'frete-preco', 'frete-consumo', 'frete-ida-volta'].forEach(id => { document.getElementById(id)?.addEventListener('input', calcularFrete); });
 document.getElementById('frete-ida-volta')?.addEventListener('change', calcularFrete);
 
+// Wizard do formulário Agendar Festa: cada etapa valida apenas seus próprios campos.
+(function inicializarWizardFesta(){
+  const form = document.getElementById('form-agendar-festa');
+  if (!form || form.dataset.wizardReady === '1') return;
+  form.dataset.wizardReady = '1';
+  const steps = Array.from(form.querySelectorAll('.festa-step'));
+  const dots = Array.from(form.querySelectorAll('.festa-wizard-dot'));
+  const prev = document.getElementById('festa-etapa-anterior');
+  const next = document.getElementById('festa-etapa-proxima');
+  const finish = document.getElementById('btn-salvar-festa');
+  let current = 0;
+  function showStep(index){
+    current = Math.max(0, Math.min(index, steps.length - 1));
+    steps.forEach((step,i)=>{step.hidden = i !== current;});
+    dots.forEach((dot,i)=>{dot.classList.toggle('active',i===current);dot.classList.toggle('done',i<current);dot.setAttribute('aria-current',i===current?'step':'false');});
+    if(prev) prev.hidden = current === 0;
+    if(next) next.hidden = current === steps.length - 1;
+    if(finish) finish.hidden = current !== steps.length - 1;
+    const box = document.querySelector('#modal-agendar-festa > div');
+    if(box) box.scrollTop = 0;
+  }
+  function validateCurrent(){
+    const fields = Array.from(steps[current].querySelectorAll('input,select,textarea')).filter(el=>el.required && !el.disabled);
+    for(const field of fields){
+      if(!field.checkValidity()) { field.reportValidity(); field.focus(); return false; }
+    }
+    if(current===0){
+      const date=document.getElementById('festa-data');
+      if(date && !date.value){date.reportValidity();return false;}
+    }
+    return true;
+  }
+  next?.addEventListener('click',()=>{if(validateCurrent()) showStep(current+1);});
+  prev?.addEventListener('click',()=>showStep(current-1));
+  form.addEventListener('reset',()=>setTimeout(()=>showStep(0),0));
+  document.getElementById('btn-agendar-festa')?.addEventListener('click',()=>showStep(0));
+  document.getElementById('btn-fechar-modal-festa')?.addEventListener('click',()=>{showStep(0); const modal=document.getElementById('modal-agendar-festa'); if(modal) modal.style.display='none';});
+  // Ao editar uma festa, sempre começar pela etapa de cliente/período.
+  const modal=document.getElementById('modal-agendar-festa');
+  if(modal && typeof MutationObserver!=='undefined') new MutationObserver(()=>{if(modal.style.display==='flex') showStep(0);}).observe(modal,{attributes:true,attributeFilter:['style']});
+  showStep(0);
+})();
+
 document.getElementById('form-agendar-festa')?.addEventListener('submit', async (e) => {
     e.preventDefault(); 
     carregar(true);
@@ -3041,32 +3117,43 @@ onAuthStateChanged(auth, async (user) => {
                 window.neoMarketplaceBloqueado = false;
             }
         }
-
-        // Se a pessoa selecionou TESTE GRÁTIS antes de entrar/cadastrar,
-        // abrir o resumo gratuito. A ativação só acontece ao clicar no botão da tela.
+        // Ativa automaticamente o teste grátis após a confirmação do e-mail.
         if (!isAdmin) {
             let planoPendente = '';
-            try { planoPendente = localStorage.getItem(NEO_TRIAL_STORAGE_KEY) || ''; } catch (_) {}
+
+            try {
+                planoPendente = localStorage.getItem(NEO_TRIAL_STORAGE_KEY) || '';
+            } catch (_) {}
+
             if (planoPendente && NEO_PLANOS_TESTE.includes(planoPendente)) {
-                const fimPendente = neoTrialDataComoDate(dados.trialEndsAt);
-                const trialJaAtivo = dados.statusPagamento === 'trial' && fimPendente && fimPendente.getTime() > Date.now();
-                const possuiPlanoAtivo = dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true;
-                const jaUsouTeste = dados.trialUsed === true || Boolean(dados.trialStartedAt) || Boolean(dados.trialPlan);
-                if (possuiPlanoAtivo || trialJaAtivo) {
-                    try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
-                    // Plano ativo ou teste já em andamento: não iniciar outro teste.
-                } else if (jaUsouTeste) {
-                    try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
-                    alert('Este cadastro já utilizou o teste grátis de 7 dias. Cada conta pode ativá-lo apenas uma vez.');
-                } else {
-                    modoTesteGratisPagamento = true;
-                    planoTesteGratisPagamento = planoPendente;
-                    planoAtual = planoPendente;
-                    const nome = document.getElementById('resumo-nome-pagamento');
-                    if (nome) nome.textContent = dados.nome || user.displayName || 'Cliente';
-                    const avisoExpirado = document.getElementById('neo-trial-expired-message');
-                    if (avisoExpirado) avisoExpirado.hidden = true;
-                    mostrarTela('tela-pagamento');
+                carregar(true);
+
+                try {
+                    const resultado = await neoCriarTesteGratis(user.uid, planoPendente);
+
+                    if (resultado.status === 'plano-ativo') {
+                        localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
+                        alert('Sua conta já possui uma assinatura ativa.');
+                    } else if (resultado.status === 'teste-ja-utilizado') {
+                        localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
+                        alert('Esta conta já utilizou o teste grátis de 7 dias. Cada conta pode utilizá-lo apenas uma vez.');
+                        mostrarTela('tela-pagamento');
+                        return;
+                    } else {
+                        localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
+
+                        const dadosTrial = resultado.dados || {};
+                        planoAtual = dadosTrial.trialPlan || dadosTrial.planoPreferido || planoPendente;
+
+                        await carregarDadosCliente(user.uid);
+                        neoAtualizarBannerTesteGratis(dadosTrial);
+                        mostrarTela('tela-cliente');
+                        return;
+                    }
+                } catch (erroTrial) {
+                    console.error('Erro ao ativar teste grátis após confirmação:', erroTrial);
+                    alert('Seu e-mail foi confirmado, mas não conseguimos ativar o teste grátis. Tente entrar novamente. Se o erro persistir, confira as regras do Firestore.');
+                    mostrarTela('tela-login');
                     return;
                 }
             }
