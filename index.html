@@ -843,11 +843,11 @@
                 <button id="btn-voltar-cliente" class="botao-principal" style="width: auto; background: #333;">Voltar</button>
             </div>
 
-            <!-- DASHBOARD FESTAS: primeira área exibida no painel -->
-            <section id="festas-dashboard" aria-label="Dashboard de locações" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.08),rgba(138,43,226,.09));border:1px solid #263743;border-radius:16px;">
+            <!-- DASHBOARD FESTAS: abre pelo cartão Dashboard -->
+            <section id="festas-dashboard" hidden aria-label="Dashboard de locações" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.08),rgba(138,43,226,.09));border:1px solid #263743;border-radius:16px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px">
                 <div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">VISÃO GERAL</span><h2 style="color:#fff;margin:5px 0 0;font-size:1.55rem">Dashboard de Festas</h2><p style="color:#aaa;margin:6px 0 0;font-size:.88rem">Indicadores calculados com os dados cadastrados neste painel.</p></div>
-                <button id="festas-dashboard-atualizar" type="button" class="botao-principal" style="width:auto;padding:10px 16px">↻ Atualizar indicadores</button>
+                <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="festas-dashboard-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#30333b">← Voltar ao painel</button><button id="festas-dashboard-atualizar" type="button" class="botao-principal" style="width:auto;padding:10px 16px">↻ Atualizar indicadores</button></div>
               </div>
               <div id="festas-dashboard-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:20px"></div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
@@ -858,7 +858,13 @@
               <p id="festas-dashboard-nota" style="color:#858b98;font-size:.76rem;line-height:1.5;margin:14px 0 0">Os valores são estimativas baseadas nos registros de festas e catálogo. Campos operacionais que ainda não existem no cadastro não são presumidos.</p>
             </section>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+            <div id="subsite-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+                <div style="background: linear-gradient(135deg, rgba(0,210,255,.10), rgba(138,43,226,.12)); border: 1px solid #00d2ff; border-radius: 12px; padding: 25px;">
+                    <i data-lucide="layout-dashboard" style="color: #00d2ff; width: 28px; height: 28px; margin-bottom: 10px;"></i>
+                    <h3 style="color: white; margin: 0 0 10px 0;">Dashboard</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Indicadores financeiros, gráficos e agenda operacional.</p>
+                    <button id="btn-abrir-dashboard-festas" type="button" class="botao-principal" style="width: 100%;">Abrir Dashboard</button>
+                </div>
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
                     <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-1">Festas</h3>
@@ -2424,7 +2430,7 @@
     <script>lucide.createIcons();</script>
     
        <!-- Carrega o cérebro principal do sistema (Festas, FVM, Gráficos) -->
-    <script type="module" src="./neo.js?v=7"></script>
+    <script type="module" src="./neo.js?v=9"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
