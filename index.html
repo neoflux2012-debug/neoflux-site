@@ -843,6 +843,21 @@
                 <button id="btn-voltar-cliente" class="botao-principal" style="width: auto; background: #333;">Voltar</button>
             </div>
 
+            <!-- DASHBOARD FESTAS: primeira área exibida no painel -->
+            <section id="festas-dashboard" aria-label="Dashboard de locações" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.08),rgba(138,43,226,.09));border:1px solid #263743;border-radius:16px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+                <div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">VISÃO GERAL</span><h2 style="color:#fff;margin:5px 0 0;font-size:1.55rem">Dashboard de Festas</h2><p style="color:#aaa;margin:6px 0 0;font-size:.88rem">Indicadores calculados com os dados cadastrados neste painel.</p></div>
+                <button id="festas-dashboard-atualizar" type="button" class="botao-principal" style="width:auto;padding:10px 16px">↻ Atualizar indicadores</button>
+              </div>
+              <div id="festas-dashboard-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:20px"></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+                <article style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px"><h3 style="color:#fff;font-size:1rem;margin:0 0 14px">Faturamento por período</h3><div id="festas-dashboard-grafico-periodos"></div></article>
+                <article style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px"><h3 style="color:#fff;font-size:1rem;margin:0 0 14px">Faturamento por categoria</h3><div id="festas-dashboard-grafico-categorias"></div></article>
+                <article style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px"><h3 style="color:#fff;font-size:1rem;margin:0 0 14px">Agenda operacional</h3><div id="festas-dashboard-operacional" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div></article>
+              </div>
+              <p id="festas-dashboard-nota" style="color:#858b98;font-size:.76rem;line-height:1.5;margin:14px 0 0">Os valores são estimativas baseadas nos registros de festas e catálogo. Campos operacionais que ainda não existem no cadastro não são presumidos.</p>
+            </section>
+
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
