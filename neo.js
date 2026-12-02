@@ -1750,13 +1750,10 @@ async function atualizarDashboardFestas(idSubsite = subsiteAtualId) {
     }
     area.innerHTML = '<p style="color:#aab2c0">Carregando indicadores...</p>';
     try {
-        // Use o ID recebido diretamente, sem depender de estado global que possa estar desatualizado.
-        let festas = Array.isArray(festasGlobais) ? festasGlobais : [];
-        // Se a lista global ainda não foi carregada, consulte as festas diretamente.
-        if (!festas.length) {
-            const snapFestas = await getDocs(query(collection(db, 'festas'), where('idSubsite', '==', idSubsite)));
-            festas = snapFestas.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
+        // Sempre consultar o Firestore para evitar usar uma lista antiga em memória.
+        // Isso garante que festas recém-criadas/editadas apareçam ao atualizar o dashboard.
+        const snapFestas = await getDocs(query(collection(db, 'festas'), where('idSubsite', '==', idSubsite)));
+        const festas = snapFestas.docs.map(d => ({ id: d.id, ...d.data() }));
         const snapCatalogo = await getDocs(query(collection(db, 'catalogo'), where('idSubsite', '==', idSubsite)));
         const catalogo = snapCatalogo.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -1765,23 +1762,30 @@ async function atualizarDashboardFestas(idSubsite = subsiteAtualId) {
         const hojeKey = chaveDiaDashboard(agora);
         const semanaInicio = new Date(agora);
         semanaInicio.setDate(agora.getDate() - ((agora.getDay() + 6) % 7));
+        const proximaSemanaInicio = new Date(semanaInicio);
+        proximaSemanaInicio.setDate(proximaSemanaInicio.getDate() + 7);
         const mesInicio = new Date(agora.getFullYear(), agora.getMonth(), 1);
+        const proximoMesInicio = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
         const anoInicio = new Date(agora.getFullYear(), 0, 1);
+        const proximoAnoInicio = new Date(agora.getFullYear() + 1, 0, 1);
         const normalizarPecas = p => Array.isArray(p) ? p : (typeof p === 'string' && p.trim() ? p.split(',').map(x => x.trim()) : []);
         const dados = festas.filter(Boolean).map(f => ({
             ...f,
             pecas: normalizarPecas(f.pecas),
-            _data: dataDashboard(f.data),
-            _total: valorNumericoDashboard(f.total),
+            // 'data' é o campo usado pelo formulário de festas; aliases cobrem registros
+            // criados pelo PDV e versões anteriores do sistema.
+            _data: dataDashboard(f.data || f.dataEvento || f.dataRetirada || f.criadoEm),
+            _totalBase: valorNumericoDashboard(f.total),
+            _frete: valorNumericoDashboard(f.frete),
+            _total: valorNumericoDashboard(f.total) + valorNumericoDashboard(f.frete),
             _sinal: valorNumericoDashboard(f.sinal)
         }));
         const soma = arr => arr.reduce((a, f) => a + f._total, 0);
         const dentro = (f, a, b) => f._data && f._data >= a && f._data < b;
         const hoje = dados.filter(f => f._data && chaveDiaDashboard(f._data) === hojeKey);
-        const amanha = new Date(agora); amanha.setDate(amanha.getDate() + 1);
-        const semana = dados.filter(f => dentro(f, semanaInicio, amanha));
-        const mes = dados.filter(f => dentro(f, mesInicio, new Date(agora.getFullYear(), agora.getMonth() + 1, 1)));
-        const ano = dados.filter(f => dentro(f, anoInicio, new Date(agora.getFullYear() + 1, 0, 1)));
+        const semana = dados.filter(f => dentro(f, semanaInicio, proximaSemanaInicio));
+        const mes = dados.filter(f => dentro(f, mesInicio, proximoMesInicio));
+        const ano = dados.filter(f => dentro(f, anoInicio, proximoAnoInicio));
         const futuras = dados.filter(f => f._data && f._data >= agora && !f.itensDevolvidos && String(f.status || '').toLowerCase() !== 'cancelado');
         const atrasadas = dados.filter(f => f._data && f._data < agora && f.pecas.length && !f.itensDevolvidos);
         const total = soma(dados);
@@ -1848,6 +1852,33 @@ async function atualizarDashboardFestas(idSubsite = subsiteAtualId) {
         if (nota) nota.textContent = 'Falha ao consultar dados. A mensagem acima ajuda a identificar a causa.';
     }
 }
+// Navegação do Dashboard de Festas: abre como tela própria e permite voltar aos cartões.
+(function configurarNavegacaoDashboardFestas() {
+    const botaoAbrir = document.getElementById('btn-abrir-dashboard-festas');
+    const botaoVoltar = document.getElementById('festas-dashboard-voltar');
+    const dashboard = document.getElementById('festas-dashboard');
+    const cartoes = document.getElementById('subsite-cards-grid');
+    const areaLista = document.getElementById('titulo-lista-festas')?.parentElement;
+    const pastas = document.getElementById('lista-pastas-container');
+    const listaFestas = document.getElementById('lista-festas-criadas');
+    const criarPasta = document.getElementById('btn-abrir-modal-pasta')?.parentElement;
+    const elementosLista = [areaLista, pastas, listaFestas, criarPasta].filter(Boolean);
+    function mostrarDashboard(abrir) {
+        if (dashboard) dashboard.hidden = !abrir;
+        if (cartoes) cartoes.hidden = abrir;
+        elementosLista.forEach(el => el.hidden = abrir);
+        if (abrir) {
+            atualizarDashboardFestas(subsiteAtualId).catch(err => console.error('Dashboard de festas:', err));
+            dashboard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            cartoes?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+    botaoAbrir?.addEventListener('click', () => mostrarDashboard(true));
+    botaoVoltar?.addEventListener('click', () => mostrarDashboard(false));
+})();
+
 document.getElementById('festas-dashboard-atualizar')?.addEventListener('click', async () => {
     const b = document.getElementById('festas-dashboard-atualizar');
     if (b) { b.disabled = true; b.textContent = 'Atualizando…'; }
