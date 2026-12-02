@@ -1718,7 +1718,51 @@ async function carregarFestas(id) {
             });
         });
     }
+    atualizarDashboardFestas().catch(err => console.error('Dashboard de festas:', err));
 }
+
+function valorNumericoDashboard(valor) {
+    if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0;
+    const limpo = String(valor ?? '0').replace(/R\$|\s/g, '').replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.');
+    const n = Number(limpo); return Number.isFinite(n) ? n : 0;
+}
+function dataDashboard(valor) {
+    if (!valor) return null;
+    if (typeof valor?.toDate === 'function') return valor.toDate();
+    if (valor instanceof Date) return valor;
+    const d = new Date(String(valor).length === 10 ? `${valor}T00:00:00` : valor);
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+function chaveDiaDashboard(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function moedaDashboard(n) { return Number(n || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function cardDashboard(titulo, valor, cor='#00d2ff', legenda='') { return `<article style="background:#111318;border:1px solid #30333b;border-radius:12px;padding:14px;min-width:0"><div style="color:#9ba3af;font-size:.78rem;margin-bottom:9px">${titulo}</div><div style="color:${cor};font-size:clamp(1.05rem,2vw,1.45rem);font-weight:800;overflow-wrap:anywhere">${valor}</div>${legenda ? `<div style="color:#777f8c;font-size:.72rem;margin-top:7px">${legenda}</div>` : ''}</article>`; }
+function barraDashboard(rotulo, valor, maximo, cor='#00d2ff') { const pct=maximo>0?Math.max(2,Math.min(100,valor/maximo*100)):2; return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;color:#c4c8d0;font-size:.8rem;margin-bottom:6px"><span>${rotulo}</span><strong>${moedaDashboard(valor)}</strong></div><div style="height:7px;background:#292d35;border-radius:9px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${cor};border-radius:9px"></div></div></div>`; }
+async function atualizarDashboardFestas() {
+    const area=document.getElementById('festas-dashboard-kpis'); if(!area||!subsiteAtualId)return;
+    const agora=new Date();agora.setHours(0,0,0,0);const hojeKey=chaveDiaDashboard(agora);
+    const semanaInicio=new Date(agora);semanaInicio.setDate(agora.getDate()-((agora.getDay()+6)%7));
+    const mesInicio=new Date(agora.getFullYear(),agora.getMonth(),1),anoInicio=new Date(agora.getFullYear(),0,1);
+    const dados=(festasGlobais||[]).map(f=>({...f,_data:dataDashboard(f.data),_total:valorNumericoDashboard(f.total),_sinal:valorNumericoDashboard(f.sinal)}));
+    const soma=arr=>arr.reduce((a,f)=>a+f._total,0), dentro=(f,a,b)=>f._data&&f._data>=a&&f._data<b;
+    const hoje=dados.filter(f=>f._data&&chaveDiaDashboard(f._data)===hojeKey);
+    const semana=dados.filter(f=>dentro(f,semanaInicio,new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()+1)));
+    const mes=dados.filter(f=>dentro(f,mesInicio,new Date(agora.getFullYear(),agora.getMonth()+1,1)));
+    const ano=dados.filter(f=>dentro(f,anoInicio,new Date(agora.getFullYear()+1,0,1)));
+    const futuras=dados.filter(f=>f._data&&f._data>=agora&&!f.itensDevolvidos&&f.status!=='cancelado');
+    const atrasadas=dados.filter(f=>f._data&&f._data<agora&&(f.pecas||[]).length&&!f.itensDevolvidos);
+    const total=soma(dados),recebido=dados.reduce((a,f)=>a+Math.min(f._sinal,f._total||f._sinal),0),pendente=dados.reduce((a,f)=>a+Math.max(0,f._total-f._sinal),0);
+    let catalogo=[];try{const snap=await getDocs(query(collection(db,'catalogo'),where('idSubsite','==',subsiteAtualId)));snap.forEach(d=>catalogo.push(d.data()));}catch(e){console.warn('Catálogo dashboard',e);}
+    const qtd=p=>Number(p.quantidade??p.estoque??p.qtd??0)||0;
+    const cards=[['Faturamento hoje',moedaDashboard(soma(hoje)),'#00d2ff'],['Faturamento semana',moedaDashboard(soma(semana)),'#36a2eb'],['Faturamento mês',moedaDashboard(soma(mes)),'#b57bff'],['Faturamento anual',moedaDashboard(soma(ano)),'#f39c12'],['Lucro líquido estimado','Não calculado','#9ba3af'],['Total recebido',moedaDashboard(recebido),'#00c853'],['Valores pendentes',moedaDashboard(pendente),'#ffca28'],['Valores vencidos estimados',moedaDashboard(atrasadas.reduce((a,f)=>a+Math.max(0,f._total-f._sinal),0)),'#ff6b6b'],['Contas a pagar','Não informado','#9ba3af'],['Contas a receber',moedaDashboard(pendente),'#ffca28'],['Ticket médio por locação',moedaDashboard(dados.length?total/dados.length:0),'#00d2ff'],['Taxa de conversão','Não disponível','#9ba3af']];
+    area.innerHTML=cards.map(c=>cardDashboard(...c)).join('');
+    const per=document.getElementById('festas-dashboard-grafico-periodos');if(per){const v=[['Hoje',soma(hoje)],['Semana',soma(semana)],['Mês',soma(mes)],['Ano',soma(ano)]],max=Math.max(1,...v.map(x=>x[1]));per.innerHTML=v.map((x,i)=>barraDashboard(x[0],x[1],max,['#00d2ff','#36a2eb','#b57bff','#f39c12'][i])).join('');}
+    const cats={};dados.forEach(f=>(f.pecas||[]).forEach(nome=>{const p=catalogo.find(x=>String(x.nome||'').toLowerCase()===String(nome).toLowerCase());const cat=p?.categoria||'Sem categoria';cats[cat]=(cats[cat]||0)+valorNumericoDashboard(p?.precoLocacao);}));
+    const catEl=document.getElementById('festas-dashboard-grafico-categorias');if(catEl){const v=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,6),max=Math.max(1,...v.map(x=>x[1]));catEl.innerHTML=v.length?v.map(x=>barraDashboard(x[0],x[1],max,'#8a2be2')).join(''):'<p style="color:#858b98;font-size:.82rem">Sem dados suficientes de categoria dos produtos locados.</p>';}
+    const ops=[['Locações acontecendo hoje',hoje.length,'#00d2ff'],['Retiradas agendadas',futuras.filter(f=>f.dataRetirada&&chaveDiaDashboard(dataDashboard(f.dataRetirada)||new Date(0))===hojeKey).length,'#36a2eb'],['Entregas pendentes',futuras.filter(f=>f.tipoEntrega==='entrega'&&!f.entregaRealizada).length,'#b57bff'],['Montagens programadas',futuras.filter(f=>f.montagem===true||f.montagemStatus==='programada').length,'#b57bff'],['Desmontagens programadas',futuras.filter(f=>f.desmontagem===true||f.desmontagemStatus==='programada').length,'#36a2eb'],['Devoluções previstas',futuras.filter(f=>f.dataDevolucao&&!f.itensDevolvidos).length,'#f39c12'],['Devoluções atrasadas',atrasadas.length,'#ff6b6b'],['Produtos em manutenção',catalogo.filter(p=>['manutencao','em_manutencao'].includes(String(p.status||'').toLowerCase())).reduce((a,p)=>a+qtd(p),0),'#ffca28'],['Produtos danificados',catalogo.filter(p=>['danificado','danificada'].includes(String(p.status||'').toLowerCase())).reduce((a,p)=>a+qtd(p),0),'#ff6b6b'],['Produtos disponíveis',catalogo.filter(p=>!['manutencao','em_manutencao','danificado','danificada'].includes(String(p.status||'').toLowerCase())).reduce((a,p)=>a+qtd(p),0),'#00c853'],['Produtos reservados',futuras.reduce((a,f)=>a+(f.pecas||[]).length,0),'#00d2ff']];
+    const op=document.getElementById('festas-dashboard-operacional');if(op)op.innerHTML=ops.map(([n,v,c])=>`<div style="padding:10px;background:#181b22;border-radius:8px"><div style="color:#9299a6;font-size:.72rem">${n}</div><strong style="display:block;color:${c};font-size:1.15rem;margin-top:4px">${v}</strong></div>`).join('');
+    const nota=document.getElementById('festas-dashboard-nota');if(nota)nota.textContent=`Base: ${dados.length} festa(s) e ${catalogo.length} cadastro(s) de catálogo. Recebido/pendente usam total e sinal. Vencidos são estimativa de saldo de festas passadas sem devolução registrada. Lucro, contas a pagar e conversão exigem registros próprios; esses campos não são inventados.`;
+}
+document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',async()=>{const b=document.getElementById('festas-dashboard-atualizar');if(b){b.disabled=true;b.textContent='Atualizando…';}try{await carregarFestas(subsiteAtualId);}finally{if(b){b.disabled=false;b.textContent='↻ Atualizar indicadores';}}});
 
 function renderizarCardFesta(festa, regras) {
     const total = parseFloat(festa.total) || 0; 
