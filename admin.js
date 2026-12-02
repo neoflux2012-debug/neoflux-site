@@ -1323,12 +1323,56 @@ document.getElementById('restricao-aplicar')?.addEventListener('click', async ()
 // OBSERVADOR DE LOGIN
 // ==========================================
 
+
+// FOOD PDV — liberação administrativa exclusiva
+async function foodAdminListar() {
+    const host = document.getElementById("food-admin-list");
+    if (!host) return;
+    host.textContent = "Carregando contas...";
+    try {
+        const snap = await getDocs(collection(db, "usuarios"));
+        const contas = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.food);
+        host.innerHTML = contas.length ? contas.map(x => `<div class="admin-market-section" style="margin-top:10px"><strong>${escaparHTML(x.food.nomeRestaurante || x.nome || "Restaurante")}</strong><p>${escaparHTML(x.email || x.id)} · ${escaparHTML(x.food.plano || "Food")} · ${x.food.ativo ? "Ativo" : "Revogado"}</p><button type="button" class="btn-acao" data-food-load="${escaparHTML(x.id)}">Editar</button></div>`).join("") : "<p>Nenhuma conta Food liberada.</p>";
+    } catch (e) { host.textContent = "Erro ao carregar: " + e.message; }
+}
+document.getElementById("food-admin-save")?.addEventListener("click", async () => {
+    const uid = document.getElementById("food-admin-uid").value.trim();
+    const status = document.getElementById("food-admin-status");
+    if (!uid) { status.textContent = "Informe o UID do usuário."; return; }
+    const plano = document.getElementById("food-admin-plan").value;
+    const nomeRestaurante = document.getElementById("food-admin-restaurant").value.trim();
+    const ativo = document.getElementById("food-admin-active").checked;
+    try {
+        const ref = doc(db, "usuarios", uid);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) { status.textContent = "Usuário não encontrado na coleção usuarios."; return; }
+        await setDoc(ref, { food: { ...(snap.data().food || {}), ativo, plano, nomeRestaurante, atualizadoEm: new Date().toISOString(), liberadoPor: auth.currentUser.uid } }, { merge: true });
+        status.textContent = ativo ? "Acesso Food liberado/atualizado." : "Acesso Food revogado.";
+        await foodAdminListar();
+    } catch (e) { status.textContent = "Falha ao salvar: " + e.message; }
+});
+document.getElementById("food-admin-refresh")?.addEventListener("click", foodAdminListar);
+document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-food-load]");
+    if (!b) return;
+    const uid = b.dataset.foodLoad;
+    try {
+        const snap = await getDoc(doc(db, "usuarios", uid)), f = snap.data()?.food || {};
+        document.getElementById("food-admin-uid").value = uid;
+        document.getElementById("food-admin-plan").value = f.plano || "food_start";
+        document.getElementById("food-admin-restaurant").value = f.nomeRestaurante || "";
+        document.getElementById("food-admin-active").checked = f.ativo === true;
+        document.getElementById("food-admin-status").textContent = "Conta carregada para edição.";
+    } catch (err) { alert("Não foi possível carregar: " + err.message); }
+});
+
 onAuthStateChanged(auth, user => {
     if (user && user.email === emailAdmin) {
         mostrarTela("tela-admin-painel");
         carregarClientes();
         carregarMarketplaceAdmin();
         carregarPrecosAdmin();
+        foodAdminListar();
     } else if (user) {
         mostrarTela("tela-admin-login");
         signOut(auth);
@@ -1356,7 +1400,8 @@ function iniciarNavegacaoAdmin() {
         comunicados: ["#neo-comunicados-admin"],
         teste: ["#neo-teste-admin"],
         wave: [".admin-card-monitor", ".admin-card-autopilot"],
-        marketplace: [".admin-marketplace:not(#admin-precos-painel)"]
+        marketplace: [".admin-marketplace:not(#admin-precos-painel):not(#admin-food-painel)"],
+        food: ["#admin-food-painel"]
     };
 
     const secoes = [];
