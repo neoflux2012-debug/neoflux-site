@@ -1580,18 +1580,10 @@ if (btnSecretario) {
     }
     
     await carregarPecasNoSelect();
-    // Carrega os dados antes de exibir o painel para o Dashboard não ficar vazio.
-    mostrarTela('tela-subsite');
-    try {
-        await carregarFestas(id);
-        await atualizarDashboardFestas();
-    } catch (erroDashboard) {
-        console.error('Não foi possível carregar os dados do Dashboard de Festas:', erroDashboard);
-        const nota = document.getElementById('festas-dashboard-nota');
-        if (nota) nota.textContent = 'Não foi possível carregar os dados. Verifique a conexão e as permissões do Firestore e clique em “Atualizar indicadores”.';
-    }
+    carregarFestas(id);
     carregarContratos();
-    carregarKitsDoSubsite(id);
+    carregarKitsDoSubsite(id); 
+    mostrarTela('tela-subsite');
 }
 
 // 🔹 FUNÇÃO QUE TINHA SUMIDO
@@ -1726,7 +1718,7 @@ async function carregarFestas(id) {
             });
         });
     }
-    atualizarDashboardFestas().catch(err => console.error('Dashboard de festas:', err));
+    await atualizarDashboardFestas(id).catch(err => console.error('Dashboard de festas:', err));
 }
 
 function valorNumericoDashboard(valor) {
@@ -1745,50 +1737,127 @@ function chaveDiaDashboard(d) { return `${d.getFullYear()}-${String(d.getMonth()
 function moedaDashboard(n) { return Number(n || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
 function cardDashboard(titulo, valor, cor='#00d2ff', legenda='') { return `<article style="background:#111318;border:1px solid #30333b;border-radius:12px;padding:14px;min-width:0"><div style="color:#9ba3af;font-size:.78rem;margin-bottom:9px">${titulo}</div><div style="color:${cor};font-size:clamp(1.05rem,2vw,1.45rem);font-weight:800;overflow-wrap:anywhere">${valor}</div>${legenda ? `<div style="color:#777f8c;font-size:.72rem;margin-top:7px">${legenda}</div>` : ''}</article>`; }
 function barraDashboard(rotulo, valor, maximo, cor='#00d2ff') { const pct=maximo>0?Math.max(2,Math.min(100,valor/maximo*100)):2; return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;color:#c4c8d0;font-size:.8rem;margin-bottom:6px"><span>${rotulo}</span><strong>${moedaDashboard(valor)}</strong></div><div style="height:7px;background:#292d35;border-radius:9px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${cor};border-radius:9px"></div></div></div>`; }
-async function atualizarDashboardFestas() {
-    const area=document.getElementById('festas-dashboard-kpis');
+async function atualizarDashboardFestas(idSubsite = subsiteAtualId) {
+    const area = document.getElementById('festas-dashboard-kpis');
+    const periodo = document.getElementById('festas-dashboard-grafico-periodos');
+    const categorias = document.getElementById('festas-dashboard-grafico-categorias');
+    const operacional = document.getElementById('festas-dashboard-operacional');
+    const nota = document.getElementById('festas-dashboard-nota');
     if (!area) return;
-    if (!subsiteAtualId) {
-        area.innerHTML = '<p style="color:#aeb6c2">Abra uma empresa para carregar os indicadores.</p>';
+    if (!idSubsite) {
+        area.innerHTML = '<p style="color:#ffca28">Abra uma empresa/subsite para carregar os indicadores.</p>';
         return;
     }
-    area.innerHTML = '<p style="color:#aeb6c2">Carregando indicadores...</p>';
-    const agora=new Date();agora.setHours(0,0,0,0);const hojeKey=chaveDiaDashboard(agora);
-    const semanaInicio=new Date(agora);semanaInicio.setDate(agora.getDate()-((agora.getDay()+6)%7));
-    const mesInicio=new Date(agora.getFullYear(),agora.getMonth(),1),anoInicio=new Date(agora.getFullYear(),0,1);
-    const dados=(festasGlobais||[]).map(f=>({...f,_data:dataDashboard(f.data),_total:valorNumericoDashboard(f.total),_sinal:valorNumericoDashboard(f.sinal)}));
-    const soma=arr=>arr.reduce((a,f)=>a+f._total,0), dentro=(f,a,b)=>f._data&&f._data>=a&&f._data<b;
-    const hoje=dados.filter(f=>f._data&&chaveDiaDashboard(f._data)===hojeKey);
-    const semana=dados.filter(f=>dentro(f,semanaInicio,new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()+1)));
-    const mes=dados.filter(f=>dentro(f,mesInicio,new Date(agora.getFullYear(),agora.getMonth()+1,1)));
-    const ano=dados.filter(f=>dentro(f,anoInicio,new Date(agora.getFullYear()+1,0,1)));
-    const futuras=dados.filter(f=>f._data&&f._data>=agora&&!f.itensDevolvidos&&f.status!=='cancelado');
-    const atrasadas=dados.filter(f=>f._data&&f._data<agora&&(f.pecas||[]).length&&!f.itensDevolvidos);
-    const total=soma(dados),recebido=dados.reduce((a,f)=>a+Math.min(f._sinal,f._total||f._sinal),0),pendente=dados.reduce((a,f)=>a+Math.max(0,f._total-f._sinal),0);
-    let catalogo=[];try{const snap=await getDocs(query(collection(db,'catalogo'),where('idSubsite','==',subsiteAtualId)));snap.forEach(d=>catalogo.push(d.data()));}catch(e){console.warn('Catálogo dashboard',e);}
-    const qtd=p=>Number(p.quantidade??p.estoque??p.qtd??0)||0;
-    const cards=[['Faturamento hoje',moedaDashboard(soma(hoje)),'#00d2ff'],['Faturamento semana',moedaDashboard(soma(semana)),'#36a2eb'],['Faturamento mês',moedaDashboard(soma(mes)),'#b57bff'],['Faturamento anual',moedaDashboard(soma(ano)),'#f39c12'],['Lucro líquido estimado','Não calculado','#9ba3af'],['Total recebido',moedaDashboard(recebido),'#00c853'],['Valores pendentes',moedaDashboard(pendente),'#ffca28'],['Valores vencidos estimados',moedaDashboard(atrasadas.reduce((a,f)=>a+Math.max(0,f._total-f._sinal),0)),'#ff6b6b'],['Contas a pagar','Não informado','#9ba3af'],['Contas a receber',moedaDashboard(pendente),'#ffca28'],['Ticket médio por locação',moedaDashboard(dados.length?total/dados.length:0),'#00d2ff'],['Taxa de conversão','Não disponível','#9ba3af']];
-    area.innerHTML=cards.map(c=>cardDashboard(...c)).join('');
-    const per=document.getElementById('festas-dashboard-grafico-periodos');if(per){const v=[['Hoje',soma(hoje)],['Semana',soma(semana)],['Mês',soma(mes)],['Ano',soma(ano)]],max=Math.max(1,...v.map(x=>x[1]));per.innerHTML=v.map((x,i)=>barraDashboard(x[0],x[1],max,['#00d2ff','#36a2eb','#b57bff','#f39c12'][i])).join('');}
-    const cats={};dados.forEach(f=>(f.pecas||[]).forEach(nome=>{const p=catalogo.find(x=>String(x.nome||'').toLowerCase()===String(nome).toLowerCase());const cat=p?.categoria||'Sem categoria';cats[cat]=(cats[cat]||0)+valorNumericoDashboard(p?.precoLocacao);}));
-    const catEl=document.getElementById('festas-dashboard-grafico-categorias');if(catEl){const v=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,6),max=Math.max(1,...v.map(x=>x[1]));catEl.innerHTML=v.length?v.map(x=>barraDashboard(x[0],x[1],max,'#8a2be2')).join(''):'<p style="color:#858b98;font-size:.82rem">Sem dados suficientes de categoria dos produtos locados.</p>';}
-    const ops=[['Locações acontecendo hoje',hoje.length,'#00d2ff'],['Retiradas agendadas',futuras.filter(f=>f.dataRetirada&&chaveDiaDashboard(dataDashboard(f.dataRetirada)||new Date(0))===hojeKey).length,'#36a2eb'],['Entregas pendentes',futuras.filter(f=>f.tipoEntrega==='entrega'&&!f.entregaRealizada).length,'#b57bff'],['Montagens programadas',futuras.filter(f=>f.montagem===true||f.montagemStatus==='programada').length,'#b57bff'],['Desmontagens programadas',futuras.filter(f=>f.desmontagem===true||f.desmontagemStatus==='programada').length,'#36a2eb'],['Devoluções previstas',futuras.filter(f=>f.dataDevolucao&&!f.itensDevolvidos).length,'#f39c12'],['Devoluções atrasadas',atrasadas.length,'#ff6b6b'],['Produtos em manutenção',catalogo.filter(p=>['manutencao','em_manutencao'].includes(String(p.status||'').toLowerCase())).reduce((a,p)=>a+qtd(p),0),'#ffca28'],['Produtos danificados',catalogo.filter(p=>['danificado','danificada'].includes(String(p.status||'').toLowerCase())).reduce((a,p)=>a+qtd(p),0),'#ff6b6b'],['Produtos disponíveis',catalogo.filter(p=>!['manutencao','em_manutencao','danificado','danificada'].includes(String(p.status||'').toLowerCase())).reduce((a,p)=>a+qtd(p),0),'#00c853'],['Produtos reservados',futuras.reduce((a,f)=>a+(f.pecas||[]).length,0),'#00d2ff']];
-    const op=document.getElementById('festas-dashboard-operacional');if(op)op.innerHTML=ops.map(([n,v,c])=>`<div style="padding:10px;background:#181b22;border-radius:8px"><div style="color:#9299a6;font-size:.72rem">${n}</div><strong style="display:block;color:${c};font-size:1.15rem;margin-top:4px">${v}</strong></div>`).join('');
-    const nota=document.getElementById('festas-dashboard-nota');if(nota)nota.textContent=`Base: ${dados.length} festa(s) e ${catalogo.length} cadastro(s) de catálogo. Recebido/pendente usam total e sinal. Vencidos são estimativa de saldo de festas passadas sem devolução registrada. Lucro, contas a pagar e conversão exigem registros próprios; esses campos não são inventados.`;
-}
-document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',async()=>{
-    const b=document.getElementById('festas-dashboard-atualizar');
-    if(b){b.disabled=true;b.textContent='Atualizando…';}
+    area.innerHTML = '<p style="color:#aab2c0">Carregando indicadores...</p>';
     try {
-        if (!subsiteAtualId) throw new Error('Nenhuma empresa está aberta.');
-        await carregarFestas(subsiteAtualId);
-        await atualizarDashboardFestas();
+        // Use o ID recebido diretamente, sem depender de estado global que possa estar desatualizado.
+        let festas = Array.isArray(festasGlobais) ? festasGlobais : [];
+        // Se a lista global ainda não foi carregada, consulte as festas diretamente.
+        if (!festas.length) {
+            const snapFestas = await getDocs(query(collection(db, 'festas'), where('idSubsite', '==', idSubsite)));
+            festas = snapFestas.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+        const snapCatalogo = await getDocs(query(collection(db, 'catalogo'), where('idSubsite', '==', idSubsite)));
+        const catalogo = snapCatalogo.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        const agora = new Date();
+        agora.setHours(0, 0, 0, 0);
+        const hojeKey = chaveDiaDashboard(agora);
+        const semanaInicio = new Date(agora);
+        semanaInicio.setDate(agora.getDate() - ((agora.getDay() + 6) % 7));
+        const mesInicio = new Date(agora.getFullYear(), agora.getMonth(), 1);
+        const anoInicio = new Date(agora.getFullYear(), 0, 1);
+        const normalizarPecas = p => Array.isArray(p) ? p : (typeof p === 'string' && p.trim() ? p.split(',').map(x => x.trim()) : []);
+        const dados = festas.filter(Boolean).map(f => ({
+            ...f,
+            pecas: normalizarPecas(f.pecas),
+            _data: dataDashboard(f.data),
+            _total: valorNumericoDashboard(f.total),
+            _sinal: valorNumericoDashboard(f.sinal)
+        }));
+        const soma = arr => arr.reduce((a, f) => a + f._total, 0);
+        const dentro = (f, a, b) => f._data && f._data >= a && f._data < b;
+        const hoje = dados.filter(f => f._data && chaveDiaDashboard(f._data) === hojeKey);
+        const amanha = new Date(agora); amanha.setDate(amanha.getDate() + 1);
+        const semana = dados.filter(f => dentro(f, semanaInicio, amanha));
+        const mes = dados.filter(f => dentro(f, mesInicio, new Date(agora.getFullYear(), agora.getMonth() + 1, 1)));
+        const ano = dados.filter(f => dentro(f, anoInicio, new Date(agora.getFullYear() + 1, 0, 1)));
+        const futuras = dados.filter(f => f._data && f._data >= agora && !f.itensDevolvidos && String(f.status || '').toLowerCase() !== 'cancelado');
+        const atrasadas = dados.filter(f => f._data && f._data < agora && f.pecas.length && !f.itensDevolvidos);
+        const total = soma(dados);
+        const recebido = dados.reduce((a, f) => a + Math.min(f._sinal, f._total || f._sinal), 0);
+        const pendente = dados.reduce((a, f) => a + Math.max(0, f._total - f._sinal), 0);
+        const cards = [
+            ['Faturamento hoje', moedaDashboard(soma(hoje)), '#00d2ff'],
+            ['Faturamento semana', moedaDashboard(soma(semana)), '#36a2eb'],
+            ['Faturamento mês', moedaDashboard(soma(mes)), '#b57bff'],
+            ['Faturamento anual', moedaDashboard(soma(ano)), '#f39c12'],
+            ['Lucro líquido estimado', 'Requer cadastro de custos', '#9ba3af'],
+            ['Total recebido (sinal)', moedaDashboard(recebido), '#00c853'],
+            ['Valores pendentes', moedaDashboard(pendente), '#ffca28'],
+            ['Valores vencidos estimados', moedaDashboard(atrasadas.reduce((a, f) => a + Math.max(0, f._total - f._sinal), 0)), '#ff6b6b'],
+            ['Contas a pagar', 'Requer módulo financeiro', '#9ba3af'],
+            ['Contas a receber', moedaDashboard(pendente), '#ffca28'],
+            ['Ticket médio por locação', moedaDashboard(dados.length ? total / dados.length : 0), '#00d2ff'],
+            ['Taxa de conversão', 'Requer histórico de orçamentos', '#9ba3af']
+        ];
+        area.innerHTML = cards.map(c => cardDashboard(...c)).join('');
+
+        if (periodo) {
+            const valores = [['Hoje', soma(hoje)], ['Semana', soma(semana)], ['Mês', soma(mes)], ['Ano', soma(ano)]];
+            const max = Math.max(1, ...valores.map(x => x[1]));
+            periodo.innerHTML = valores.map((x, i) => barraDashboard(x[0], x[1], max, ['#00d2ff', '#36a2eb', '#b57bff', '#f39c12'][i])).join('');
+        }
+        if (categorias) {
+            const mapaCatalogo = new Map(catalogo.map(p => [String(p.nome || '').trim().toLowerCase(), p]));
+            const cats = {};
+            dados.forEach(f => f.pecas.forEach(item => {
+                const nome = typeof item === 'string' ? item : (item?.nome || item?.produto || '');
+                const p = mapaCatalogo.get(String(nome).trim().toLowerCase());
+                const cat = p?.categoria || 'Sem categoria';
+                const preco = valorNumericoDashboard(p?.precoLocacao ?? p?.preco ?? 0);
+                cats[cat] = (cats[cat] || 0) + preco;
+            }));
+            const v = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 6);
+            const max = Math.max(1, ...v.map(x => x[1]));
+            categorias.innerHTML = v.length ? v.map(x => barraDashboard(x[0], x[1], max, '#8a2be2')).join('') : '<p style="color:#858b98;font-size:.82rem">Nenhuma categoria encontrada nos produtos vinculados às festas.</p>';
+        }
+        const qtd = p => Number(p.quantidade ?? p.estoque ?? p.qtd ?? 0) || 0;
+        const statusProduto = p => String(p.status || '').toLowerCase().replaceAll(' ', '_');
+        const operacoes = [
+            ['Locações acontecendo hoje', hoje.length, '#00d2ff'],
+            ['Retiradas agendadas hoje', futuras.filter(f => { const d = dataDashboard(f.dataRetirada); return d && chaveDiaDashboard(d) === hojeKey; }).length, '#36a2eb'],
+            ['Entregas pendentes', futuras.filter(f => (f.tipoEntrega === 'entrega' || f.entrega === true) && !f.entregaRealizada).length, '#b57bff'],
+            ['Montagens programadas', futuras.filter(f => f.montagem === true || f.montagemStatus === 'programada').length, '#b57bff'],
+            ['Desmontagens programadas', futuras.filter(f => f.desmontagem === true || f.desmontagemStatus === 'programada').length, '#36a2eb'],
+            ['Devoluções previstas', futuras.filter(f => f.dataDevolucao && !f.itensDevolvidos).length, '#f39c12'],
+            ['Devoluções atrasadas', atrasadas.length, '#ff6b6b'],
+            ['Produtos em manutenção', catalogo.filter(p => ['manutencao', 'em_manutencao'].includes(statusProduto(p))).reduce((a, p) => a + Math.max(1, qtd(p)), 0), '#ffca28'],
+            ['Produtos danificados', catalogo.filter(p => ['danificado', 'danificada'].includes(statusProduto(p))).reduce((a, p) => a + Math.max(1, qtd(p)), 0), '#ff6b6b'],
+            ['Produtos disponíveis', catalogo.filter(p => !['manutencao', 'em_manutencao', 'danificado', 'danificada'].includes(statusProduto(p))).reduce((a, p) => a + qtd(p), 0), '#00c853'],
+            ['Produtos reservados', futuras.reduce((a, f) => a + f.pecas.length, 0), '#00d2ff']
+        ];
+        if (operacional) operacional.innerHTML = operacoes.map(([n, v, c]) => `<div style="padding:10px;background:#181b22;border-radius:8px"><div style="color:#9299a6;font-size:.72rem">${n}</div><strong style="display:block;color:${c};font-size:1.15rem;margin-top:4px">${v}</strong></div>`).join('');
+        if (nota) nota.textContent = `Dados carregados: ${dados.length} festa(s) e ${catalogo.length} produto(s) no catálogo. Recebido considera o campo sinal; lucro, contas a pagar e conversão dependem de cadastros próprios.`;
     } catch (erro) {
-        console.error('Erro ao atualizar Dashboard de Festas:', erro);
-        const nota=document.getElementById('festas-dashboard-nota');
-        if(nota) nota.textContent='Falha ao atualizar. Confira sua conexão, o login e as regras de acesso do Firestore.';
+        console.error('Falha ao carregar Dashboard de Festas:', erro);
+        area.innerHTML = `<div style="color:#ff8b8b;background:#2a1518;padding:12px;border-radius:8px">Não foi possível carregar os indicadores. Verifique a conexão/permissões do Firebase e consulte o Console do navegador (F12).<br><small>${String(erro?.message || erro)}</small></div>`;
+        if (periodo) periodo.innerHTML = '<p style="color:#ff8b8b">Erro ao carregar dados.</p>';
+        if (categorias) categorias.innerHTML = '<p style="color:#ff8b8b">Erro ao carregar dados.</p>';
+        if (operacional) operacional.innerHTML = '<p style="color:#ff8b8b">Erro ao carregar dados.</p>';
+        if (nota) nota.textContent = 'Falha ao consultar dados. A mensagem acima ajuda a identificar a causa.';
+    }
+}
+document.getElementById('festas-dashboard-atualizar')?.addEventListener('click', async () => {
+    const b = document.getElementById('festas-dashboard-atualizar');
+    if (b) { b.disabled = true; b.textContent = 'Atualizando…'; }
+    try {
+        await carregarFestas(subsiteAtualId);
+        await atualizarDashboardFestas(subsiteAtualId);
+    } catch (e) {
+        console.error('Atualização manual do dashboard falhou:', e);
     } finally {
-        if(b){b.disabled=false;b.textContent='↻ Atualizar indicadores';}
+        if (b) { b.disabled = false; b.textContent = '↻ Atualizar indicadores'; }
     }
 });
 
