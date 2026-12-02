@@ -218,6 +218,140 @@ async function carregarClientes() {
         tabela.innerHTML = '<tr><td colspan="5">Erro ao carregar clientes.</td></tr>';
     }
 }
+function formatarInfoCliente(valor) {
+    if (valor == null || valor === "") return "—";
+
+    if (typeof valor?.toDate === "function") {
+        return valor.toDate().toLocaleString("pt-BR");
+    }
+
+    if (valor instanceof Date) {
+        return valor.toLocaleString("pt-BR");
+    }
+
+    if (typeof valor === "object") {
+        if (Array.isArray(valor)) {
+            return valor.map(formatarInfoCliente).join(", ");
+        }
+
+        return Object.entries(valor)
+            .map(([chave, item]) =>
+                `${chave}: ${formatarInfoCliente(item)}`
+            )
+            .join(" | ");
+    }
+
+    if (typeof valor === "boolean") {
+        return valor ? "Sim" : "Não";
+    }
+
+    return String(valor);
+}
+
+function adminMostrarMaisInformacoes(uid) {
+    const cliente = clientesAdminGlobais.find(c => c.id === uid);
+    if (!cliente) return;
+
+    const camposPrivados = /senha|password|token|secret|credential|chave|api.?key/i;
+
+    const campos = Object.entries(cliente).filter(([chave]) =>
+        chave !== "id" && !camposPrivados.test(chave)
+    );
+
+    let modal = document.getElementById("modal-info-cliente-admin");
+
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "modal-info-cliente-admin";
+
+        modal.style.cssText = `
+            position:fixed;
+            inset:0;
+            z-index:99999;
+            display:none;
+            align-items:center;
+            justify-content:center;
+            padding:20px;
+            background:rgba(0,0,0,.72);
+        `;
+
+        modal.innerHTML = `
+            <section style="
+                background:#fff;
+                color:#222;
+                width:min(680px,100%);
+                max-height:85vh;
+                overflow:auto;
+                border-radius:14px;
+                padding:22px;
+            ">
+                <div style="
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    margin-bottom:16px;
+                ">
+                    <h2 id="titulo-info-cliente">
+                        Informações do cliente
+                    </h2>
+
+                    <button
+                        type="button"
+                        id="fechar-info-cliente"
+                    >✕</button>
+                </div>
+
+                <div
+                    id="conteudo-info-cliente"
+                    style="
+                        display:grid;
+                        grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+                        gap:10px;
+                    "
+                ></div>
+            </section>
+        `;
+
+        document.body.append(modal);
+
+        modal.addEventListener("click", e => {
+            if (e.target === modal) {
+                modal.style.display = "none";
+            }
+        });
+
+        modal.querySelector("#fechar-info-cliente")
+            .addEventListener("click", () => {
+                modal.style.display = "none";
+            });
+    }
+
+    modal.querySelector("#titulo-info-cliente").textContent =
+        cliente.nome || "Informações do cliente";
+
+    const conteudo = modal.querySelector("#conteudo-info-cliente");
+    conteudo.replaceChildren();
+
+    for (const [chave, valor] of campos) {
+        const item = document.createElement("div");
+        item.style.cssText =
+            "background:#f5f6f8;border-radius:9px;padding:11px;min-width:0";
+
+        const rotulo = document.createElement("strong");
+        rotulo.textContent = chave
+            .replace(/([A-Z])/g, " $1")
+            .replace(/[_-]/g, " ")
+            .replace(/^./, c => c.toUpperCase());
+
+        const texto = document.createElement("div");
+        texto.textContent = formatarInfoCliente(valor);
+
+        item.append(rotulo, texto);
+        conteudo.append(item);
+    }
+
+    modal.style.display = "flex";
+}
 
 function renderizarTabelaAdmin() {
     const tbody = document.getElementById("lista-admin-clientes");
@@ -288,11 +422,12 @@ function renderizarTabelaAdmin() {
         const acoes = tr.lastElementChild;
 
         const botoes = [
-            ["Pago", "btn-pago", () => adminConfirmarPagamento(c.id)],
-            ["Suspender", "btn-suspender", () => adminSuspender(c.id)],
-            ["Plano", "btn-plano", () => adminAlterarPlano(c.id)],
-            ["Excluir", "btn-excluir", () => adminExcluirConta(c.id)]
-        ];
+    ["Mais informações", "btn-info-cliente", () => adminMostrarMaisInformacoes(c.id)],
+    ["Pago", "btn-pago", () => adminConfirmarPagamento(c.id)],
+    ["Suspender", "btn-suspender", () => adminSuspender(c.id)],
+    ["Plano", "btn-plano", () => adminAlterarPlano(c.id)],
+    ["Excluir", "btn-excluir", () => adminExcluirConta(c.id)]
+];
 
         for (const [texto, classe, acao] of botoes) {
             const btn = document.createElement("button");
