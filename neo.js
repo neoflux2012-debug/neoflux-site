@@ -561,69 +561,84 @@ async function neoExpirarTesteGratis(dados = {}) {
     mostrarTela('tela-pagamento');
 }
 
+
 async function neoSolicitarTesteGratis(plano) {
     if (!NEO_PLANOS_TESTE.includes(plano)) return;
-    try { localStorage.setItem(NEO_TRIAL_STORAGE_KEY, plano); } catch (_) {}
+
+    try {
+        localStorage.setItem(NEO_TRIAL_STORAGE_KEY, plano);
+    } catch (_) {}
+
     const user = auth.currentUser;
+
+    // Se ainda não estiver logado, inicia o cadastro no plano escolhido.
     if (!user) {
-        mostrarTela('tela-login');
+        modoTesteGratisPagamento = false;
+        planoTesteGratisPagamento = '';
+        planoAtual = plano;
+
+        const card = document.querySelector(`.btn-teste-gratis[data-trial-plan="${plano}"]`)?.closest('.card-plano');
+        const nomePlano = card?.querySelector('h3')?.textContent || nomesPlanos[plano] || plano;
+        const resumo = document.getElementById('resumo-plano-conta');
+
+        if (resumo) resumo.textContent = nomePlano;
+
+        setEtapaCadastroNeo(1);
+        mostrarTela('tela-termos');
         return;
     }
+
     if (!user.emailVerified) {
         mostrarTela('tela-verificacao');
         return;
     }
+
     carregar(true);
+
     try {
         const perfilSnap = await getDoc(doc(db, 'usuarios', user.uid));
         const dados = perfilSnap.exists() ? (perfilSnap.data() || {}) : {};
+
         const fimExistente = neoTrialDataComoDate(dados.trialEndsAt);
-        const trialAtivo = dados.statusPagamento === 'trial' && fimExistente && fimExistente.getTime() > Date.now();
-        if (dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true) {
-            try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
+        const trialAtivo =
+            dados.statusPagamento === 'trial' &&
+            fimExistente &&
+            fimExistente.getTime() > Date.now();
+
+        if (
+            dados.statusPagamento === 'ativo' ||
+            dados.planoAtivo === true ||
+            dados.assinaturaAtiva === true
+        ) {
+            localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
             modoTesteGratisPagamento = false;
-            return; // Conta com plano ativo: não alterar nada.
+            alert('Sua conta já possui uma assinatura ativa.');
+            return;
         }
+
         if (trialAtivo) {
-            try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
             planoAtual = dados.trialPlan || dados.planoPreferido || plano;
             await carregarDadosCliente(user.uid);
             neoAtualizarBannerTesteGratis(dados);
             mostrarTela('tela-cliente');
             return;
         }
+
         if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan) {
-            try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
-            alert('Este cadastro já utilizou o teste grátis de 7 dias. Cada conta pode ativá-lo apenas uma vez.');
+            localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
+            alert('Esta conta já utilizou o teste grátis de 7 dias.');
             return;
         }
-        // A solicitação vai para a tela de pagamento em modo gratuito.
-        // A contagem dos 7 dias só começa quando a pessoa clicar para ativar.
-        modoTesteGratisPagamento = true;
-        planoTesteGratisPagamento = plano;
-        planoAtual = plano;
-        const nome = document.getElementById('resumo-nome-pagamento');
-        if (nome) nome.textContent = dados.nome || user.displayName || 'Cliente';
-        const avisoExpirado = document.getElementById('neo-trial-expired-message');
-        if (avisoExpirado) avisoExpirado.hidden = true;
-        mostrarTela('tela-pagamento');
+
+        alert('Para iniciar o teste grátis, faça um novo cadastro. O teste pode ser utilizado uma única vez por conta.');
+
     } catch (error) {
-        console.error('Não foi possível preparar o teste grátis:', error);
-        alert(error?.code === 'permission-denied'
-            ? 'O Firebase bloqueou a consulta do perfil. Confira as regras da coleção usuarios.'
-            : 'Não foi possível preparar o teste grátis. Verifique sua conexão e tente novamente.');
+        console.error('Erro ao verificar teste grátis:', error);
+        alert('Não foi possível verificar sua conta. Tente novamente.');
     } finally {
         carregar(false);
     }
 }
-
-// Botões de teste grátis nos planos de Locação de Festas e FVM.
-document.addEventListener('click', event => {
-    const button = event.target.closest('.btn-teste-gratis[data-trial-plan]');
-    if (!button) return;
-    event.preventDefault();
-    neoSolicitarTesteGratis(button.dataset.trialPlan);
-});
 
 /* ==========================================
    RESUMO DE PAGAMENTO - NEO FLUX
