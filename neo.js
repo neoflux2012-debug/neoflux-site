@@ -28,6 +28,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import { app, auth, db } from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 /* ==========================================
    NEO FLUX - PREÇOS PÚBLICOS DO FIREBASE
 ========================================== */
@@ -2020,11 +2021,24 @@ document.getElementById('form-agendar-festa')?.addEventListener('submit', async 
     };
 
     try {
-        if (idEdicao) await updateDoc(doc(db, "festas", idEdicao), dadosFesta);
-        else await addDoc(collection(db, "festas"), dadosFesta);
+        let acessoGerado = null;
+        if (idEdicao) {
+            await updateDoc(doc(db, "festas", idEdicao), dadosFesta);
+        } else {
+            if (typeof window.neoFluxCriarAcessoClientePortal !== 'function') throw new Error('O módulo de acesso do cliente ainda não foi carregado. Atualize a página.');
+            acessoGerado = await window.neoFluxCriarAcessoClientePortal(dadosFesta);
+            dadosFesta.clienteUid = acessoGerado.uid;
+            await addDoc(collection(db, "festas"), dadosFesta);
+        }
         try { await ccCadastrarDaFesta(dadosFesta); }
-        catch (erroCliente) { console.error("Cadastro automático do cliente falhou:", erroCliente); alert("A festa foi salva, mas o cadastro automático do cliente falhou. Verifique as regras do Firestore."); }
-        alert(idEdicao ? "Festa atualizada!" : "Festa agendada!");
+        catch (erroCliente) { console.error("Cadastro automático do cliente falhou:", erroCliente); }
+        if (acessoGerado && !acessoGerado.existente) {
+            alert(`Festa agendada!\n\nACESSO DO CLIENTE\nUsuário: ${acessoGerado.username}\nSenha inicial: ${acessoGerado.senha}\nPágina: ${window.location.origin}${window.location.pathname.replace(/[^/]*$/, 'cliente.html')}`);
+        } else if (acessoGerado?.existente) {
+            alert(`Festa agendada!\n\nEste cliente já possui acesso.\nUsuário: ${acessoGerado.username || 'já cadastrado'}\nA senha existente não pode ser recuperada aqui.`);
+        } else {
+            alert(idEdicao ? "Festa atualizada!" : "Festa agendada!");
+        }
         document.getElementById('form-agendar-festa').reset(); 
         document.getElementById('festa-id-edicao').value = "";
         document.getElementById('titulo-modal-festa').textContent = "Agendar Nova Festa"; 
@@ -5551,6 +5565,83 @@ console.log("Neo Atendente --- carregado.");
         }
     }
 
+    // Cria/reutiliza o acesso do cliente usando uma segunda instância do Firebase Auth.
+    // Assim, o cadastro do cliente não encerra a sessão do proprietário no painel.
+    async function criarAcessoClientePortal(festa) {
+        const nome = String(festa.nome || '').trim();
+        const telefone = String(festa.telefone || '').replace(/\D/g, '');
+        if (nome.length < 2) throw new Error('Informe o nome do cliente para gerar o acesso.');
+        if (telefone.length < 10 || telefone.length > 13) throw new Error('Informe um telefone válido com DDD para gerar o acesso.');
+        if (!subsiteAtualId || typeof subsiteAtualId !== 'string') throw new Error('Não foi possível identificar a empresa desta locação.');
+
+        const existentes = await getDocs(query(
+            collection(db, 'clientes_portal'),
+            where('idSubsite', '==', subsiteAtualId),
+            where('telefoneNormalizado', '==', telefone)
+        ));
+        if (!existentes.empty) {
+            const perfil = existentes.docs[0].data();
+            return { uid: existentes.docs[0].id, username: perfil.username || '', senha: '', existente: true };
+        }
+
+        const base = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            .replace(/[^a-z0-9]+/g, '').slice(0, 18) || 'cliente';
+        const username = `${base}${String(Math.floor(1000 + Math.random() * 9000))}`;
+        const emailAlias = `${username}@clientes.neoflux.app`;
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+        let senha = '';
+        const random = new Uint32Array(14);
+        crypto.getRandomValues(random);
+        for (const n of random) senha += chars[n % chars.length];
+
+        const appSecundario = initializeApp(app.options, `neo-cliente-${Date.now()}-${Math.floor(Math.random()*10000)}`);
+        const authSecundario = (await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js')).getAuth(appSecundario);
+        let credencial;
+        try {
+            const moduloAuth = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+            credencial = await moduloAuth.createUserWithEmailAndPassword(authSecundario, emailAlias, senha);
+
+            let empresa = { nome: 'Área do Cliente', cor: '#ec008c', texto: 'Acompanhe aqui as informações do seu pedido.' };
+            try {
+                const empresaSnap = await getDoc(doc(db, 'subsites', subsiteAtualId));
+                if (empresaSnap.exists()) empresa.nome = empresaSnap.data().titulo || empresa.nome;
+            } catch (_) {}
+            try {
+                const configSnap = await getDoc(doc(db, 'portal_cliente_config', subsiteAtualId));
+                if (configSnap.exists()) {
+                    const cfg = configSnap.data();
+                    empresa = { nome: cfg.empresa || empresa.nome, cor: cfg.cor || empresa.cor, texto: cfg.texto || empresa.texto };
+                }
+            } catch (_) {}
+
+            await setDoc(doc(db, 'clientes_portal', credencial.user.uid), {
+                uid: credencial.user.uid,
+                idSubsite: subsiteAtualId,
+                idDono: auth.currentUser?.uid || '',
+                nome,
+                telefone,
+                telefoneNormalizado: telefone,
+                username,
+                emailAlias,
+                empresa,
+                ativo: true,
+                criadoEm: new Date()
+            });
+            return { uid: credencial.user.uid, username, senha, existente: false };
+        } catch (error) {
+            if (credencial?.user) {
+                try { await (await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js')).deleteUser(credencial.user); } catch (_) {}
+            }
+            throw new Error(`Não foi possível gerar o acesso do cliente: ${error.message}`);
+        } finally {
+            try { await (await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js')).signOut(authSecundario); } catch (_) {}
+            try { await (await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js')).deleteApp(appSecundario); } catch (_) {}
+        }
+    }
+
+    // Disponibiliza a mesma rotina para o formulário clássico de agendamento.
+    window.neoFluxCriarAcessoClientePortal = criarAcessoClientePortal;
+
     async function suiteSaveRental(event) {
         event.preventDefault();
         if (!(await exigirDocumentoFiscalParaPDVNeo())) return;
@@ -5616,14 +5707,19 @@ console.log("Neo Atendente --- carregado.");
                 criadoEm: new Date(),
                 atualizadoEm: new Date()
             };
+            const acessoCliente = await criarAcessoClientePortal(data);
+            data.clienteUid = acessoCliente.uid;
             const saved = await addDoc(collection(db, 'festas'), data);
             try {
                 if (typeof ccCadastrarDaFesta === 'function') await ccCadastrarDaFesta(data);
             } catch (clientError) {
-                console.warn('Locação salva; cadastro automático do cliente não foi concluído:', clientError);
+                console.warn('Locação salva; cadastro auxiliar do cliente não foi concluído:', clientError);
             }
-            if (msg) msg.textContent = `Locação ${numero} salva com sucesso.`;
-            alert(`Locação salva!\nNúmero: ${numero}\nTotal: ${suiteMoney(totals.total)}\nSaldo pendente: ${suiteMoney(totals.balance)}`);
+            if (msg) msg.textContent = `Locação ${numero} salva com sucesso. Acesso do cliente vinculado.`;
+            const credenciais = acessoCliente.existente
+                ? `\n\nEste cliente já possui acesso.\nUsuário: ${acessoCliente.username || 'já cadastrado'}\nA senha existente não pode ser recuperada aqui.`
+                : `\n\nACESSO DO CLIENTE\nUsuário: ${acessoCliente.username}\nSenha inicial: ${acessoCliente.senha}\nPágina: ${window.location.origin}${window.location.pathname.replace(/[^/]*$/, 'cliente.html')}`;
+            alert(`Locação salva!\nNúmero: ${numero}\nTotal: ${suiteMoney(totals.total)}\nSaldo pendente: ${suiteMoney(totals.balance)}${credenciais}`);
             suiteCart = [];
             $suite('neo-pdv-form').reset();
             $suite('neo-pdv-pickup').value = suiteToday();
@@ -5747,123 +5843,4 @@ console.log("Neo Atendente --- carregado.");
     // Permite abrir os módulos por integração futura sem alterar a API existente.
     window.neoFluxAbrirModulo = suiteOpen;
     console.log('Neo Flux Dashboard, PDV inteligente e Gestão de locações carregados.');
-})();
-
-/* ==========================================================
-   FESTA ELITE — ÁREA DO CLIENTE E OPERAÇÃO DE DELIVERY
-   A configuração fica no Firestore por subsite; o fluxo de
-   entrega/retirada é gravado no documento da festa.
-========================================================== */
-(() => {
-    const $ = id => document.getElementById(id);
-    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const dateBR = value => {
-        if (!value) return 'Sem data';
-        const s = typeof value === 'string' ? value.slice(0,10) : (value?.toDate ? value.toDate().toISOString().slice(0,10) : '');
-        return s ? s.split('-').reverse().join('/') : 'Sem data';
-    };
-    const stages = [
-        ['aguardando','Aguardando'],['saida_entrega','Saída para entrega'],['proxima_entrega','Próxima entrega'],['entregue','Entregue'],
-        ['saida_retirada','Saída da loja para retirada'],['proxima_retirada','Próxima retirada'],['retirado','Retirado']
-    ];
-    let config = { ativo:false, cor:'#ec008c', empresa:'Festa Elite', texto:'Acompanhe aqui as informações do seu pedido.', mostrarPedidos:true, mostrarEntrega:true, slug:'' };
-    let deliveryCache = [];
-
-    function styles() {
-        if ($('fe-portal-style')) return;
-        const style = document.createElement('style'); style.id = 'fe-portal-style';
-        style.textContent = `
-        #fe-portal-launcher{position:fixed;right:18px;bottom:18px;z-index:9998;background:#ec008c;color:white;border:0;border-radius:999px;padding:13px 18px;font:600 14px Poppins,Arial;box-shadow:0 8px 28px #0003;cursor:pointer}
-        #fe-portal-modal{display:none;position:fixed;inset:0;z-index:9999;background:#090811b8;overflow:auto;padding:22px;align-items:center;justify-content:center;font-family:Poppins,Arial}
-        #fe-portal-modal .fe-shell{width:min(1120px,100%);max-height:94vh;overflow:auto;background:#11101a;color:#f8f7fc;border:1px solid #373044;border-radius:20px;padding:22px;box-shadow:0 24px 80px #0007}
-        .fe-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.fe-head h2{margin:0}.fe-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.fe-btn{border:0;border-radius:10px;padding:10px 14px;background:#ec008c;color:#fff;font-weight:600;cursor:pointer}.fe-btn.secondary{background:#292535;border:1px solid #494258}.fe-btn:disabled{opacity:.55;cursor:wait}.fe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.fe-field{display:grid;gap:6px;margin:10px 0}.fe-field input,.fe-field textarea,.fe-field select{width:100%;box-sizing:border-box;background:#1d1a28;color:#fff;border:1px solid #494258;border-radius:9px;padding:11px;font:inherit}.fe-field textarea{min-height:90px}.fe-card{background:#191724;border:1px solid #373044;border-radius:14px;padding:15px;margin:10px 0}.fe-muted{color:#b7b1c5;font-size:13px}.fe-status{display:inline-block;background:#33223c;color:#ff9bd5;border-radius:99px;padding:4px 9px;font-size:12px}.fe-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.fe-error{color:#ff9d9d}.fe-success{color:#92edc2}@media(max-width:600px){#fe-portal-modal{padding:8px}#fe-portal-modal .fe-shell{padding:14px;border-radius:14px}.fe-head h2{font-size:19px}}`;
-        document.head.append(style);
-    }
-    function mount() {
-        if ($('fe-portal-launcher')) return;
-        styles();
-        const launcher = document.createElement('button'); launcher.id='fe-portal-launcher'; launcher.type='button'; launcher.textContent='🎉 Festa Elite'; launcher.addEventListener('click', openPanel);
-        const modal = document.createElement('div'); modal.id='fe-portal-modal'; modal.innerHTML=`<div class="fe-shell" role="dialog" aria-modal="true" aria-label="Festa Elite">
-          <div class="fe-head"><div><div class="fe-muted">NEO FLUX · FESTA ELITE</div><h2>Área do Cliente e Delivery</h2></div><button class="fe-btn secondary" id="fe-close">Fechar ✕</button></div>
-          <div class="fe-tabs"><button class="fe-btn" data-fe-tab="config">⚙️ Configurações</button><button class="fe-btn secondary" data-fe-tab="delivery">🚚 Delivery</button><button class="fe-btn secondary" data-fe-tab="acessos">🔐 Acessos</button></div>
-          <div id="fe-panel-config"></div><div id="fe-panel-delivery" hidden></div><div id="fe-panel-acessos" hidden></div><p class="fe-muted" id="fe-message" aria-live="polite"></p>
-        </div>`;
-        document.body.append(launcher,modal);
-        $('fe-close').addEventListener('click',()=>modal.style.display='none');
-        modal.addEventListener('click',e=>{if(e.target===modal)modal.style.display='none'});
-        modal.querySelectorAll('[data-fe-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.feTab)));
-    }
-    async function loadConfig() {
-        if (!subsiteAtualId) throw new Error('Abra primeiro o subsite da empresa.');
-        const snap = await getDoc(doc(db,'portal_cliente_config',subsiteAtualId));
-        if (snap.exists()) config = {...config,...snap.data()};
-        if (!config.slug) config.slug = slugify(config.empresa || 'festa-elite');
-    }
-    function slugify(value){return String(value||'festa-elite').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'festa-elite';}
-    async function openPanel(){
-        mount(); $('fe-portal-modal').style.display='flex'; $('fe-message').textContent='Carregando configurações…';
-        try { await loadConfig(); renderConfig(); showTab('config'); $('fe-message').textContent=''; }
-        catch(e){$('fe-message').textContent=e.message;}
-    }
-    function showTab(tab){
-        ['config','delivery','acessos'].forEach(t=>{$(`fe-panel-${t}`).hidden=t!==tab; const b=document.querySelector(`[data-fe-tab="${t}"]`); if(b)b.className=`fe-btn ${t===tab?'':'secondary'}`;});
-        if(tab==='config')renderConfig(); if(tab==='delivery')loadDelivery(); if(tab==='acessos')renderAccessInfo();
-    }
-    function renderConfig(){
-        const urlPreview = `${location.origin}${location.pathname.replace(/[^/]*$/,'') }cliente.html?empresa=${encodeURIComponent(config.slug||'festa-elite')}`;
-        $('fe-panel-config').innerHTML=`<div class="fe-card"><h3>Área do Cliente</h3><p class="fe-muted">Ative ou desative o portal. O endereço abaixo é uma prévia de URL para hospedagem estática; subdomínio próprio exige DNS e configuração de hospedagem.</p>
-        <label class="fe-field"><span>Portal ativo</span><select id="fe-active"><option value="true" ${config.ativo?'selected':''}>Ativado</option><option value="false" ${!config.ativo?'selected':''}>Desativado</option></select></label>
-        <div class="fe-grid"><label class="fe-field"><span>Nome da empresa</span><input id="fe-company" value="${esc(config.empresa||'Festa Elite')}"></label><label class="fe-field"><span>Identificador do endereço</span><input id="fe-slug" value="${esc(config.slug||'festa-elite')}"></label>
-        <label class="fe-field"><span>Cor principal</span><input id="fe-color" type="color" value="${/^#[0-9a-f]{6}$/i.test(config.cor||'')?config.cor:'#ec008c'}"></label></div>
-        <label class="fe-field"><span>Texto personalizado</span><textarea id="fe-copy">${esc(config.texto||'')}</textarea></label>
-        <div class="fe-grid"><label class="fe-field"><span>Mostrar pedidos contratados</span><select id="fe-orders"><option value="true" ${config.mostrarPedidos!==false?'selected':''}>Sim</option><option value="false" ${config.mostrarPedidos===false?'selected':''}>Não</option></select></label><label class="fe-field"><span>Mostrar acompanhamento de entrega</span><select id="fe-delivery-enabled"><option value="true" ${config.mostrarEntrega!==false?'selected':''}>Sim</option><option value="false" ${config.mostrarEntrega===false?'selected':''}>Não</option></select></label></div>
-        <p class="fe-muted">Prévia do endereço: <code>${esc(urlPreview)}</code></p><button class="fe-btn" id="fe-save-config">Salvar configurações</button></div>`;
-        $('fe-save-config').addEventListener('click',saveConfig);
-    }
-    async function saveConfig(){
-        const button=$('fe-save-config'); button.disabled=true;
-        try{
-            const company=$('fe-company').value.trim()||'Festa Elite';
-            config={ativo:$('fe-active').value==='true',empresa:company,slug:slugify($('fe-slug').value||company),cor:$('fe-color').value,texto:$('fe-copy').value.trim(),mostrarPedidos:$('fe-orders').value==='true',mostrarEntrega:$('fe-delivery-enabled').value==='true',idSubsite:subsiteAtualId,atualizadoEm:new Date()};
-            await setDoc(doc(db,'portal_cliente_config',subsiteAtualId),config,{merge:true});
-            $('fe-message').textContent='Configurações salvas.'; $('fe-message').className='fe-success';
-        }catch(e){$('fe-message').textContent=`Não foi possível salvar: ${e.message}`;$('fe-message').className='fe-error';}
-        finally{button.disabled=false;}
-    }
-    async function loadDelivery(){
-        const panel=$('fe-panel-delivery'); panel.innerHTML='<div class="fe-card">Carregando pedidos…</div>';
-        try{
-            if(!subsiteAtualId) throw new Error('Abra primeiro o subsite da empresa.');
-            const snap=await getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId)));
-            deliveryCache=snap.docs.map(d=>({id:d.id,...d.data()})).filter(f=>!['cancelado','concluido'].includes(f.statusLocacao||f.status));
-            deliveryCache.sort((a,b)=>String(a.dataEntrega||a.dataRetirada||a.data||'').localeCompare(String(b.dataEntrega||b.dataRetirada||b.data||'')));
-            renderDelivery();
-        }catch(e){panel.innerHTML=`<div class="fe-card fe-error">Não foi possível carregar pedidos: ${esc(e.message)}<p class="fe-muted">Confira as regras de leitura e gravação da coleção festas.</p></div>`;}
-    }
-    function renderDelivery(){
-        const panel=$('fe-panel-delivery');
-        if(!deliveryCache.length){panel.innerHTML='<div class="fe-card">Nenhum pedido pendente de entrega ou retirada.</div>';return;}
-        panel.innerHTML=`<div class="fe-card"><h3>Agenda de entregas e retiradas</h3><p class="fe-muted">Os pedidos são ordenados pela data. Atualize data e horário antes de marcar o andamento.</p></div>`+deliveryCache.map(f=>{
-            const etapa=f.etapaEntrega||'aguardando'; const date=f.dataEntrega||f.dataRetirada||f.data||''; const time=f.horarioEntrega||''; const address=f.enderecoEvento||f.local||'';
-            return `<article class="fe-card"><div class="fe-head"><strong>${esc(f.nome||'Cliente')} · ${esc(f.numeroLocacao||f.id.slice(0,7))}</strong><span class="fe-status">${esc((stages.find(s=>s[0]===etapa)||stages[0])[1])}</span></div><div class="fe-muted">Data: ${dateBR(date)} · Endereço: ${esc(address||'Não informado')} · Telefone: ${esc(f.telefone||'Não informado')}</div>
-            <div class="fe-grid"><label class="fe-field"><span>Data de entrega</span><input type="date" data-fe-date="${esc(f.id)}" value="${esc(date)}"></label><label class="fe-field"><span>Horário previsto</span><input type="time" data-fe-time="${esc(f.id)}" value="${esc(time)}"></label><label class="fe-field"><span>Etapa</span><select data-fe-stage="${esc(f.id)}">${stages.map(s=>`<option value="${s[0]}" ${etapa===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></label></div>
-            <div class="fe-actions"><button class="fe-btn" data-fe-update="${esc(f.id)}">Salvar data/etapa</button></div></article>`;
-        }).join('');
-        panel.querySelectorAll('[data-fe-update]').forEach(btn=>btn.addEventListener('click',async()=>{
-            const id=btn.dataset.feUpdate; const date=panel.querySelector(`[data-fe-date="${CSS.escape(id)}"]`).value; const time=panel.querySelector(`[data-fe-time="${CSS.escape(id)}"]`).value; const stage=panel.querySelector(`[data-fe-stage="${CSS.escape(id)}"]`).value;
-            btn.disabled=true;
-            try{
-                const stageText=(stages.find(s=>s[0]===stage)||stages[0])[1];
-                const updates={dataEntrega:date,horarioEntrega:time,etapaEntrega:stage,atualizadoEm:new Date(),mensagemCliente:({saida_entrega:'Seu pedido saiu para entrega e deve chegar em breve.',proxima_entrega:'Você é a próxima entrega. Aguarde a equipe de entrega e montagem.',entregue:'Seu pedido foi entregue.',saida_retirada:'A equipe está a caminho para retirar as decorações.',proxima_retirada:'Você é a próxima retirada. Aguarde a equipe.',retirado:'Os itens foram retirados. Processo finalizado.'})[stage]||'Seu pedido está aguardando a programação de entrega.'};
-                if(stage==='entregue') updates.statusEntrega='entregue'; if(stage==='retirado') updates.statusEntrega='retirado';
-                await updateDoc(doc(db,'festas',id),updates);
-                const f=deliveryCache.find(x=>x.id===id); if(f)Object.assign(f,updates);
-                $('fe-message').textContent=`${stageText} atualizado para ${f?.nome||'cliente'}.`; $('fe-message').className='fe-success'; renderDelivery();
-            }catch(e){alert(`Não foi possível atualizar o pedido: ${e.message}`);btn.disabled=false;}
-        }));
-    }
-    function renderAccessInfo(){
-        $('fe-panel-acessos').innerHTML=`<div class="fe-card"><h3>🔐 Acessos dos clientes</h3><p>Os pedidos já podem receber informações de acompanhamento no campo <code>mensagemCliente</code>. A criação de login por CPF e senha ainda exige autenticação segura no servidor.</p><p class="fe-muted">Como o site está hospedado como conteúdo estático no GitHub Pages, não é seguro gerar senhas de cliente ou validar CPF/senha diretamente no navegador nem gravar senhas no Firestore. Para liberar logins individuais e um subdomínio real, é necessário um backend com autenticação e domínio/DNS configurados.</p><p>Quando o backend estiver ligado, esta área poderá listar os acessos criados e permitir redefinição de senha sem exibir a senha atual.</p></div>`;
-    }
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();
