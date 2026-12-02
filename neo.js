@@ -2235,49 +2235,6 @@ function calcularFrete() {
 ['frete-km', 'frete-preco', 'frete-consumo', 'frete-ida-volta'].forEach(id => { document.getElementById(id)?.addEventListener('input', calcularFrete); });
 document.getElementById('frete-ida-volta')?.addEventListener('change', calcularFrete);
 
-// Wizard do formulário Agendar Festa: cada etapa valida apenas seus próprios campos.
-(function inicializarWizardFesta(){
-  const form = document.getElementById('form-agendar-festa');
-  if (!form || form.dataset.wizardReady === '1') return;
-  form.dataset.wizardReady = '1';
-  const steps = Array.from(form.querySelectorAll('.festa-step'));
-  const dots = Array.from(form.querySelectorAll('.festa-wizard-dot'));
-  const prev = document.getElementById('festa-etapa-anterior');
-  const next = document.getElementById('festa-etapa-proxima');
-  const finish = document.getElementById('btn-salvar-festa');
-  let current = 0;
-  function showStep(index){
-    current = Math.max(0, Math.min(index, steps.length - 1));
-    steps.forEach((step,i)=>{step.hidden = i !== current;});
-    dots.forEach((dot,i)=>{dot.classList.toggle('active',i===current);dot.classList.toggle('done',i<current);dot.setAttribute('aria-current',i===current?'step':'false');});
-    if(prev) prev.hidden = current === 0;
-    if(next) next.hidden = current === steps.length - 1;
-    if(finish) finish.hidden = current !== steps.length - 1;
-    const box = document.querySelector('#modal-agendar-festa > div');
-    if(box) box.scrollTop = 0;
-  }
-  function validateCurrent(){
-    const fields = Array.from(steps[current].querySelectorAll('input,select,textarea')).filter(el=>el.required && !el.disabled);
-    for(const field of fields){
-      if(!field.checkValidity()) { field.reportValidity(); field.focus(); return false; }
-    }
-    if(current===0){
-      const date=document.getElementById('festa-data');
-      if(date && !date.value){date.reportValidity();return false;}
-    }
-    return true;
-  }
-  next?.addEventListener('click',()=>{if(validateCurrent()) showStep(current+1);});
-  prev?.addEventListener('click',()=>showStep(current-1));
-  form.addEventListener('reset',()=>setTimeout(()=>showStep(0),0));
-  document.getElementById('btn-agendar-festa')?.addEventListener('click',()=>showStep(0));
-  document.getElementById('btn-fechar-modal-festa')?.addEventListener('click',()=>{showStep(0); const modal=document.getElementById('modal-agendar-festa'); if(modal) modal.style.display='none';});
-  // Ao editar uma festa, sempre começar pela etapa de cliente/período.
-  const modal=document.getElementById('modal-agendar-festa');
-  if(modal && typeof MutationObserver!=='undefined') new MutationObserver(()=>{if(modal.style.display==='flex') showStep(0);}).observe(modal,{attributes:true,attributeFilter:['style']});
-  showStep(0);
-})();
-
 document.getElementById('form-agendar-festa')?.addEventListener('submit', async (e) => {
     e.preventDefault(); 
     carregar(true);
