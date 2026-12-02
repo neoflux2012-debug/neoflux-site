@@ -124,6 +124,7 @@ async function carregarClientes() {
         }));
 
         renderizarTabelaAdmin();
+        neoPreencherClientesRestricoes();
 
         upgrades.replaceChildren();
 
@@ -1242,6 +1243,83 @@ document.getElementById('btn-salvar-precos')?.addEventListener('click', async ()
 });
 
 // ==========================================
+// NEO FLUX - RESTRIÇÕES DE CONTAS
+// Os dados ficam no documento usuarios/{uid}, no campo restricao.
+// ==========================================
+const restricaoCliente = document.getElementById('restricao-cliente');
+const restricaoTipo = document.getElementById('restricao-tipo');
+const restricaoDias = document.getElementById('restricao-dias');
+const restricaoMotivo = document.getElementById('restricao-motivo');
+const restricaoStatus = document.getElementById('restricao-status');
+const restricaoRegistros = document.getElementById('restricoes-registros');
+
+function neoDataRestricao(valor) {
+    if (!valor) return null;
+    if (valor.toDate) return valor.toDate();
+    const d = new Date(valor);
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+function neoPreencherClientesRestricoes() {
+    if (!restricaoCliente) return;
+    const atual = restricaoCliente.value;
+    restricaoCliente.innerHTML = '<option value="">Selecione um cliente...</option>';
+    [...clientesAdminGlobais].sort((a,b) => String(a.nome||a.email||'').localeCompare(String(b.nome||b.email||''),'pt-BR')).forEach(c => {
+        const op = document.createElement('option');
+        op.value = c.id;
+        op.textContent = `${c.nome || 'Cliente'} — ${c.email || c.id}`;
+        restricaoCliente.appendChild(op);
+    });
+    if (atual) restricaoCliente.value = atual;
+    neoRenderizarHistoricoRestricoes();
+}
+function neoRenderizarHistoricoRestricoes() {
+    if (!restricaoRegistros) return;
+    const cliente = clientesAdminGlobais.find(c => c.id === restricaoCliente?.value);
+    const r = cliente?.restricao;
+    if (!cliente) { restricaoRegistros.innerHTML = '<p>Selecione um cliente.</p>'; return; }
+    if (!r || !r.tipo) { restricaoRegistros.innerHTML = '<p>Nenhuma restrição registrada para este cliente.</p>'; return; }
+    const fim = neoDataRestricao(r.expiraEm);
+    const status = r.revogada ? 'Revogada' : (fim && fim.getTime() <= Date.now() ? 'Expirada' : 'Ativa');
+    restricaoRegistros.innerHTML = `<article class="neo-restricao-item"><strong>${escaparHTML(r.titulo || r.tipo)}</strong><span>${escaparHTML(status)}</span><p>${escaparHTML(r.motivo || 'Sem motivo informado')}</p><small>Aplicada em: ${escaparHTML(neoDataRestricao(r.criadaEm)?.toLocaleString('pt-BR') || '—')}</small>${fim ? `<small>Termina em: ${escaparHTML(fim.toLocaleString('pt-BR'))}</small>` : ''}<small>Aceite da advertência: ${r.aceita ? 'Sim' : 'Não se aplica / pendente'}</small><button type="button" class="btn-acao" id="restricao-revogar">Revogar restrição</button></article>`;
+    document.getElementById('restricao-revogar')?.addEventListener('click', async () => {
+        if (!confirm('Revogar a restrição deste cliente?')) return;
+        try {
+            await updateDoc(doc(db,'usuarios',cliente.id), { restricao: { ...r, revogada: true, revogadaEm: new Date(), revogadaPor: auth.currentUser?.uid || null } });
+            await carregarClientes();
+            restricaoStatus.textContent = 'Restrição revogada.';
+        } catch(e) { alert('Não foi possível revogar: ' + e.message); }
+    });
+}
+restricaoCliente?.addEventListener('change', neoRenderizarHistoricoRestricoes);
+document.getElementById('restricao-aplicar')?.addEventListener('click', async () => {
+    const uid = restricaoCliente?.value;
+    const tipo = restricaoTipo?.value;
+    const motivo = restricaoMotivo?.value.trim();
+    if (!uid) return alert('Selecione um cliente.');
+    if (!motivo) return alert('Informe o motivo da restrição.');
+    const temporario = tipo === 'market_temporario' || tipo === 'site_temporario';
+    const dias = Number(restricaoDias?.value);
+    if (temporario && (!Number.isInteger(dias) || dias < 1 || dias > 3650)) return alert('Informe uma duração entre 1 e 3650 dias.');
+    const titulos = { advertencia:'Advertência', market_temporario:'Banimento temporário do Marketplace', market_permanente:'Banimento permanente do Marketplace', site_temporario:'Banimento temporário do site', site_permanente:'Banimento permanente do site' };
+    const expiraEm = temporario ? new Date(Date.now() + dias * 86400000) : null;
+    const registro = { tipo, titulo:titulos[tipo], motivo, criadaEm:new Date(), criadaPor:auth.currentUser?.uid || null, expiraEm, revogada:false, aceita:false };
+    const btn = document.getElementById('restricao-aplicar');
+    btn.disabled = true;
+    try {
+        await updateDoc(doc(db,'usuarios',uid), { restricao: registro });
+        restricaoStatus.textContent = 'Restrição aplicada com sucesso.';
+        restricaoMotivo.value = '';
+        await carregarClientes();
+        restricaoCliente.value = uid;
+        neoRenderizarHistoricoRestricoes();
+    } catch(e) {
+        console.error(e);
+        restricaoStatus.textContent = 'Erro ao aplicar: ' + e.message;
+        alert('Não foi possível aplicar a restrição. Verifique as regras do Firestore: ' + e.message);
+    } finally { btn.disabled = false; }
+});
+
+// ==========================================
 // OBSERVADOR DE LOGIN
 // ==========================================
 
@@ -1274,6 +1352,7 @@ function iniciarNavegacaoAdmin() {
         inicio: [".admin-header", ".neo-dashboard-inicio"],
         planos: ["#admin-precos-painel"],
         clientes: [".caixa-termos"],
+        restricoes: ["#neo-restricoes-admin"],
         comunicados: ["#neo-comunicados-admin"],
         teste: ["#neo-teste-admin"],
         wave: [".admin-card-monitor", ".admin-card-autopilot"],
