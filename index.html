@@ -141,6 +141,7 @@
         .neo-trial-payment-note strong { color: #ffad33; }
         #tela-pagamento .caixa-pix[hidden], #tela-pagamento [hidden] { display: none !important; }
 </style>
+<style id="festas-pdv-styles">.pdv-label{display:block;color:#aaa;font-size:.82rem;margin:8px 0 5px}.pdv-input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #383d48;background:#090b10;color:#fff}.pdv-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pdv-muted{color:#8b93a2;font-size:.83rem}.pdv-link{border:0;background:transparent;color:#00d2ff;cursor:pointer;padding:0;font-weight:700;text-align:left}.pdv-total-row{display:flex;justify-content:space-between;color:#b4bdcc;font-size:.88rem;margin-top:6px}.pdv-total-final{color:#fff;font-size:1.1rem;margin-top:10px}.pdv-product{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#191d27;border:1px solid #30333b;border-radius:8px}.pdv-product button{width:auto;padding:7px 10px}@media(max-width:520px){.pdv-duo{grid-template-columns:1fr}}</style>
 </head>
 <body>
 
@@ -858,12 +859,47 @@
               <p id="festas-dashboard-nota" style="color:#858b98;font-size:.76rem;line-height:1.5;margin:14px 0 0">Os valores são estimativas baseadas nos registros de festas e catálogo. Campos operacionais que ainda não existem no cadastro não são presumidos.</p>
             </section>
 
+<!-- PDV INTELIGENTE DE FESTAS -->
+<section id="festas-pdv" hidden aria-label="PDV Inteligente de Festas" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.07),rgba(138,43,226,.09));border:1px solid #293746;border-radius:16px;color:#fff">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px"><div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">LOCAÇÃO RÁPIDA</span><h2 style="margin:5px 0;color:#fff">PDV Inteligente</h2><p style="margin:0;color:#aaa;font-size:.88rem">Monte o carrinho, confira a disponibilidade e finalize a locação.</p></div><button id="festas-pdv-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#30333b">← Voltar ao painel</button></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
+  <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px">
+   <h3 style="margin:0 0 12px">1. Cliente e período</h3>
+   <label class="pdv-label">Nome do cliente *</label><input id="pdv-cliente" class="pdv-input" placeholder="Nome completo">
+   <div class="pdv-duo"><div><label class="pdv-label">Telefone</label><input id="pdv-telefone" class="pdv-input" type="tel" placeholder="(00) 00000-0000"></div><div><label class="pdv-label">CPF/CNPJ</label><input id="pdv-documento" class="pdv-input" placeholder="Opcional"></div></div>
+   <div class="pdv-duo"><div><label class="pdv-label">Retirada *</label><input id="pdv-retirada" class="pdv-input" type="date"></div><div><label class="pdv-label">Devolução *</label><input id="pdv-devolucao" class="pdv-input" type="date"></div></div>
+   <label class="pdv-label">Pesquisar por nome, código, SKU ou código de barras</label><input id="pdv-busca-produto" class="pdv-input" type="search" placeholder="Digite para pesquisar…" autocomplete="off">
+   <div id="pdv-resultados-produtos" style="display:grid;gap:8px;margin-top:10px"><p class="pdv-muted">Defina o período para consultar o catálogo.</p></div>
+  </div>
+  <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px">
+   <h3 style="margin:0 0 12px">2. Carrinho e valores</h3><div id="pdv-carrinho"><p class="pdv-muted">Nenhum produto adicionado.</p></div>
+   <div class="pdv-duo"><div><label class="pdv-label">Serviços adicionais (R$)</label><input id="pdv-servicos" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Entrega (R$)</label><input id="pdv-entrega" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Montagem (R$)</label><input id="pdv-montagem" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Desmontagem (R$)</label><input id="pdv-desmontagem" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Caução (R$)</label><input id="pdv-caucao" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Desconto autorizado (R$)</label><input id="pdv-desconto" class="pdv-input pdv-custo" type="number" min="0" step="0.01" value="0"></div></div>
+   <label class="pdv-label">Cupom</label><div style="display:flex;gap:8px"><input id="pdv-cupom" class="pdv-input" style="min-width:0;flex:1" placeholder="Código do cupom"><button id="pdv-aplicar-cupom" type="button" class="botao-principal" style="width:auto;padding:8px 12px">Aplicar</button></div>
+   <label class="pdv-label">Observações da locação</label><textarea id="pdv-observacoes" class="pdv-input" rows="2" placeholder="Detalhes e instruções"></textarea>
+   <div style="margin-top:14px;padding:14px;border-radius:10px;background:#191d27"><div class="pdv-total-row"><span>Subtotal</span><strong id="pdv-subtotal">R$ 0,00</strong></div><div class="pdv-total-row"><span>Descontos</span><strong id="pdv-total-descontos">R$ 0,00</strong></div><div class="pdv-total-row pdv-total-final"><span>Total da locação</span><strong id="pdv-total">R$ 0,00</strong></div></div>
+  </div>
+  <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px">
+   <h3 style="margin:0 0 12px">3. Pagamento e finalização</h3><label class="pdv-label">Forma de pagamento</label><select id="pdv-forma-pagamento" class="pdv-input"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option><option>Link de pagamento</option><option>Pagamento misto</option><option>Fiado autorizado</option></select>
+   <div style="margin-top:10px;padding:12px;border:1px solid #30333b;border-radius:9px"><button id="pdv-toggle-pix-config" type="button" class="pdv-link">⚙ Cadastrar/abrir informações PIX</button><div id="pdv-pix-config-conteudo" hidden style="margin-top:10px"><label class="pdv-label">Chave PIX</label><input id="pdv-chave-pix" class="pdv-input" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"><label class="pdv-label">Nome do recebedor</label><input id="pdv-pix-nome" class="pdv-input" placeholder="Nome/empresa"><label class="pdv-label">Cidade do recebedor</label><input id="pdv-pix-cidade" class="pdv-input" placeholder="Cidade"><button id="pdv-salvar-pix" type="button" class="botao-principal" style="margin-top:10px">Salvar chave PIX</button></div><button id="pdv-toggle-pix-pagamento" type="button" class="pdv-link" style="display:block;margin-top:12px">Abrir informações de pagamento PIX</button><div id="pdv-pix-pagamento-conteudo" hidden style="margin-top:12px"><div id="pdv-pix-qr" style="text-align:center"></div><textarea id="pdv-pix-copia-cola" class="pdv-input" readonly rows="4" style="margin-top:8px"></textarea><button id="pdv-copiar-pix" type="button" class="botao-principal" style="margin-top:8px">Copiar PIX copia e cola</button></div></div>
+   <div id="pdv-pagamento-detalhes" style="margin-top:10px"></div>
+   <div class="pdv-duo"><div><label class="pdv-label">Valor recebido agora (R$)</label><input id="pdv-pago-agora" class="pdv-input" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">Parcelas (simulação)</label><select id="pdv-parcelas" class="pdv-input"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>10</option><option>12</option></select></div></div><p id="pdv-parcelamento-resultado" class="pdv-muted"></p>
+   <label style="display:flex;gap:8px;align-items:flex-start;color:#aaa;font-size:.82rem;margin:10px 0"><input id="pdv-fiado-autorizado" type="checkbox" style="margin-top:3px"> Fiado autorizado pelo responsável</label>
+   <label class="pdv-label">Link de pagamento (se aplicável)</label><input id="pdv-link-pagamento" class="pdv-input" type="url" placeholder="https://…">
+   <div style="display:grid;gap:9px;margin-top:14px"><button id="pdv-finalizar-locacao" type="button" class="botao-principal" style="background:linear-gradient(100deg,#00d2ff,#8a2be2)">Finalizar locação</button><button id="pdv-emitir-comprovante" type="button" class="botao-principal" style="background:#252a35">Emitir comprovante</button><button id="pdv-gerar-contrato" type="button" class="botao-principal" style="background:#252a35">Gerar contrato</button></div><p id="pdv-status" role="status" class="pdv-muted"></p>
+  </div>
+ </div>
+</section>
+
             <div id="subsite-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <div style="background: linear-gradient(135deg, rgba(0,210,255,.10), rgba(138,43,226,.12)); border: 1px solid #00d2ff; border-radius: 12px; padding: 25px;">
                     <i data-lucide="layout-dashboard" style="color: #00d2ff; width: 28px; height: 28px; margin-bottom: 10px;"></i>
                     <h3 style="color: white; margin: 0 0 10px 0;">Dashboard</h3>
                     <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Indicadores financeiros, gráficos e agenda operacional.</p>
                     <button id="btn-abrir-dashboard-festas" type="button" class="botao-principal" style="width: 100%;">Abrir Dashboard</button>
+                </div>
+                <div style="background:linear-gradient(135deg,rgba(0,210,255,.10),rgba(138,43,226,.12));border:1px solid #8a2be2;border-radius:12px;padding:25px;">
+                    <i data-lucide="shopping-cart" style="color:#b57bff;width:28px;height:28px;margin-bottom:10px;"></i><h3 style="color:white;margin:0 0 10px">PDV Inteligente</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Faça locações, calcule valores e registre pagamentos em poucos passos.</p><button id="btn-abrir-pdv-festas" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Abrir PDV</button>
                 </div>
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
