@@ -1182,14 +1182,13 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
         const cred = await createUserWithEmailAndPassword(auth, email, senha);
         usuarioCriado = cred.user;
         await updateProfile(cred.user, { displayName: nome });
-        const hashFiscal = await registrarDocumentoFiscalUsuarioNeo(docInfo.documento, cred.user.uid);
+      
 
         await setDoc(doc(db, 'usuarios', cred.user.uid), {
             nome,
             email,
             documentoFiscal: docInfo.documento,
             documentoFiscalTipo: docInfo.tipo,
-            documentoFiscalHash: hashFiscal,
             cpfCnpj: docInfo.documento,
             planoPreferido: planoAtual,
             statusPagamento: 'pendente',
@@ -1211,17 +1210,15 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
         console.error('Erro no cadastro Neo Flux:', error);
         const mensagem = String(error?.message || '');
         if (usuarioCriado && !perfilSalvo) {
-            try {
-                const hashRollback = await hashDocumentoFiscal(docInfo.documento);
-                const refRollback = doc(db, 'documentos_fiscais', hashRollback);
-                await runTransaction(db, async transaction => {
-                    const snapRollback = await transaction.get(refRollback);
-                    if (snapRollback.exists() && snapRollback.data()?.uid === usuarioCriado.uid) transaction.delete(refRollback);
-                });
-            } catch (_) {}
-            try { await deleteUser(usuarioCriado); } catch (rollbackError) { console.warn('Não foi possível desfazer a conta criada durante a falha:', rollbackError); }
-            try { await signOut(auth); } catch (_) {}
-        }
+    try {
+        await deleteUser(usuarioCriado);
+    } catch (rollbackError) {
+        console.warn('Não foi possível desfazer a conta criada durante a falha:', rollbackError);
+    }
+    try {
+        await signOut(auth);
+    } catch (_) {}
+}
         if (mensagem.includes('DOCUMENTO_DUPLICADO')) {
             setEtapaCadastroNeo(2);
             mostrarTela('tela-termos');
