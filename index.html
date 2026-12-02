@@ -904,6 +904,18 @@
                     <i data-lucide="shopping-cart" style="color:#b57bff;width:28px;height:28px;margin-bottom:10px;"></i><h3 style="color:white;margin:0 0 10px">PDV Inteligente</h3>
                     <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Faça locações, calcule valores e registre pagamentos em poucos passos.</p><button id="btn-abrir-pdv-festas" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Abrir PDV</button>
                 </div>
+                <div style="background:linear-gradient(135deg,rgba(138,43,226,.12),rgba(0,210,255,.06));border:1px solid #8a2be2;border-radius:12px;padding:25px;">
+                    <i data-lucide="ticket-percent" style="color:#b57bff;width:28px;height:28px;margin-bottom:10px;"></i>
+                    <h3 style="color:white;margin:0 0 10px">Cupons</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Cadastre códigos promocionais e acompanhe seus limites.</p>
+                    <button id="btn-abrir-cupons-festas" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Gerenciar Cupons</button>
+                </div>
+                <div style="background:linear-gradient(135deg,rgba(243,156,18,.12),rgba(138,43,226,.09));border:1px solid #f39c12;border-radius:12px;padding:25px;">
+                    <i data-lucide="clipboard-list" style="color:#f39c12;width:28px;height:28px;margin-bottom:10px;"></i>
+                    <h3 style="color:white;margin:0 0 10px">Gestão de Locações</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Acompanhe status, devoluções e multas por atraso.</p>
+                    <button id="btn-abrir-gestao-locacoes" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#f39c12,#8a2be2)">Gerenciar Locações</button>
+                </div>
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
                     <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-1">Festas</h3>
@@ -2530,7 +2542,7 @@
       }, true);
     })();
     </script>
-    <script type="module" src="./neo.js?v=login-reparo-20261202"></script>
+    <script type="module" src="./neo.js?v=locacoes3"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
@@ -2802,6 +2814,28 @@
   }, true);
 })();
 </script>
+
+
+<!-- MODULO DE CUPONS E GESTAO DE LOCACOES -->
+<div id="neo-locacoes-modal" hidden style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);backdrop-filter:blur(7px);padding:18px;overflow:auto;align-items:center;justify-content:center">
+ <div style="width:min(1100px,100%);max-height:94vh;overflow:auto;background:#101216;color:#fff;border:1px solid #343746;border-radius:16px;padding:22px;box-shadow:0 20px 70px #000">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div style="font-size:.75rem;color:#00d2ff;font-weight:800;letter-spacing:.12em">NEO FLUX · FESTAS</div><h2 style="margin:5px 0 14px;background:linear-gradient(90deg,#00d2ff,#a855f7);background-clip:text;color:transparent">Gestão de locações e cupons</h2></div><button id="neo-locacoes-fechar" type="button" class="botao-principal" style="width:auto;background:#292d38">✕ Fechar</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px"><button type="button" data-loc-tab="rentals" class="botao-principal" style="width:auto">Gestão de locações</button><button type="button" data-loc-tab="fines" class="botao-principal" style="width:auto;background:#f39c12;color:#111">Multas automáticas</button><button type="button" data-loc-tab="coupons" class="botao-principal" style="width:auto;background:#8a2be2">Cupons</button></div>
+  <p id="neo-locacoes-msg" role="status" style="color:#aab2c0;min-height:22px"></p>
+  <section id="neo-loc-tab-rentals">
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input id="neo-loc-search" class="pdv-input" placeholder="Pesquisar número, cliente ou telefone" style="flex:1;min-width:220px"><select id="neo-loc-status-filter" class="pdv-input" style="max-width:240px"><option value="">Todos os status</option><option value="orcamento">Orçamento</option><option value="aguardando_pagamento">Aguardando pagamento</option><option value="reservado">Reservado</option><option value="preparacao">Preparação</option><option value="pronto">Pronto</option><option value="em_locacao">Em locação</option><option value="em_devolucao">Em devolução</option><option value="em_conferencia">Em conferência</option><option value="concluido">Concluído</option><option value="cancelado">Cancelado</option><option value="atrasado">Atrasado</option></select><button id="neo-loc-refresh" class="botao-principal" type="button" style="width:auto">Atualizar</button></div>
+   <div id="neo-loc-rentals-list" style="display:grid;gap:10px"></div>
+  </section>
+  <section id="neo-loc-tab-fines" hidden>
+   <div style="background:#191d27;border:1px solid #35394a;border-radius:12px;padding:16px;margin-bottom:16px"><h3 style="margin:0 0 12px">Política de multa por atraso</h3><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="neo-fines-enabled" type="checkbox"> Ativar cálculo automático de multas</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div><label class="pdv-label">Multa por dia (R$)</label><input id="neo-fines-daily" class="pdv-input" type="number" min="0" step="0.01" value="25"></div><div><label class="pdv-label">Tolerância após o prazo (horas)</label><input id="neo-fines-grace" class="pdv-input" type="number" min="0" max="720" step="1" value="0"></div><div><label class="pdv-label">Horário limite de devolução</label><input id="neo-fines-due-time" class="pdv-input" type="time" value="18:00"></div></div><p style="color:#aab2c0;font-size:.85rem;line-height:1.5">A multa é calculada por dia de atraso após a tolerância. A devolução precisa ser confirmada no registro da locação para interromper novas cobranças. Configure uma política clara no contrato antes de ativar.</p><button id="neo-fines-save" class="botao-principal" type="button" style="width:auto">Salvar política</button><button id="neo-fines-run" class="botao-principal" type="button" style="width:auto;background:#252a35">Recalcular atrasos agora</button></div>
+   <div id="neo-fines-summary" style="color:#aab2c0"></div>
+  </section>
+  <section id="neo-loc-tab-coupons" hidden>
+   <div style="background:#191d27;border:1px solid #35394a;border-radius:12px;padding:16px;margin-bottom:16px"><h3 style="margin:0 0 12px">Cadastrar cupom</h3><input id="neo-coupon-id" type="hidden"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"><div><label class="pdv-label">Código</label><input id="neo-coupon-code" class="pdv-input" placeholder="EX.: FESTA10"></div><div><label class="pdv-label">Tipo de desconto</label><select id="neo-coupon-type" class="pdv-input"><option value="percentual">Percentual (%)</option><option value="fixo">Valor fixo (R$)</option></select></div><div><label class="pdv-label">Desconto</label><input id="neo-coupon-value" class="pdv-input" type="number" min="0.01" step="0.01"></div><div><label class="pdv-label">Limite de usos (0 = ilimitado)</label><input id="neo-coupon-limit" class="pdv-input" type="number" min="0" step="1" value="0"></div><div><label class="pdv-label">Validade até (opcional)</label><input id="neo-coupon-expiry" class="pdv-input" type="date"></div></div><label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input id="neo-coupon-active" type="checkbox" checked> Cupom ativo</label><button id="neo-coupon-save" class="botao-principal" type="button" style="width:auto">Salvar cupom</button><button id="neo-coupon-reset" class="botao-principal" type="button" style="width:auto;background:#252a35">Limpar</button></div><div id="neo-coupons-list" style="display:grid;gap:10px"></div>
+  </section>
+ </div>
+</div>
+<style>#neo-locacoes-modal .pdv-input{box-sizing:border-box;width:100%;background:#080a0f;color:#fff;border:1px solid #343946;border-radius:8px;padding:11px}#neo-locacoes-modal .pdv-label{display:block;color:#aab2c0;font-size:.84rem;margin:8px 0 5px}#neo-locacoes-modal [hidden]{display:none!important}.neo-loc-card{background:#191d27;border:1px solid #343946;border-radius:11px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:14px}.neo-loc-muted{color:#aab2c0;font-size:.85rem;line-height:1.5}.neo-loc-status{background:#080a0f;color:#fff;border:1px solid #343946;border-radius:8px;padding:9px;width:100%}@media(max-width:650px){.neo-loc-card{grid-template-columns:1fr}}</style>
 
 </body>
 </html>
