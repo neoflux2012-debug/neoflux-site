@@ -1220,3 +1220,21 @@ main {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* Restrições administrativas */
+.neo-restricoes-admin { display:none; width:100%; }
+.neo-restricoes-admin.neo-secao-ativa { display:block; }
+.neo-restricoes-topo { margin-bottom:22px; }
+.neo-restricoes-topo h2 { font-size:25px; margin-bottom:7px; }
+.neo-restricoes-topo p { color:var(--texto-secundario); }
+.neo-restricoes-form,.neo-restricoes-lista { background:var(--cor-card);border:1px solid var(--borda-sutil);border-radius:16px;padding:22px;margin:18px 0; }
+.neo-restricoes-form label { display:block;margin:14px 0 7px;color:#ddd;font-size:13px;font-weight:600; }
+.neo-restricoes-form input,.neo-restricoes-form select,.neo-restricoes-form textarea { width:100%;padding:12px 14px;border-radius:9px;border:1px solid var(--borda-sutil);background:#090909;color:white;outline:none; }
+.neo-restricoes-form textarea { resize:vertical; }
+.neo-restricoes-form button { margin-top:18px; }
+.neo-restricoes-lista h3 { margin-bottom:14px; }
+.neo-restricao-item { background:#1a1a1a;border:1px solid #303030;border-radius:12px;padding:17px;display:flex;flex-direction:column;gap:9px; }
+.neo-restricao-item span { color:#ffbd66;font-size:13px; }
+.neo-restricao-item p,.neo-restricao-item small { color:#c3c3c3; }
+.neo-restricao-item button { align-self:flex-start;margin-top:8px; }
