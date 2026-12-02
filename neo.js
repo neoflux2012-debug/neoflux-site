@@ -1063,13 +1063,20 @@ function validarCNPJNeo(valor) {
 
 function validarDocumentoFiscal(valor) {
     const documento = normalizarDocumentoFiscal(valor);
-    if (documento.length === 11 && /^\d+$/.test(documento)) {
-        return { valido: validarCPFNeo(documento), tipo: 'CPF', documento };
+
+    if (/^\d{11}$/.test(documento)) {
+        return { valido: true, tipo: 'CPF', documento };
     }
-    if (documento.length === 14 && /^[0-9A-Z]+$/.test(documento)) {
-        return { valido: validarCNPJNeo(documento), tipo: 'CNPJ', documento };
+
+    if (/^[0-9A-Z]{14}$/.test(documento)) {
+        return { valido: true, tipo: 'CNPJ', documento };
     }
-    return { valido: false, tipo: documento.length > 11 ? 'CNPJ' : 'CPF', documento };
+
+    return {
+        valido: false,
+        tipo: documento.length > 11 ? 'CNPJ' : 'CPF',
+        documento
+    };
 }
 
 async function hashDocumentoFiscal(documento) {
@@ -1226,7 +1233,7 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
         } else if (error?.code === 'auth/email-already-in-use') {
             alert('Este e-mail já possui cadastro. Entre na sua conta ou recupere sua senha.');
         } else if (error?.code === 'permission-denied') {
-            alert('O Firestore bloqueou a validação do CPF/CNPJ. É necessário configurar as regras de acesso da coleção documentos_fiscais antes de ativar esta proteção.');
+            alert('O Firestore bloqueou a criação do perfil. Confira as regras da coleção usuarios e tente novamente.');
         } else {
             alert('Não foi possível concluir o cadastro. ' + (error?.message || 'Confira os dados e tente novamente.'));
         }
