@@ -1580,10 +1580,18 @@ if (btnSecretario) {
     }
     
     await carregarPecasNoSelect();
-    carregarFestas(id);
-    carregarContratos();
-    carregarKitsDoSubsite(id); 
+    // Carrega os dados antes de exibir o painel para o Dashboard não ficar vazio.
     mostrarTela('tela-subsite');
+    try {
+        await carregarFestas(id);
+        await atualizarDashboardFestas();
+    } catch (erroDashboard) {
+        console.error('Não foi possível carregar os dados do Dashboard de Festas:', erroDashboard);
+        const nota = document.getElementById('festas-dashboard-nota');
+        if (nota) nota.textContent = 'Não foi possível carregar os dados. Verifique a conexão e as permissões do Firestore e clique em “Atualizar indicadores”.';
+    }
+    carregarContratos();
+    carregarKitsDoSubsite(id);
 }
 
 // 🔹 FUNÇÃO QUE TINHA SUMIDO
@@ -1738,7 +1746,13 @@ function moedaDashboard(n) { return Number(n || 0).toLocaleString('pt-BR',{style
 function cardDashboard(titulo, valor, cor='#00d2ff', legenda='') { return `<article style="background:#111318;border:1px solid #30333b;border-radius:12px;padding:14px;min-width:0"><div style="color:#9ba3af;font-size:.78rem;margin-bottom:9px">${titulo}</div><div style="color:${cor};font-size:clamp(1.05rem,2vw,1.45rem);font-weight:800;overflow-wrap:anywhere">${valor}</div>${legenda ? `<div style="color:#777f8c;font-size:.72rem;margin-top:7px">${legenda}</div>` : ''}</article>`; }
 function barraDashboard(rotulo, valor, maximo, cor='#00d2ff') { const pct=maximo>0?Math.max(2,Math.min(100,valor/maximo*100)):2; return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;color:#c4c8d0;font-size:.8rem;margin-bottom:6px"><span>${rotulo}</span><strong>${moedaDashboard(valor)}</strong></div><div style="height:7px;background:#292d35;border-radius:9px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${cor};border-radius:9px"></div></div></div>`; }
 async function atualizarDashboardFestas() {
-    const area=document.getElementById('festas-dashboard-kpis'); if(!area||!subsiteAtualId)return;
+    const area=document.getElementById('festas-dashboard-kpis');
+    if (!area) return;
+    if (!subsiteAtualId) {
+        area.innerHTML = '<p style="color:#aeb6c2">Abra uma empresa para carregar os indicadores.</p>';
+        return;
+    }
+    area.innerHTML = '<p style="color:#aeb6c2">Carregando indicadores...</p>';
     const agora=new Date();agora.setHours(0,0,0,0);const hojeKey=chaveDiaDashboard(agora);
     const semanaInicio=new Date(agora);semanaInicio.setDate(agora.getDate()-((agora.getDay()+6)%7));
     const mesInicio=new Date(agora.getFullYear(),agora.getMonth(),1),anoInicio=new Date(agora.getFullYear(),0,1);
@@ -1762,7 +1776,21 @@ async function atualizarDashboardFestas() {
     const op=document.getElementById('festas-dashboard-operacional');if(op)op.innerHTML=ops.map(([n,v,c])=>`<div style="padding:10px;background:#181b22;border-radius:8px"><div style="color:#9299a6;font-size:.72rem">${n}</div><strong style="display:block;color:${c};font-size:1.15rem;margin-top:4px">${v}</strong></div>`).join('');
     const nota=document.getElementById('festas-dashboard-nota');if(nota)nota.textContent=`Base: ${dados.length} festa(s) e ${catalogo.length} cadastro(s) de catálogo. Recebido/pendente usam total e sinal. Vencidos são estimativa de saldo de festas passadas sem devolução registrada. Lucro, contas a pagar e conversão exigem registros próprios; esses campos não são inventados.`;
 }
-document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',async()=>{const b=document.getElementById('festas-dashboard-atualizar');if(b){b.disabled=true;b.textContent='Atualizando…';}try{await carregarFestas(subsiteAtualId);}finally{if(b){b.disabled=false;b.textContent='↻ Atualizar indicadores';}}});
+document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',async()=>{
+    const b=document.getElementById('festas-dashboard-atualizar');
+    if(b){b.disabled=true;b.textContent='Atualizando…';}
+    try {
+        if (!subsiteAtualId) throw new Error('Nenhuma empresa está aberta.');
+        await carregarFestas(subsiteAtualId);
+        await atualizarDashboardFestas();
+    } catch (erro) {
+        console.error('Erro ao atualizar Dashboard de Festas:', erro);
+        const nota=document.getElementById('festas-dashboard-nota');
+        if(nota) nota.textContent='Falha ao atualizar. Confira sua conexão, o login e as regras de acesso do Firestore.';
+    } finally {
+        if(b){b.disabled=false;b.textContent='↻ Atualizar indicadores';}
+    }
+});
 
 function renderizarCardFesta(festa, regras) {
     const total = parseFloat(festa.total) || 0; 
