@@ -245,6 +245,8 @@ setPersistence(auth, browserLocalPersistence).catch((error) => {
 
 let subsiteAtualId = "";
 let planoAtual = "";
+// Evita que o observador de autenticação troque a tela durante a criação da conta.
+let neoCadastroEmAndamento = false;
 let festasGlobais = [];
 let kitsDoSubsite = [];
 let contratosSalvos = []; 
@@ -870,10 +872,14 @@ document.addEventListener('click', (event) => {
     const panel = document.getElementById('painel-planos-segmento');
     const festas = document.getElementById('planos-festas');
     const fvm = document.getElementById('planos-fvm');
-    const restaurante = document.getElementById('planos-food');
+    const restaurante = document.getElementById('planos-restaurante');
 
     // Restaurante ainda não está disponível; mantém a pessoa na seleção.
-    if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') {
+    if (area === 'restaurante') {
+        alert('Os planos para Restaurante estão chegando em breve.');
+        return;
+    }
+    if (area !== 'festas' && area !== 'fvm') {
         console.warn('Categoria sem configuração de planos:', areaRaw);
         return;
     }
@@ -882,10 +888,8 @@ document.addEventListener('click', (event) => {
     if (panel) { panel.hidden = false; panel.style.display = ''; }
     if (festas) { festas.hidden = area !== 'festas'; festas.style.display = area === 'festas' ? '' : 'none'; }
     if (fvm) { fvm.hidden = area !== 'fvm'; fvm.style.display = area === 'fvm' ? '' : 'none'; }
-    if (restaurante) {
-    restaurante.hidden = area !== 'restaurante';
-    restaurante.style.display = area === 'restaurante' ? '' : 'none';
-}
+    if (restaurante) { restaurante.hidden = true; restaurante.style.display = 'none'; }
+
     const titulo = document.getElementById('titulo-escolha-plano');
     const subtitulo = document.getElementById('subtitulo-escolha-plano');
     const selo = document.getElementById('selo-segmento');
@@ -1278,6 +1282,8 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
             planoAtual = window.neoflux_planoFVM;
         }
 
+        // Bloqueia o redirecionamento automático enquanto o perfil ainda está sendo salvo.
+        neoCadastroEmAndamento = true;
         const cred = await createUserWithEmailAndPassword(auth, email, senha);
         usuarioCriado = cred.user;
         await updateProfile(cred.user, { displayName: nome });
@@ -1304,9 +1310,14 @@ if (resumoNome) resumoNome.textContent = nome;
 const resumoPlano = document.getElementById('resumo-plano-pagamento');
 if (resumoPlano) resumoPlano.textContent = nomesPlanos[planoAtual] || planoAtual || '—';
 
+// Mostra o pagamento na mesma sessão: não recarregar a página, pois isso fazia
+// reaparecer a tela antiga com valores 'A confirmar' e Pix vazio.
+neoCadastroEmAndamento = false;
 setEtapaCadastroNeo(1);
-window.location.reload();
+if (typeof atualizarResumoPagamento === 'function') atualizarResumoPagamento(planoAtual);
+mostrarTela('tela-pagamento');
     } catch (error) {
+        neoCadastroEmAndamento = false;
         console.error('Erro no cadastro Neo Flux:', error);
         const mensagem = String(error?.message || '');
         if (usuarioCriado && !perfilSalvo) {
@@ -1331,6 +1342,7 @@ window.location.reload();
             alert('Não foi possível concluir o cadastro. ' + (error?.message || 'Confira os dados e tente novamente.'));
         }
     } finally {
+        neoCadastroEmAndamento = false;
         carregar(false);
     }
 });
@@ -3121,6 +3133,10 @@ async function neoRestaurarConfirmacaoPagamento(uid) {
 }
 
 onAuthStateChanged(auth, async (user) => {
+    // A criação de conta já controla a tela de pagamento; não deixar este listener
+    // sobrescrever a tela antes que o perfil e o plano tenham sido salvos.
+    if (neoCadastroEmAndamento) return;
+
     // Se a página estiver sendo aberta como vitrine pública, não redirecionar.
     if (new URLSearchParams(window.location.search).has("vitrine")) {
         carregar(false);
