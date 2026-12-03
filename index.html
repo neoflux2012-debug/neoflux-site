@@ -971,6 +971,12 @@
                     <i data-lucide="shopping-cart" style="color:#b57bff;width:28px;height:28px;margin-bottom:10px;"></i><h3 style="color:white;margin:0 0 10px">PDV Inteligente</h3>
                     <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Faça locações, calcule valores e registre pagamentos em poucos passos.</p><button id="btn-abrir-pdv-festas" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Abrir PDV</button>
                 </div>
+                <div style="background:linear-gradient(135deg,rgba(0,210,255,.08),rgba(138,43,226,.10));border:1px solid #00bcd4;border-radius:12px;padding:25px;">
+                    <i data-lucide="package-search" style="color:#00d2ff;width:28px;height:28px;margin-bottom:10px;"></i>
+                    <h3 style="color:white;margin:0 0 10px">Gestão de Estoque</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Cadastre itens, acompanhe disponibilidade, reservas, manutenção e histórico.</p>
+                    <button id="btn-abrir-estoque" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Gerenciar Estoque</button>
+                </div>
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
                     <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-1">Festas</h3>
@@ -1359,28 +1365,34 @@
         <div id="modal-catalogo" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
             <div style="background: #121212; border: 1px solid #333; padding: 30px; border-radius: 12px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;">
                 <h2 style="color: white; margin-top: 0;">Meu Catálogo</h2><button type="button" id="neo-ajuda-catalogo" class="botao-principal" style="width:auto;margin-bottom:12px">❔ Ajuda Neo — Catálogo</button>
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
-                    <input type="text" id="cat-nome" placeholder="Nome do item" style="padding: 10px; background: #000; border: 1px solid #333; color: white;">
-                    <input type="number" id="cat-quantidade" min="0" step="1" placeholder="Quantidade inicial em estoque" style="padding:10px;background:#000;border:1px solid #333;color:white;">
-                    <input type="text" id="cat-categoria" placeholder="Categoria" style="padding: 10px; background: #000; border: 1px solid #333; color: white;">
-                    
-                    <div style="display: flex; gap: 10px;">
-                        <input type="number" id="cat-preco-locacao" placeholder="Preço Locação (R$)" step="0.01" style="flex: 1; padding: 10px; background: #000; border: 1px solid #333; color: white;">
-                        <input type="number" id="cat-preco-reposicao" placeholder="Preço Reposição (R$)" step="0.01" style="flex: 1; padding: 10px; background: #000; border: 1px solid #333; color: white;">
-                    </div>
-
-                    <label style="color: #ccc; font-size: 0.85rem;">Foto do Item (Opcional):</label>
-                    <input type="file" id="cat-imagem" accept="image/*" style="padding: 10px; background: #000; border: 1px solid #333; color: white; font-size: 0.85rem;">
-                    
-                    <button id="btn-add-item" class="botao-principal" style="width: auto; margin-top: 10px;">Adicionar ao Catálogo</button>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:20px">
+                    <input type="text" id="cat-nome" placeholder="Nome do item *" required style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="text" id="cat-sku" placeholder="Código SKU" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="text" id="cat-codigo-barras" placeholder="Código de barras" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="text" id="cat-categoria" list="cat-categorias-sugeridas" placeholder="Categoria *" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <datalist id="cat-categorias-sugeridas"><option>Painéis e fundos</option><option>Cilindros</option><option>Mesas e suportes</option><option>Bandejas</option><option>Vasos e arranjos</option><option>Personagens</option><option>Temas infantis</option><option>Mobiliário</option><option>Iluminação</option><option>Tapetes</option><option>Flores artificiais</option><option>Artigos personalizados</option><option>Kits completos</option></datalist>
+                    <input type="text" id="cat-subcategoria" placeholder="Subcategoria" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="number" id="cat-quantidade" min="0" step="1" placeholder="Quantidade total *" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="number" id="cat-quantidade-reservada" min="0" step="1" value="0" placeholder="Quantidade reservada" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="number" id="cat-quantidade-circulacao" min="0" step="1" value="0" placeholder="Em circulação" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="number" id="cat-preco-custo" min="0" step="0.01" placeholder="Custo de aquisição (R$)" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="number" id="cat-preco-locacao" min="0" step="0.01" placeholder="Valor de locação (R$)" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="number" id="cat-preco-reposicao" min="0" step="0.01" placeholder="Valor de reposição (R$)" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <input type="text" id="cat-localizacao" placeholder="Localização no estoque" style="padding:10px;background:#000;border:1px solid #333;color:white;">
+                    <select id="cat-estado" style="padding:10px;background:#000;border:1px solid #333;color:white"><option value="bom">Bom estado</option><option value="novo">Novo</option><option value="regular">Regular</option><option value="manutencao">Em manutenção</option><option value="danificado">Danificado</option></select>
                 </div>
+                <textarea id="cat-descricao" rows="2" placeholder="Descrição do item" style="width:100%;box-sizing:border-box;padding:10px;background:#000;border:1px solid #333;color:white;margin-bottom:10px"></textarea>
+                <textarea id="cat-fotos-urls" rows="2" placeholder="URLs das fotos (uma por linha; sem limite de quantidade)" style="width:100%;box-sizing:border-box;padding:10px;background:#000;border:1px solid #333;color:white;margin-bottom:10px"></textarea>
+                <button id="btn-add-item" class="botao-principal" type="button" style="width:auto;margin:0 0 16px">Adicionar ao Catálogo</button>
                 <div style="border:1px solid #8a2be2;padding:14px;border-radius:12px;margin-bottom:16px;color:white">
 <h3>Controle de estoque</h3><p style="color:#aaa;font-size:.85rem">Selecione uma peça da lista ou leia seu QR Code. Saídas e devoluções avulsas não são vinculadas a festas.</p>
 <label for="neo-modo">Operação</label><select id="neo-modo" style="width:100%;padding:10px;margin:8px 0;background:#080808;color:white"><option value="saida">Saída / dar baixa</option><option value="devolucao">Devolução</option></select>
 <div id="neo-card-movimento" hidden style="background:#21142d;padding:14px;border-radius:10px;margin:10px 0"><strong id="neo-peca-selecionada"></strong><label for="neo-qtd" style="display:block;margin-top:10px">Quantidade</label><input type="number" id="neo-qtd" value="1" min="1" step="1" style="width:100%;padding:10px;background:#111;color:white"><div style="display:flex;gap:8px;margin-top:12px"><button type="button" id="neo-cancelar" class="botao-principal" style="background:#444">Cancelar</button><button type="button" id="neo-confirmar" class="botao-principal">Confirmar peça</button></div></div>
 <div id="neo-qr-bloqueio" hidden style="color:#c8a2ff">🔒 Leitura e geração de QR Code disponíveis a partir do Pro.</div>
 <div id="neo-qr-area" hidden><h4>Neo Flux QR — Pro+</h4><button type="button" id="neo-abrir-camera" class="botao-principal">📷 Abrir leitor QR</button><div id="neo-camera-box" hidden><div id="neo-camera" style="width:100%;margin:10px 0"></div><button type="button" id="neo-parar-camera" class="botao-principal" style="background:#444">Parar câmera</button></div><div id="neo-qr-etiqueta" hidden style="background:white;color:black;padding:12px;margin-top:12px;text-align:center"><strong id="neo-qr-titulo"></strong><div id="neo-qr-imagem" style="display:flex;justify-content:center;margin:10px"></div><small>Imprima a etiqueta usando a opção de impressão do navegador.</small></div></div></div>
-                <ul id="lista-catalogo" style="list-style: none; padding: 0; max-height: 250px; overflow-y: auto;"></ul>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0"><div style="background:#191919;padding:10px;border-radius:8px;color:#aaa">Total de itens<strong id="estoque-kpi-total" style="display:block;color:#00d2ff;font-size:1.2rem">0</strong></div><div style="background:#191919;padding:10px;border-radius:8px;color:#aaa">Disponíveis<strong id="estoque-kpi-disponiveis" style="display:block;color:#00d2ff;font-size:1.2rem">0</strong></div><div style="background:#191919;padding:10px;border-radius:8px;color:#aaa">Reservados<strong id="estoque-kpi-reservados" style="display:block;color:#f39c12;font-size:1.2rem">0</strong></div><div style="background:#191919;padding:10px;border-radius:8px;color:#aaa">Em circulação<strong id="estoque-kpi-circulacao" style="display:block;color:#b57bff;font-size:1.2rem">0</strong></div></div>
+                <input id="estoque-busca" type="search" placeholder="Buscar por nome, SKU, código de barras ou categoria" style="width:100%;box-sizing:border-box;padding:11px;background:#000;border:1px solid #444;color:white;margin:8px 0">
+                <ul id="lista-catalogo" style="list-style:none;padding:0;max-height:320px;overflow-y:auto"></ul>
                 <button type="button" id="btn-fechar-modal-catalogo" class="botao-principal" style="background: #333; margin-top: 20px;">Fechar</button>
             </div>
         </div>
