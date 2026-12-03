@@ -6459,36 +6459,107 @@ console.log("Neo Atendente --- carregado.");
    }catch(e){console.error('Erro ao carregar calendário:',e);if(el)el.innerHTML=`<p style="color:#fca5a5">Não foi possível carregar o calendário: ${esc(e.message)}</p>`;}
    finally{carregando=false;}
  }
- function abrir(ativo){
-   const panel=$('festas-calendario'),pdv=$('festas-pdv'),dash=$('festas-dashboard'),cards=$('subsite-cards-grid');
-   const area=$('titulo-lista-festas')?.parentElement,els=[area,$('lista-pastas-container'),$('lista-festas-criadas'),$('btn-abrir-modal-pasta')?.parentElement].filter(Boolean);
-   if(panel)panel.hidden=!ativo;
-   if(ativo){if(pdv)pdv.hidden=true;if(dash)dash.hidden=true;if(cards)cards.hidden=true;els.forEach(x=>x.hidden=true);carregar();panel?.scrollIntoView({behavior:'smooth',block:'start'});}
-   else{if(cards)cards.hidden=false;els.forEach(x=>x.hidden=false);panel?.scrollIntoView({behavior:'smooth',block:'start'});}
-   if(typeof lucide!=='undefined')lucide.createIcons();
- }
- $('btn-abrir-calendario-festas')?.addEventListener('click',()=>abrir(true));
- $('festas-calendario-voltar')?.addEventListener('click',()=>abrir(false));
- $('cal-hoje')?.addEventListener('click',()=>{cursor=hoje();render();});
- $('cal-anterior')?.addEventListener('click',()=>{cursor=visao==='month'?new Date(cursor.getFullYear(),cursor.getMonth()-1,1):addDays(cursor,visao==='week'?-7:-1);render();});
- $('cal-proximo')?.addEventListener('click',()=>{cursor=visao==='month'?new Date(cursor.getFullYear(),cursor.getMonth()+1,1):addDays(cursor,visao==='week'?7:1);render();});
- $('cal-visao')?.addEventListener('change',e=>{visao=e.target.value;render();});
- $('cal-atualizar')?.addEventListener('click',carregar);
- ['cal-filtro-cliente','cal-filtro-funcionario','cal-filtro-categoria','cal-filtro-unidade','cal-mostrar-canceladas'].forEach(id=>$(id)?.addEventListener('input',render));
- $('cal-consultar-disponibilidade')?.addEventListener('click',()=>{
-   const p=produtos.find(x=>x.id===$('cal-produto-disponibilidade')?.value),a=$('cal-disp-inicio')?.value,b=$('cal-disp-fim')?.value,out=$('cal-disponibilidade-resultado');
-   if(!p||!a||!b||b<a){if(out)out.textContent='Selecione um produto e informe um período válido.';return;}
-   const d=disponivel(p,a,b);if(out)out.innerHTML=`<strong style="color:${d.ok?'#86efac':'#fca5a5'}">${d.ok?'Disponível':'Sem disponibilidade suficiente'}</strong><br>Estoque: ${d.total} · Reservado/bloqueado: ${d.usado} · Livre: ${d.livre}<br>Período: ${fmt(fromISO(a))} até ${fmt(fromISO(b))}`;
- });
- $('cal-criar-manutencao')?.addEventListener('click',async()=>{
-   const id=$('cal-manut-produto')?.value,a=$('cal-manut-inicio')?.value,b=$('cal-manut-fim')?.value,p=produtos.find(x=>x.id===id),out=$('cal-manut-status');
-   try{if(!p||!a||!b||b<a)throw new Error('Selecione o produto e informe um período válido.');
-    const conflitos=eventosConflitantes(id,a,b);if(conflitos.length)throw new Error('Já existem reservas para esse produto no período. Não é possível bloquear sem resolver o conflito.');
-    await addDoc(collection(db,'festas'),{idSubsite:subsiteAtualId,nome:'Manutenção · '+(p.nome||'Produto'),data:a,dataRetirada:a,dataDevolucao:b,pecas:[p.nome||'Produto'],itens:[{idProduto:p.id,nome:p.nome||'Produto',quantidade:estoque(p)||1}],total:0,sinal:0,status:'manutencao',tipoRegistro:'manutencao',origem:'calendario',observacoes:$('cal-manut-nota')?.value.trim()||'Bloqueio para manutenção',criadoEm:new Date()});
-    if(out)out.textContent='Bloqueio de manutenção registrado.';await carregar();
-   }catch(e){if(out)out.textContent=e.message||'Erro ao registrar manutenção.';}
- });
- // Datas padrão nos formulários de disponibilidade/manutenção.
- const today=iso(hoje());['cal-disp-inicio','cal-manut-inicio'].forEach(id=>{if($(id)&&!$(id).value)$(id).value=today;});
- ['cal-disp-fim','cal-manut-fim'].forEach(id=>{if($(id)&&!$(id).value)$(id).value=today;});
-})();
+ 
+function abrir(ativo) {
+    const panel = document.getElementById('festas-calendario');
+    const pdv = document.getElementById('festas-pdv');
+    const dash = document.getElementById('festas-dashboard');
+    const cards = document.getElementById('subsite-cards-grid');
+
+    const area = document.getElementById('titulo-lista-festas')?.parentElement;
+
+    const elementos = [
+        area,
+        document.getElementById('lista-pastas-container'),
+        document.getElementById('lista-festas-criadas'),
+        document.getElementById('btn-abrir-modal-pasta')?.parentElement
+    ].filter(Boolean);
+
+    if (!panel) {
+        console.error('NeoFlux: seção do calendário não encontrada.');
+        return;
+    }
+
+    if (ativo) {
+        // Exibir calendário
+        panel.hidden = false;
+        panel.style.display = 'block';
+
+        // Ocultar outros módulos
+        if (pdv) {
+            pdv.hidden = true;
+            pdv.style.display = 'none';
+        }
+
+        if (dash) {
+            dash.hidden = true;
+            dash.style.display = 'none';
+        }
+
+        if (cards) {
+            cards.hidden = true;
+            cards.style.display = 'none';
+        }
+
+        elementos.forEach(el => {
+            el.hidden = true;
+            el.style.display = 'none';
+        });
+
+        // Mensagem de identificação da empresa
+        if (!subsiteAtualId) {
+            const grade = document.getElementById('cal-grade');
+
+            if (grade) {
+                grade.innerHTML =
+                    '<p style="color:#fca5a5">Empresa não identificada. Volte ao painel e entre novamente no seu negócio.</p>';
+            }
+        } else {
+            carregar();
+        }
+
+        panel.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        });
+
+    } else {
+        // Fechar calendário
+        panel.hidden = true;
+        panel.style.display = 'none';
+
+        if (cards) {
+            cards.hidden = false;
+            cards.style.display = 'grid';
+        }
+
+        elementos.forEach(el => {
+            el.hidden = false;
+            el.style.display = '';
+        });
+    }
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+}
+
+// Eventos por delegação: funcionam mesmo se o botão for recriado.
+document.addEventListener('click', function(event) {
+    const abrirBotao = event.target.closest('#btn-abrir-calendario-festas');
+
+    if (abrirBotao) {
+        event.preventDefault();
+        event.stopPropagation();
+        abrir(true);
+        return;
+    }
+
+    const voltarBotao = event.target.closest('#festas-calendario-voltar');
+
+    if (voltarBotao) {
+        event.preventDefault();
+        event.stopPropagation();
+        abrir(false);
+    }
+}, true);
