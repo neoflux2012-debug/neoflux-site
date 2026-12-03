@@ -6324,6 +6324,49 @@ console.log("Neo Atendente --- carregado.");
  const $log=id=>document.getElementById(id);
  const sec=$log('neo-logistica'),cards=$log('subsite-cards-grid');
  if(!sec||!cards)return;
+ // Transforma o módulo em um painel de tela inteira e os formulários em janelas fixas.
+ const header=sec.firstElementChild;
+ if(header)header.classList.add('log-main-header');
+ const articleGrid=sec.querySelector('div[style*="repeat(auto-fit,minmax(min(100%,280px),1fr))"]');
+ const artigos=articleGrid?[...articleGrid.querySelectorAll(':scope > article.log-card')]:[];
+ if(articleGrid&&artigos.length){
+  const topicos=document.createElement('div');topicos.className='log-topic-grid';topicos.id='logistica-topicos';
+  const descricoes=[
+   'Cadastre veículos, placas, modelos e capacidade de carga.',
+   'Organize motoristas, ajudantes e contatos da equipe.',
+   'Programe entregas e retiradas, calcule taxas e atribua responsáveis.',
+   'Consulte a agenda, acompanhe rotas e agrupe operações por região.',
+   'Registre abastecimentos, quilometragem e despesas da frota.',
+   'Finalize entregas com assinatura, foto e localização opcional.'
+  ];
+  artigos.forEach((art,i)=>{
+   const titulo=art.querySelector('h3')?.textContent?.trim()||`Operação ${i+1}`;
+   const topic=document.createElement('article');topic.className='log-topic-card';
+   const icon=document.createElement('div');icon.textContent=['🚚','👥','📅','🧭','⛽','📦'][i]||'📋';icon.style.cssText='font-size:27px;color:#00d2ff';
+   const h=document.createElement('h3');h.textContent=titulo.replace(/^[^\p{L}\p{N}]+/u,'').trim();
+   const p=document.createElement('p');p.textContent=descricoes[i]||'Acesse e gerencie esta área da logística.';
+   const open=document.createElement('button');open.type='button';open.textContent='Abrir';
+   const modal=document.createElement('div');modal.className='log-modal';modal.setAttribute('aria-hidden','true');modal.dataset.logModal=String(i);
+   const dialog=document.createElement('div');dialog.className='log-modal-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');
+   const modalHead=document.createElement('div');modalHead.className='log-modal-head';
+   const modalTitle=document.createElement('h3');modalTitle.textContent=h.textContent;
+   const closeTop=document.createElement('button');closeTop.type='button';closeTop.className='log-modal-close';closeTop.textContent='Fechar';
+   modalHead.append(modalTitle,closeTop);dialog.append(modalHead,art);
+   const actions=document.createElement('div');actions.className='log-modal-actions';
+   const save=art.querySelector(':scope > button[id^="log-salvar-"],:scope > button#log-salvar-evento,:scope > button#log-finalizar-evento');
+   if(save)actions.append(save);
+   const closeBottom=document.createElement('button');closeBottom.type='button';closeBottom.className='log-modal-close';closeBottom.textContent='Fechar';actions.append(closeBottom);dialog.append(actions);modal.append(dialog);sec.append(modal);
+   const fechar=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('logistica-modal-open');};
+   const abrir=()=>{document.querySelectorAll('#neo-logistica .log-modal.open').forEach(m=>{m.classList.remove('open');m.setAttribute('aria-hidden','true')});modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('logistica-modal-open');closeTop.focus();};
+   open.addEventListener('click',abrir);closeTop.addEventListener('click',fechar);closeBottom.addEventListener('click',fechar);
+   modal.addEventListener('click',ev=>{if(ev.target===modal)fechar()});
+   topic.append(icon,h,p,open);topicos.append(topic);
+  });
+  articleGrid.replaceWith(topicos);
+ }
+ const sair=$log('logistica-voltar');if(sair)sair.textContent='Sair';
+ sec.classList.add('log-fullscreen');
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){const m=sec.querySelector('.log-modal.open');if(m){m.classList.remove('open');m.setAttribute('aria-hidden','true');document.body.classList.remove('logistica-modal-open');}}});
  let veiculos=[],equipe=[],eventos=[],despesas=[],geo=null;
  const canvas=$log('log-assinatura-canvas'),ctx=canvas?.getContext('2d');let assinando=false,assinaturaFeita=false;
  if(ctx){ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';}
@@ -6342,17 +6385,16 @@ console.log("Neo Atendente --- carregado.");
  async function buscar(col){if(!subsiteAtualId)throw Error('Abra uma empresa/subsite antes de usar a logística.');const snap=await getDocs(query(collection(db,col),where('idSubsite','==',subsiteAtualId)));return snap.docs.map(d=>({id:d.id,...d.data()}));}
  function esconderListas(abrir){const ids=['titulo-lista-festas','lista-pastas-container','lista-festas-criadas','btn-abrir-modal-pasta'];ids.forEach(id=>{const el=$log(id);if(el)(id==='titulo-lista-festas'?el.parentElement:id==='btn-abrir-modal-pasta'?el.parentElement:el).hidden=abrir;});}
  function navegar(abrir){
-  // Força a visibilidade por atributo e estilo para evitar conflitos com CSS de outros módulos.
-  sec.hidden=!abrir;
-  sec.style.display=abrir?'block':'none';
-  cards.hidden=abrir;
-  cards.style.display=abrir?'none':'grid';
+  sec.hidden=!abrir;sec.style.display=abrir?'block':'none';
+  cards.hidden=abrir;cards.style.display=abrir?'none':'grid';
   esconderListas(abrir);
+  document.body.classList.toggle('logistica-open',abrir);
   if(abrir){
-   sec.scrollIntoView({behavior:'smooth',block:'start'});
+   sec.scrollTop=0;
    carregar().catch(e=>{console.error('Logística:',e);msg('Erro ao carregar logística: '+(e?.message||e));});
   }else{
-   cards.scrollIntoView({behavior:'smooth',block:'start'});
+   sec.querySelectorAll('.log-modal.open').forEach(m=>{m.classList.remove('open');m.setAttribute('aria-hidden','true')});
+   document.body.classList.remove('logistica-modal-open');
   }
  }
  // Disponibiliza a navegação e usa delegação para continuar funcionando mesmo se o cartão for recriado.
@@ -6378,8 +6420,8 @@ console.log("Neo Atendente --- carregado.");
   $log('log-lista-despesas').innerHTML=despesas.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).map(d=>`<div class="log-item"><strong>${safe(veiculos.find(v=>v.id===d.veiculoId)?.modelo||'Veículo')}</strong><small>${safe(d.data)} · KM: ${d.km||0} · Combustível: ${brl(d.combustivel)} · Outros: ${brl(d.outros)} · Total: ${brl((Number(d.combustivel)||0)+(Number(d.outros)||0))}</small>${safe(d.descricao||'')}</div>`).join('')||'<small style="color:#999">Nenhuma despesa registrada.</small>';
   $log('log-historico').innerHTML=eventos.filter(e=>e.status==='concluida').slice().sort((a,b)=>String(b.concluidaEm||'').localeCompare(String(a.concluidaEm||''))).map(e=>`<div class="log-item"><strong>${safe(e.tipo)} concluída — ${safe(e.cliente)}</strong><small>${dataBR(e.data)} · Recebido por: ${safe(e.assinatura||'Não informado')} · ${e.fotoUrl?`<a href="${safe(e.fotoUrl)}" target="_blank" rel="noopener" style="color:#00d2ff">Ver foto</a>`:'Sem foto'} · ${e.geo?`${e.geo.lat}, ${e.geo.lng}`:'Sem geolocalização'}</small></div>`).join('')||'<small style="color:#999">Ainda não há comprovantes concluídos.</small>';
  }
- $log('log-salvar-veiculo')?.addEventListener('click',async()=>{const modelo=val('log-veiculo-modelo'),placa=val('log-veiculo-placa').toUpperCase(),capacidade=num('log-veiculo-capacidade');if(!modelo||!placa)return alert('Informe modelo e placa.');try{await addDoc(collection(db,'logisticaVeiculos'),{idSubsite:subsiteAtualId,modelo,placa,capacidade,unidade:val('log-veiculo-unidade'),criadoEm:new Date().toISOString()});['log-veiculo-modelo','log-veiculo-placa','log-veiculo-capacidade','log-veiculo-unidade'].forEach(id=>$log(id).value='');await carregar();}catch(e){alert('Erro ao cadastrar veículo: '+e.message);}});
- $log('log-salvar-pessoa')?.addEventListener('click',async()=>{const nome=val('log-pessoa-nome'),tipo=val('log-pessoa-tipo'),telefone=val('log-pessoa-telefone');if(!nome||!tipo)return alert('Informe nome e função.');try{await addDoc(collection(db,'logisticaEquipe'),{idSubsite:subsiteAtualId,nome,tipo,telefone,criadoEm:new Date().toISOString()});['log-pessoa-nome','log-pessoa-tipo','log-pessoa-telefone'].forEach(id=>$log(id).value='');await carregar();}catch(e){alert('Erro ao cadastrar integrante: '+e.message);}});
+ $log('log-salvar-veiculo')?.addEventListener('click',async()=>{const modelo=val('log-veiculo-modelo'),placa=val('log-veiculo-placa').toUpperCase(),capacidade=num('log-veiculo-capacidade');if(!modelo||!placa)return alert('Informe modelo e placa.');try{await addDoc(collection(db,'logisticaVeiculos'),{idSubsite:subsiteAtualId,modelo,placa,capacidade,unidade:val('log-veiculo-unidade'),criadoEm:new Date().toISOString()});['log-veiculo-modelo','log-veiculo-placa','log-veiculo-capacidade','log-veiculo-unidade'].forEach(id=>$log(id).value='');await carregar();}catch(e){console.error('Falha ao cadastrar veículo no Firestore:',e);alert(e.code==='permission-denied'?'O Firebase bloqueou o cadastro. Publique as regras de segurança do módulo Logística para a coleção logisticaVeiculos e confira se você é proprietário deste subsite.':'Erro ao cadastrar veículo: '+e.message);}});
+ $log('log-salvar-pessoa')?.addEventListener('click',async()=>{const nome=val('log-pessoa-nome'),tipo=val('log-pessoa-tipo'),telefone=val('log-pessoa-telefone');if(!nome||!tipo)return alert('Informe nome e função.');try{await addDoc(collection(db,'logisticaEquipe'),{idSubsite:subsiteAtualId,nome,tipo,telefone,criadoEm:new Date().toISOString()});['log-pessoa-nome','log-pessoa-tipo','log-pessoa-telefone'].forEach(id=>$log(id).value='');await carregar();}catch(e){console.error('Falha ao cadastrar integrante no Firestore:',e);alert(e.code==='permission-denied'?'O Firebase bloqueou o cadastro. Publique as regras de segurança do módulo Logística e confira o acesso a este subsite.':'Erro ao cadastrar integrante: '+e.message);}});
  function calcularTaxa(){const km=num('log-distancia'),tk=num('log-taxa-km'),tr=num('log-taxa-regiao'),total=km*tk+tr;$log('log-calculo').textContent=`Custo estimado: ${brl(total)} (${km.toLocaleString('pt-BR')} km × ${brl(tk)} + ${brl(tr)} por região)`;return total;}
  ['log-distancia','log-taxa-km','log-taxa-regiao'].forEach(id=>$log(id)?.addEventListener('input',calcularTaxa));
  $log('log-salvar-evento')?.addEventListener('click',async()=>{const tipo=val('log-tipo'),data=val('log-data'),cliente=val('log-cliente'),endereco=val('log-endereco'),veiculoId=val('log-veiculo-select'),motoristaId=val('log-motorista-select'),ajudanteId=val('log-ajudante-select');if(!data||!cliente||!endereco)return alert('Informe data, cliente e endereço.');const km=num('log-distancia'),taxaKm=num('log-taxa-km'),taxaRegiao=num('log-taxa-regiao');const veiculo=veiculos.find(v=>v.id===veiculoId),motorista=equipe.find(p=>p.id===motoristaId),ajudante=equipe.find(p=>p.id===ajudanteId);try{await addDoc(collection(db,'logisticaEventos'),{idSubsite:subsiteAtualId,tipo,data,cliente,endereco,regiao:val('log-regiao'),veiculoId,motoristaId,motoristaNome:motorista?.nome||'',ajudanteId,ajudanteNome:ajudante?.nome||'',distancia:km,taxaKm,taxaRegiao,valorEstimado:calcularTaxa(),observacoes:val('log-observacoes'),status:'agendada',criadoEm:new Date().toISOString()});['log-data','log-cliente','log-endereco','log-regiao','log-distancia','log-taxa-km','log-taxa-regiao','log-observacoes'].forEach(id=>$log(id).value='');await carregar();msg('Operação agendada com sucesso.');}catch(e){alert('Erro ao agendar operação: '+e.message);}});
