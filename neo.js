@@ -245,8 +245,6 @@ setPersistence(auth, browserLocalPersistence).catch((error) => {
 
 let subsiteAtualId = "";
 let planoAtual = "";
-// Evita que o observador de autenticação troque a tela durante a criação da conta.
-let neoCadastroEmAndamento = false;
 let festasGlobais = [];
 let kitsDoSubsite = [];
 let contratosSalvos = []; 
@@ -754,13 +752,9 @@ function mostrarTela(id) {
         }
 
         // Usa o plano de teste somente na prévia
-        let planoExibido = modoTesteGratisPagamento
+        const planoExibido = modoTesteGratisPagamento
             ? planoTesteGratisPagamento
             : (modoTestePagamento ? planoTestePagamento : planoAtual);
-        if (!planoExibido) {
-            try { planoExibido = localStorage.getItem('neoFluxPlanoPagamentoSelecionado') || ''; } catch (_) {}
-        }
-        if (planoExibido) planoAtual = planoExibido;
 
         atualizarResumoPagamento(planoExibido);
     }
@@ -923,7 +917,7 @@ document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { 
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 
 // Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
-const NEO_PIX_CHAVE = '61991614509';
+const NEO_PIX_CHAVE = '6191614520';
 const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
 const NEO_PIX_CIDADE = 'BRASILIA';
 function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
@@ -1090,7 +1084,6 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     btn.addEventListener('click', (e) => {
         const card = e.target.closest('.card-plano');
         planoAtual = card.getAttribute('data-plano');
-        try { localStorage.setItem('neoFluxPlanoPagamentoSelecionado', planoAtual); } catch (_) {}
         const nomePlano = card.querySelector('h3').textContent;
         const tituloTermos = document.getElementById('titulo-termos');
         if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
@@ -1287,8 +1280,6 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
             planoAtual = window.neoflux_planoFVM;
         }
 
-        // Bloqueia o redirecionamento automático enquanto o perfil ainda está sendo salvo.
-        neoCadastroEmAndamento = true;
         const cred = await createUserWithEmailAndPassword(auth, email, senha);
         usuarioCriado = cred.user;
         await updateProfile(cred.user, { displayName: nome });
@@ -1315,14 +1306,9 @@ if (resumoNome) resumoNome.textContent = nome;
 const resumoPlano = document.getElementById('resumo-plano-pagamento');
 if (resumoPlano) resumoPlano.textContent = nomesPlanos[planoAtual] || planoAtual || '—';
 
-// Mostra o pagamento na mesma sessão: não recarregar a página, pois isso fazia
-// reaparecer a tela antiga com valores 'A confirmar' e Pix vazio.
-neoCadastroEmAndamento = false;
 setEtapaCadastroNeo(1);
-if (typeof atualizarResumoPagamento === 'function') atualizarResumoPagamento(planoAtual);
-mostrarTela('tela-pagamento');
+window.location.reload();
     } catch (error) {
-        neoCadastroEmAndamento = false;
         console.error('Erro no cadastro Neo Flux:', error);
         const mensagem = String(error?.message || '');
         if (usuarioCriado && !perfilSalvo) {
@@ -1347,7 +1333,6 @@ mostrarTela('tela-pagamento');
             alert('Não foi possível concluir o cadastro. ' + (error?.message || 'Confira os dados e tente novamente.'));
         }
     } finally {
-        neoCadastroEmAndamento = false;
         carregar(false);
     }
 });
@@ -2057,10 +2042,10 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  async function finalizar(){try{if(!subsiteAtualId)throw new Error('Empresa não identificada. Atualize a página e entre novamente.');const nome=$('pdv-cliente').value.trim(),ret=$('pdv-retirada').value,dev=$('pdv-devolucao').value;if(!nome)throw new Error('Informe o nome do cliente.');if(!ret||!dev||dev<ret)throw new Error('Informe datas válidas de retirada e devolução.');if(!carrinho.length)throw new Error('Adicione pelo menos um produto ao carrinho.');const forma=$('pdv-forma-pagamento').value;if(forma==='Fiado autorizado'&&!$('pdv-fiado-autorizado').checked)throw new Error('Marque a autorização do responsável para registrar fiado.');const t=totalizar();let pago=Math.min(t.total,num($('pdv-pago-agora').value));if(forma==='Pagamento misto'){const misto=num($('pdv-misto-valor1')?.value)+num($('pdv-misto-valor2')?.value);if(misto>t.total+0.001)throw new Error('A soma dos pagamentos mistos não pode ultrapassar o total.');pago=misto;}const itens=carrinho.map(i=>({idProduto:i.produto.id,nome:i.produto.nome,quantidade:i.quantidade,precoUnitario:valorProduto(i.produto),observacao:i.observacao||''}));
    // Verifica conflitos de datas com os registros existentes antes de gravar.
    const snap=await getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId)));const atuais=snap.docs.map(d=>({id:d.id,...d.data()}));for(const item of itens){const estoque=quantidadeEstoque(carrinho.find(i=>i.produto.id===item.idProduto).produto);let reservado=0;atuais.forEach(f=>{const fd=f.dataRetirada||f.data,td=f.dataDevolucao||f.data;if(!fd||!td||fd>dev||td<ret||String(f.status||'').toLowerCase()==='cancelado')return;const fi=f.itens||[];const match=fi.filter(x=>String(x.idProduto||'')===String(item.idProduto)||String(x.nome||'').toLowerCase()===String(item.nome).toLowerCase()).reduce((a,x)=>a+(Number(x.quantidade)||1),0);if(match)reservado+=match;else if(!fi.length&&(f.pecas||[]).some(x=>String(typeof x==='string'?x:x.nome||'').toLowerCase()===String(item.nome).toLowerCase()))reservado++;});if(estoque&&reservado+item.quantidade>estoque)throw new Error(`Disponibilidade insuficiente para ${item.nome}. Estoque: ${estoque}; já reservado: ${reservado}.`);}
-   const frete=t.entrega;const festa={idSubsite:subsiteAtualId,nome,telefone:$('pdv-telefone').value.trim(),cpf:$('pdv-documento').value.trim(),data:ret,dataRetirada:ret,dataDevolucao:dev,pecas:itens.map(i=>i.nome),itens,total:Number(t.total.toFixed(2)),sinal:Number(pago.toFixed(2)),frete:Number(frete.toFixed(2)),servicos:Number(t.serv.toFixed(2)),montagem:Number(t.mont.toFixed(2)),desmontagem:Number(t.desmont.toFixed(2)),caucao:Number(t.caucao.toFixed(2)),desconto:Number(t.desconto.toFixed(2)),formaPagamento:forma,pagamentos:forma==='Pagamento misto'?[{forma:$('pdv-misto-forma1')?.value||'PIX',valor:num($('pdv-misto-valor1')?.value)},{forma:$('pdv-misto-forma2')?.value||'Dinheiro',valor:num($('pdv-misto-valor2')?.value)}]:[{forma,valor:pago}],linkPagamento:$('pdv-link-pagamento').value.trim(),parcelas:Number($('pdv-parcelas').value)||1,observacoes:$('pdv-observacoes').value.trim(),funcionario:$('pdv-funcionario')?.value.trim()||'',unidade:$('pdv-unidade')?.value.trim()||'',categoria:$('pdv-categoria')?.value.trim()||'',status:'agendada',origem:'pdv',criadoEm:new Date(),cupom:cupomAplicado?String($('pdv-cupom').value||'').trim().toUpperCase():'',cupomId:cupomAplicado&&cupomDetalhes?cupomDetalhes.id:null};
+   const frete=t.entrega;const festa={idSubsite:subsiteAtualId,nome,telefone:$('pdv-telefone').value.trim(),cpf:$('pdv-documento').value.trim(),data:ret,dataRetirada:ret,dataDevolucao:dev,pecas:itens.map(i=>i.nome),itens,total:Number(t.total.toFixed(2)),sinal:Number(pago.toFixed(2)),frete:Number(frete.toFixed(2)),servicos:Number(t.serv.toFixed(2)),montagem:Number(t.mont.toFixed(2)),desmontagem:Number(t.desmont.toFixed(2)),caucao:Number(t.caucao.toFixed(2)),desconto:Number(t.desconto.toFixed(2)),formaPagamento:forma,pagamentos:forma==='Pagamento misto'?[{forma:$('pdv-misto-forma1')?.value||'PIX',valor:num($('pdv-misto-valor1')?.value)},{forma:$('pdv-misto-forma2')?.value||'Dinheiro',valor:num($('pdv-misto-valor2')?.value)}]:[{forma,valor:pago}],linkPagamento:$('pdv-link-pagamento').value.trim(),parcelas:Number($('pdv-parcelas').value)||1,observacoes:$('pdv-observacoes').value.trim(),status:'agendada',origem:'pdv',criadoEm:new Date(),cupom:cupomAplicado?String($('pdv-cupom').value||'').trim().toUpperCase():'',cupomId:cupomAplicado&&cupomDetalhes?cupomDetalhes.id:null};
    const ref=await addDoc(collection(db,'festas'),festa);festa.id=ref.id;if(cupomAplicado&&cupomDetalhes?.id){try{const cupRef=doc(db,'cupons_festas',cupomDetalhes.id);const cupSnap=await getDoc(cupRef);if(cupSnap.exists())await updateDoc(cupRef,{usos:(Number(cupSnap.data().usos)||0)+1,atualizadoEm:new Date()});}catch(cupErr){console.warn('Locação salva, mas não foi possível atualizar o contador do cupom:',cupErr);}}ultimaLocacao=festa;window.__pdvFestasCache.push(festa);status(`Locação registrada com sucesso! Código: ${ref.id}.`);if(typeof carregarFestas==='function')await carregarFestas(subsiteAtualId);renderCarrinho();$('pdv-emitir-comprovante').disabled=false;$('pdv-gerar-contrato').disabled=false;abrirDocumento(festa);
  }catch(e){console.error('Erro ao finalizar PDV:',e);status(e.message||'Não foi possível finalizar a locação.',true);}}
- function abrirPDV(abrir){const pdv=$('festas-pdv'),dash=$('festas-dashboard'),cards=$('subsite-cards-grid'),calendario=$('festas-calendario');if(calendario)calendario.hidden=true;const areaLista=$('titulo-lista-festas')?.parentElement;const pastas=$('lista-pastas-container'),lista=$('lista-festas-criadas'),criar=$('btn-abrir-modal-pasta')?.parentElement;const els=[areaLista,pastas,lista,criar].filter(Boolean);if(pdv)pdv.hidden=!abrir;if(abrir){mostrarEtapaPDV(0);if(dash)dash.hidden=true;els.forEach(e=>e.hidden=true);if(cards)cards.hidden=true;pdv.scrollIntoView({behavior:'smooth',block:'start'});if(!$('pdv-retirada').value)$('pdv-retirada').value=hojeISO();if(!$('pdv-devolucao').value){const d=new Date();d.setDate(d.getDate()+1);$('pdv-devolucao').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}carregarDados().then(carregarPix).catch(e=>{console.error(e);status(e.message||'Erro ao carregar catálogo e locações.',true);});}else{if(cards)cards.hidden=false;els.forEach(e=>e.hidden=false);pdv.scrollIntoView({behavior:'smooth',block:'start'});}if(typeof lucide!=='undefined')lucide.createIcons();}
+ function abrirPDV(abrir){const pdv=$('festas-pdv'),dash=$('festas-dashboard'),cards=$('subsite-cards-grid');const areaLista=$('titulo-lista-festas')?.parentElement;const pastas=$('lista-pastas-container'),lista=$('lista-festas-criadas'),criar=$('btn-abrir-modal-pasta')?.parentElement;const els=[areaLista,pastas,lista,criar].filter(Boolean);if(pdv)pdv.hidden=!abrir;if(abrir){mostrarEtapaPDV(0);if(dash)dash.hidden=true;els.forEach(e=>e.hidden=true);if(cards)cards.hidden=true;pdv.scrollIntoView({behavior:'smooth',block:'start'});if(!$('pdv-retirada').value)$('pdv-retirada').value=hojeISO();if(!$('pdv-devolucao').value){const d=new Date();d.setDate(d.getDate()+1);$('pdv-devolucao').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}carregarDados().then(carregarPix).catch(e=>{console.error(e);status(e.message||'Erro ao carregar catálogo e locações.',true);});}else{if(cards)cards.hidden=false;els.forEach(e=>e.hidden=false);pdv.scrollIntoView({behavior:'smooth',block:'start'});}if(typeof lucide!=='undefined')lucide.createIcons();}
  // Navegação do PDV em três etapas: cliente/período, carrinho/valores e pagamento/finalização.
  let etapaPDV=0;
  function mostrarEtapaPDV(indice){etapaPDV=Math.max(0,Math.min(2,indice));document.querySelectorAll('#festas-pdv [data-pdv-step]').forEach((el,i)=>{el.hidden=i!==etapaPDV;});document.querySelectorAll('#pdv-wizard-progress [data-pdv-progress]').forEach((el,i)=>{el.classList.toggle('active',i===etapaPDV);el.classList.toggle('done',i<etapaPDV);});const anterior=$('pdv-etapa-anterior'),proxima=$('pdv-etapa-proxima'),ajuda=$('pdv-etapa-ajuda');if(anterior)anterior.hidden=etapaPDV===0;if(proxima)proxima.hidden=etapaPDV===2;if(ajuda)ajuda.textContent=`Etapa ${etapaPDV+1} de 3`;}
@@ -3103,45 +3088,7 @@ document.getElementById('form-reuniao')?.addEventListener('submit', async (e) =>
 // ==========================================
 // 10. OBSERVADOR DE ESTADO E ADMIN
 // ==========================================
-async function neoRestaurarConfirmacaoPagamento(uid) {
-    try {
-        const lista = await getDocs(query(
-            collection(db, 'pagamentos_planos'),
-            where('uid', '==', uid)
-        ));
-        const pagamentos = lista.docs
-            .map(item => ({ id: item.id, ...item.data() }))
-            .filter(item => item.status === 'pendente')
-            .sort((a, b) => String(b.atualizadoEm || b.criadoEm || '').localeCompare(String(a.atualizadoEm || a.criadoEm || '')));
-        const pagamento = pagamentos[0];
-        if (!pagamento) return;
-
-        const enviado = document.getElementById('neo-pagamento-enviado');
-        const form = document.getElementById('neo-confirmacao-pagamento');
-        const botao = document.getElementById('btn-ir-para-login');
-        const nome = document.getElementById('neo-nome-pagador');
-        const data = document.getElementById('neo-data-pagamento');
-
-        if (enviado) {
-            enviado.hidden = false;
-            enviado.dataset.enviado = 'true';
-            enviado.dataset.pagamentoId = pagamento.id;
-        }
-        if (form) form.hidden = true;
-        if (nome && pagamento.nomePagador) nome.value = pagamento.nomePagador;
-        if (data && pagamento.dataPagamento) data.value = pagamento.dataPagamento;
-        if (botao) botao.textContent = 'Alterar dados';
-    } catch (erro) {
-        // Não impedir login/painel se as regras do Firestore não permitirem a consulta.
-        console.warn('Não foi possível restaurar a confirmação de pagamento:', erro);
-    }
-}
-
 onAuthStateChanged(auth, async (user) => {
-    // A criação de conta já controla a tela de pagamento; não deixar este listener
-    // sobrescrever a tela antes que o perfil e o plano tenham sido salvos.
-    if (neoCadastroEmAndamento) return;
-
     // Se a página estiver sendo aberta como vitrine pública, não redirecionar.
     if (new URLSearchParams(window.location.search).has("vitrine")) {
         carregar(false);
@@ -3170,10 +3117,6 @@ onAuthStateChanged(auth, async (user) => {
         try {
             const snap = await getDoc(doc(db, 'usuarios', user.uid));
             if (snap.exists()) dados = snap.data() || {};
-            if (dados.planoPreferido) {
-                planoAtual = String(dados.planoPreferido).trim().toLowerCase();
-                try { localStorage.setItem('neoFluxPlanoPagamentoSelecionado', planoAtual); } catch (_) {}
-            }
         } catch (erroFirestore) {
             console.error('Falha ao carregar perfil após login:', erroFirestore);
             if (!isAdmin) {
@@ -3296,9 +3239,7 @@ onAuthStateChanged(auth, async (user) => {
             const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
             if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[dados.planoPreferido] || dados.planoPreferido || '—';
             mostrarTela('tela-pagamento');
-            await neoRestaurarConfirmacaoPagamento(user.uid);
-            // Não usar alert() aqui: ele bloqueia o fluxo de autenticação e pode deixar o overlay de carregamento visível.
-            console.info('Conta com pagamento pendente; mantendo a tela de pagamento atual.');
+            alert('Sua conta está com pagamento pendente. Pague o Pix e envie o comprovante para liberar o acesso.');
         } else if (isAdmin) {
             const btnWave = document.getElementById('btn-neo-wave');
             if (btnWave) btnWave.style.display = 'none';
@@ -6358,208 +6299,3 @@ console.log("Neo Atendente --- carregado.");
     window.neoFluxAbrirModulo = suiteOpen;
     console.log('Neo Flux Dashboard, PDV inteligente e Gestão de locações carregados.');
 })();
-
-
-/* ==========================================
-   CALENDÁRIO DE RESERVAS E DISPONIBILIDADE
-   Dados compartilhados com o PDV: coleção "festas".
-========================================== */
-(function configurarCalendarioFestas(){
- const $=id=>document.getElementById(id);
- const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const hoje=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());};
- const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- const fromISO=v=>{const [y,m,d]=String(v||'').split('-').map(Number);return y&&m&&d?new Date(y,m-1,d):null;};
- const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
- const fmt=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
- const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
- let eventos=[],produtos=[],cursor=hoje(),visao='month',carregando=false;
- const nomeEvento=f=>f.nome||f.cliente||'Cliente não informado';
- const inicio=f=>f.dataRetirada||f.data||'';
- const fim=f=>f.dataDevolucao||f.data||inicio(f);
- const itens=f=>Array.isArray(f.itens)?f.itens:[];
- const cancelado=f=>String(f.status||'').toLowerCase()==='cancelado';
- const manutencao=f=>String(f.status||'').toLowerCase()==='manutencao'||f.tipoRegistro==='manutencao';
- const itemId=i=>String(i.idProduto||i.id||'');
- const categoria=f=>f.categoria||itens(f).map(i=>i.categoria).filter(Boolean).join(', ')||'Sem categoria';
- const funcionario=f=>f.funcionario||f.responsavel||f.nomeFuncionario||'';
- const unidade=f=>f.unidade||f.idUnidade||'';
- function faixa(f){return `${inicio(f)} a ${fim(f)}`;}
- function intervaloSobrepoe(a,b,c,d){return a<=d&&b>=c;}
- function margem(){return {antes:Math.max(0,Number($('cal-margem-antes')?.value)||0),depois:Math.max(0,Number($('cal-margem-depois')?.value)||0)};}
- function estoque(p){return Math.max(0,Number(p.quantidade??p.estoque??p.qtd??0)||0);}
- function reservaAtiva(f){return !cancelado(f)&&inicio(f)&&fim(f);}
- function quantidadeItem(f,id){return itens(f).filter(i=>itemId(i)===String(id)).reduce((s,i)=>s+(Number(i.quantidade)||1),0);}
- function eventosConflitantes(id,ini,termino,ignorar=''){
-   const m=margem(),a=iso(addDays(fromISO(ini),-m.antes)),b=iso(addDays(fromISO(termino),m.depois));
-   return eventos.filter(f=>f.id!==ignorar&&reservaAtiva(f)&&intervaloSobrepoe(a,b,iso(addDays(fromISO(inicio(f)),-m.antes)),iso(addDays(fromISO(fim(f)),m.depois)))&&quantidadeItem(f,id)>0);
- }
- function disponivel(p,ini,termino,ignorar=''){
-   const qtd=estoque(p);if(!qtd)return {ok:false,livre:0,usado:0,total:0};
-   const usados=eventos.filter(f=>f.id!==ignorar&&reservaAtiva(f)&&intervaloSobrepoe(iso(addDays(fromISO(ini),-margem().antes)),iso(addDays(fromISO(termino),margem().depois)),iso(addDays(fromISO(inicio(f)),-margem().antes)),iso(addDays(fromISO(fim(f)),margem().depois)))).reduce((s,f)=>s+quantidadeItem(f,p.id),0);
-   return {ok:usados<qtd,livre:Math.max(0,qtd-usados),usado:usados,total:qtd};
- }
- function filtros(){
-   const cliente=String($('cal-filtro-cliente')?.value||'').toLowerCase();
-   const fun=$('cal-filtro-funcionario')?.value||'',cat=$('cal-filtro-categoria')?.value||'',uni=$('cal-filtro-unidade')?.value||'';
-   return eventos.filter(f=>(!cancelado(f)||$('cal-mostrar-canceladas')?.checked)&&nomeEvento(f).toLowerCase().includes(cliente)&&(!fun||funcionario(f)===fun)&&(!cat||categoria(f)===cat)&&(!uni||unidade(f)===uni));
- }
- function popularFiltros(){
-   const preencher=(id,vals,label)=>{const el=$(id);if(!el)return;const atual=el.value;el.innerHTML=`<option value="">${label}</option>`+[...new Set(vals.filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=atual;};
-   preencher('cal-filtro-funcionario',eventos.map(funcionario),'Todos os funcionários');
-   preencher('cal-filtro-categoria',eventos.map(categoria),'Todas as categorias');
-   preencher('cal-filtro-unidade',eventos.map(unidade),'Todas as unidades');
- }
- function cardEvento(f){
-   const isM=manutencao(f),status=cancelado(f)?'Cancelada':isM?'Manutenção':(f.status||'Agendada');
-   const color=cancelado(f)?'#64748b':isM?'#f59e0b':'#06b6d4';
-   const produto=itens(f).map(i=>`${esc(i.nome||'Produto')} × ${Number(i.quantidade)||1}`).join(', ');
-   return `<article draggable="${!isM&&!cancelado(f)}" data-cal-event="${esc(f.id)}" style="border-left:4px solid ${color};background:#171c26;padding:9px 10px;border-radius:8px;margin:5px 0;cursor:${!isM&&!cancelado(f)?'grab':'default'}">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><strong style="font-size:.86rem">${esc(isM?'🛠 ': '📅 ')}${esc(nomeEvento(f))}</strong><small style="color:${color};white-space:nowrap">${esc(status)}</small></div>
-    <div style="font-size:.75rem;color:#aab2c0;margin-top:4px">${fmt(fromISO(inicio(f)))} – ${fmt(fromISO(fim(f)))}</div>
-    ${produto?`<div style="font-size:.74rem;color:#cbd5e1;margin-top:4px">${produto}</div>`:''}
-    ${f.telefone?`<div style="font-size:.72rem;color:#8993a3">${esc(f.telefone)}</div>`:''}
-    ${!isM&&!cancelado(f)?`<div style="display:flex;gap:6px;margin-top:7px"><button type="button" data-cal-cancel="${esc(f.id)}" style="border:1px solid #475569;background:transparent;color:#cbd5e1;border-radius:6px;padding:4px 7px;font-size:.7rem">Cancelar reserva</button></div>`:''}
-   </article>`;
- }
- function setTitulo(a,b){const t=$('cal-periodo-titulo');if(!t)return;t.textContent=visao==='month'?a.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):`${fmt(a)}${b&&iso(a)!==iso(b)?' – '+fmt(b):''}`;}
- function render(){
-   const el=$('cal-grade');if(!el)return;const lista=filtros();let html='';
-   if(visao==='month'){
-     const first=new Date(cursor.getFullYear(),cursor.getMonth(),1),start=addDays(first,-((first.getDay()+6)%7)),days=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
-     setTitulo(first);
-     html=`<div style="display:grid;grid-template-columns:repeat(7,minmax(105px,1fr));gap:5px;min-width:760px">${days.map(d=>`<div style="padding:7px;color:#8da0b5;font-size:.75rem;font-weight:700">${d}</div>`).join('')}`;
-     for(let i=0;i<42;i++){const d=addDays(start,i),key=iso(d),dayEvents=lista.filter(f=>inicio(f)<=key&&fim(f)>=key);html+=`<div data-cal-drop="${key}" style="min-height:112px;background:${d.getMonth()===cursor.getMonth()?'#171c26':'#11151d'};border:1px solid ${key===iso(hoje())?'#00d2ff':'#2b3442'};border-radius:8px;padding:6px"><div style="font-size:.75rem;color:${d.getMonth()===cursor.getMonth()?'#e2e8f0':'#64748b'};margin-bottom:4px">${d.getDate()}</div>${dayEvents.slice(0,3).map(cardEvento).join('')}${dayEvents.length>3?`<small style="color:#9ca3af">+${dayEvents.length-3} eventos</small>`:''}</div>`;}
-     html+='</div>';
-   }else{
-     let a,b;
-     if(visao==='day'){a=cursor;b=cursor;}else if(visao==='week'){a=addDays(cursor,-((cursor.getDay()+6)%7));b=addDays(a,6);}else{a=cursor;b=addDays(cursor,30);}
-     setTitulo(a,b);
-     html=`<div style="display:grid;gap:8px">`;
-     for(let d=new Date(a);d<=b;d=addDays(d,1)){const key=iso(d),dayEvents=lista.filter(f=>inicio(f)<=key&&fim(f)>=key);html+=`<div data-cal-drop="${key}" style="border:1px solid #2b3442;border-radius:9px;padding:9px;min-height:70px"><strong style="color:#dbeafe;font-size:.82rem">${d.toLocaleDateString('pt-BR',{weekday:'long'})}, ${fmt(d)}</strong>${dayEvents.length?dayEvents.map(cardEvento).join(''):'<div style="color:#64748b;font-size:.76rem;margin-top:6px">Sem reservas</div>'}</div>`;}
-     html+='</div>';
-   }
-   el.innerHTML=html;
-   const conflitos=eventos.filter(f=>reservaAtiva(f)&&!manutencao(f)).filter(f=>itens(f).some(i=>eventosConflitantes(itemId(i),inicio(f),fim(f),f.id).length));
-   const alerta=$('cal-alertas');if(alerta)alerta.innerHTML=conflitos.length?`<div style="padding:10px;border:1px solid #b45309;background:#422006;color:#fde68a;border-radius:8px;font-size:.82rem">⚠️ ${conflitos.length} reserva(s) com possível conflito de estoque ou margem. Verifique os produtos e períodos.</div>`:`<div style="padding:9px;border:1px solid #166534;background:#052e16;color:#bbf7d0;border-radius:8px;font-size:.82rem">✓ Nenhum conflito de estoque detectado nos registros carregados.</div>`;
-   ligarAcoes();
- }
- function ligarAcoes(){
-   document.querySelectorAll('[data-cal-event]').forEach(el=>{el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',el.dataset.calEvent);});});
-   document.querySelectorAll('[data-cal-drop]').forEach(el=>{el.addEventListener('dragover',e=>e.preventDefault());el.addEventListener('drop',async e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain'),f=eventos.find(x=>x.id===id),dest=el.dataset.calDrop;if(!f||!dest)return;const dur=Math.max(0,Math.round((fromISO(fim(f))-fromISO(inicio(f)))/86400000)),newEnd=iso(addDays(fromISO(dest),dur));try{for(const i of itens(f)){const p=produtos.find(x=>String(x.id)===itemId(i));if(p){const d=disponivel(p,dest,newEnd,id);if(!d.ok)throw new Error(`Sem estoque disponível para ${p.nome} nesse período.`);}}await updateDoc(doc(db,'festas',id),{data:dest,dataRetirada:dest,dataDevolucao:newEnd,atualizadoEm:new Date()});await carregar();}catch(err){alert(err.message||'Não foi possível reagendar.');}});});
-   document.querySelectorAll('[data-cal-cancel]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Deseja cancelar esta reserva?'))return;try{await updateDoc(doc(db,'festas',b.dataset.calCancel),{status:'cancelado',atualizadoEm:new Date()});await carregar();}catch(e){alert('Não foi possível cancelar: '+e.message);}}));
- }
- async function carregar(){
-   if(carregando||!subsiteAtualId)return;carregando=true;const el=$('cal-grade');if(el)el.innerHTML='<p style="color:#9ca3af">Carregando calendário…</p>';
-   try{const [fs,ps]=await Promise.all([getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId))),getDocs(query(collection(db,'catalogo'),where('idSubsite','==',subsiteAtualId)))]);
-    eventos=fs.docs.map(d=>({id:d.id,...d.data()}));produtos=ps.docs.map(d=>({id:d.id,...d.data()}));
-    popularFiltros();
-    ['cal-produto-disponibilidade','cal-manut-produto'].forEach(id=>{const e=$(id);if(e){const old=e.value;e.innerHTML='<option value="">Selecione um produto</option>'+produtos.map(p=>`<option value="${esc(p.id)}">${esc(p.nome||'Produto')} (estoque: ${estoque(p)})</option>`).join('');e.value=old;}});
-    render();
-   }catch(e){console.error('Erro ao carregar calendário:',e);if(el)el.innerHTML=`<p style="color:#fca5a5">Não foi possível carregar o calendário: ${esc(e.message)}</p>`;}
-   finally{carregando=false;}
- }
- 
-function abrir(ativo) {
-    const panel = document.getElementById('festas-calendario');
-    const pdv = document.getElementById('festas-pdv');
-    const dash = document.getElementById('festas-dashboard');
-    const cards = document.getElementById('subsite-cards-grid');
-
-    const area = document.getElementById('titulo-lista-festas')?.parentElement;
-
-    const elementos = [
-        area,
-        document.getElementById('lista-pastas-container'),
-        document.getElementById('lista-festas-criadas'),
-        document.getElementById('btn-abrir-modal-pasta')?.parentElement
-    ].filter(Boolean);
-
-    if (!panel) {
-        console.error('NeoFlux: seção do calendário não encontrada.');
-        return;
-    }
-
-    if (ativo) {
-        // Exibir calendário
-        panel.hidden = false;
-        panel.style.display = 'block';
-
-        // Ocultar outros módulos
-        if (pdv) {
-            pdv.hidden = true;
-            pdv.style.display = 'none';
-        }
-
-        if (dash) {
-            dash.hidden = true;
-            dash.style.display = 'none';
-        }
-
-        if (cards) {
-            cards.hidden = true;
-            cards.style.display = 'none';
-        }
-
-        elementos.forEach(el => {
-            el.hidden = true;
-            el.style.display = 'none';
-        });
-
-        // Mensagem de identificação da empresa
-        if (!subsiteAtualId) {
-            const grade = document.getElementById('cal-grade');
-
-            if (grade) {
-                grade.innerHTML =
-                    '<p style="color:#fca5a5">Empresa não identificada. Volte ao painel e entre novamente no seu negócio.</p>';
-            }
-        } else {
-            carregar();
-        }
-
-        panel.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-        });
-
-    } else {
-        // Fechar calendário
-        panel.hidden = true;
-        panel.style.display = 'none';
-
-        if (cards) {
-            cards.hidden = false;
-            cards.style.display = 'grid';
-        }
-
-        elementos.forEach(el => {
-            el.hidden = false;
-            el.style.display = '';
-        });
-    }
-
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-}
-
-// Eventos por delegação: funcionam mesmo se o botão for recriado.
-document.addEventListener('click', function(event) {
-    const abrirBotao = event.target.closest('#btn-abrir-calendario-festas');
-
-    if (abrirBotao) {
-        event.preventDefault();
-        event.stopPropagation();
-        abrir(true);
-        return;
-    }
-
-    const voltarBotao = event.target.closest('#festas-calendario-voltar');
-
-    if (voltarBotao) {
-        event.preventDefault();
-        event.stopPropagation();
-        abrir(false);
-    }
-}, true);
