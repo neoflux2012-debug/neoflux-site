@@ -870,7 +870,7 @@ document.addEventListener('click', (event) => {
     const panel = document.getElementById('painel-planos-segmento');
     const festas = document.getElementById('planos-festas');
     const fvm = document.getElementById('planos-fvm');
-    const restaurante = document.getElementById('planos-restaurante');
+    const restaurante = document.getElementById('planos-food');
 
     // Restaurante ainda não está disponível; mantém a pessoa na seleção.
     if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') {
