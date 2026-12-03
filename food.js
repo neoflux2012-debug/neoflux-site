@@ -17,7 +17,8 @@ import {
     updateDoc,
     deleteDoc,
     onSnapshot,
-    serverTimestamp
+    serverTimestamp,
+    runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* =========================================
@@ -53,7 +54,13 @@ let categorias = [];
 
 let pararProdutos = null;
 let pararCategorias = null;
+let pedidos = [];
+let despesas = [];
+let vendas = [];
 
+let pararPedidos = null;
+let pararDespesas = null;
+let pararVendas = null;
 const pageNames = {
     inicio: "Visão Geral",
     pedidos: "Ordem de Chegada",
@@ -97,7 +104,46 @@ function dinheiro(valor) {
         currency: "BRL"
     });
 }
+function dataLocalHoje() {
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
 
+    return `${ano}-${mes}-${dia}`;
+}
+
+function formatarData(data) {
+    if (!data) return "";
+
+    if (typeof data === "string") {
+        const partes = data.split("-");
+        if (partes.length === 3) {
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+    }
+
+    if (data.toDate) {
+        return data.toDate().toLocaleDateString("pt-BR");
+    }
+
+    return "";
+}
+
+function dataDoRegistro(registro) {
+    if (registro.data) return registro.data;
+
+    if (registro.criadoEm?.toDate) {
+        const data = registro.criadoEm.toDate();
+        const ano = data.getFullYear();
+        const mes = String(data.getMonth() + 1).padStart(2, "0");
+        const dia = String(data.getDate()).padStart(2, "0");
+
+        return `${ano}-${mes}-${dia}`;
+    }
+
+    return "";
+}
 function criarElemento(tag, classe, texto) {
     const elemento = document.createElement(tag);
 
