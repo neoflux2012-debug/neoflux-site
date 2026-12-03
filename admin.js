@@ -1501,10 +1501,70 @@ document.addEventListener("click", async e => {
     } catch (err) { alert("Não foi possível carregar: " + err.message); }
 });
 
+
+// Painel de confirmações de pagamento Pix dos planos.
+async function carregarPagamentosPlanosAdmin() {
+  const lista=document.getElementById('neo-admin-pagamentos-lista');
+  const status=document.getElementById('neo-admin-pagamentos-status');
+  if(!lista) return;
+  lista.textContent='Carregando pagamentos...';
+  try {
+    const snap=await getDocs(collection(db,'pagamentos_planos'));
+    const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.criadoEm||'').localeCompare(String(a.criadoEm||'')));
+    const pendentes=rows.filter(p=>p.status==='pendente');
+    lista.replaceChildren();
+    if(!pendentes.length){lista.textContent='Nenhum pagamento pendente de aprovação.'; if(status)status.textContent=`${rows.length} registro(s) no total.`;return;}
+    for(const p of pendentes){
+      const card=document.createElement('article');
+      card.style.cssText='padding:16px;margin:12px 0;border:1px solid #343b4b;border-radius:12px;background:#171a23';
+      const info=document.createElement('div');
+      info.style.cssText='line-height:1.8;overflow-wrap:anywhere';
+      const valor=Number(p.valor||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+      info.textContent=`Cliente: ${p.nomeCliente||'—'} | E-mail: ${p.email||'—'} | Plano: ${p.plano||'—'} | Valor: ${valor} | Nome de quem pagou: ${p.nomePagador||'—'} | Data: ${p.dataPagamento||'—'} | UID: ${p.uid||'—'}`;
+      const actions=document.createElement('div'); actions.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin-top:12px';
+      const approve=document.createElement('button'); approve.type='button'; approve.textContent='Aprovar pagamento'; approve.className='botao-principal';
+      const reject=document.createElement('button'); reject.type='button'; reject.textContent='Recusar'; reject.className='botao-principal'; reject.style.background='#6b2633';
+      approve.addEventListener('click',async()=>{
+        if(!confirm(`Confirmar que recebeu ${valor} e ativar o plano ${p.plano}?`))return;
+        approve.disabled=true;
+        try{
+          const hoje=new Date(); hoje.setHours(0,0,0,0);
+          const atualSnap=await getDoc(doc(db,'usuarios',p.uid));
+          if(!atualSnap.exists()) throw new Error('Não foi encontrado o cadastro do cliente.');
+          const atual=atualSnap.data();
+          let vencimento=atual.vencimento;
+          if(!vencimento || new Date(vencimento+'T00:00:00')<hoje){
+            const nova=new Date(hoje); nova.setDate(nova.getDate()+30);
+            vencimento=[nova.getFullYear(),String(nova.getMonth()+1).padStart(2,'0'),String(nova.getDate()).padStart(2,'0')].join('-');
+          }
+          const [ano,mes,dia]=vencimento.split('-').map(Number);
+          await updateDoc(doc(db,'usuarios',p.uid),{statusPagamento:'ativo',planoPreferido:String(p.plano||'start'),vencimento,vencimentoEm:new Date(ano,mes-1,dia,23,59,59,999)});
+          await updateDoc(doc(db,'pagamentos_planos',p.id),{status:'aprovado',aprovadoEm:new Date().toISOString(),aprovadoPor:auth.currentUser?.email||''});
+          alert('Pagamento aprovado e plano ativado.'); await carregarPagamentosPlanosAdmin();
+        }catch(e){console.error(e);alert('Não foi possível aprovar: '+e.message);approve.disabled=false;}
+      });
+      reject.addEventListener('click',async()=>{
+        const motivo=prompt('Motivo da recusa (opcional):',''); if(motivo===null)return;
+        reject.disabled=true;
+        try{await updateDoc(doc(db,'pagamentos_planos',p.id),{status:'recusado',motivoRecusa:motivo,recusadoEm:new Date().toISOString(),recusadoPor:auth.currentUser?.email||''});await carregarPagamentosPlanosAdmin();}
+        catch(e){alert('Não foi possível recusar: '+e.message);reject.disabled=false;}
+      });
+      actions.append(approve,reject);card.append(info,actions);lista.append(card);
+    }
+    if(status)status.textContent=`${pendentes.length} pagamento(s) aguardando aprovação.`;
+  } catch(e) {
+    console.error('Erro ao carregar pagamentos de planos:',e);
+    lista.textContent='Erro ao carregar pagamentos. Verifique as regras do Firestore.';
+    if(status)status.textContent=e.message;
+  }
+}
+document.getElementById('neo-admin-atualizar-pagamentos')?.addEventListener('click',carregarPagamentosPlanosAdmin);
+
 onAuthStateChanged(auth, user => {
     if (user && user.email === emailAdmin) {
         mostrarTela("tela-admin-painel");
         carregarClientes();
+        carregarPagamentosPlanosAdmin();
         carregarMarketplaceAdmin();
         carregarPrecosAdmin();
         foodAdminListar();
