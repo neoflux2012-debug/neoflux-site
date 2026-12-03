@@ -956,36 +956,71 @@ document.getElementById('ir-para-recuperar')?.addEventListener('click', (e) => {
 document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 
-// Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
-const NEO_PIX_CHAVE = '61991614509';
-const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
-const NEO_PIX_CIDADE = 'BRASILIA';
+// Pix dos planos: os dados do recebedor vêm da configuração salva pelo administrador.
+const NEO_PIX_CONFIG_REF = doc(db, 'configuracoes', 'pixRecebimento');
+let neoPixConfigCache = null;
+async function neoCarregarConfigPix(force = false) {
+  if (neoPixConfigCache && !force) return neoPixConfigCache;
+  const snap = await getDoc(NEO_PIX_CONFIG_REF);
+  if (!snap.exists()) throw new Error('O administrador ainda não cadastrou os dados de recebimento Pix.');
+  const d = snap.data() || {};
+  const config = {
+    chave: String(d.chavePix || '').trim(),
+    nome: String(d.nomeCompleto || '').trim(),
+    banco: String(d.banco || '').trim(),
+    cidade: String(d.cidade || 'BRASILIA').trim()
+  };
+  if (!config.chave || !config.nome) throw new Error('A configuração Pix está incompleta. Confira a chave e o nome do recebedor no painel administrativo.');
+  neoPixConfigCache = config;
+  return config;
+}
 function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
 function neoPixCrc16(texto) {
   let crc=0xFFFF;
-  for(let i=0;i<texto.length;i++){ crc ^= texto.charCodeAt(i)<<8; for(let j=0;j<8;j++) crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1); }
-  return (crc&0xFFFF).toString(16).toUpperCase().padStart(4,'0');
+  for(let i=0;i<texto.length;i++){ crc ^= texto.charCodeAt(i)<<8; for(let j=0;j<8;j++) crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1); crc &= 0xFFFF; }
+  return crc.toString(16).toUpperCase().padStart(4,'0');
 }
-function neoGerarPayloadPix(valor) {
-  const merchant=neoPixCampo('00','BR.GOV.BCB.PIX')+neoPixCampo('01',NEO_PIX_CHAVE);
-  const nome=NEO_PIX_NOME.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);
-  const cidade=NEO_PIX_CIDADE.slice(0,15);
+function neoGerarPayloadPix(valor, config) {
+  const merchant=neoPixCampo('00','br.gov.bcb.pix')+neoPixCampo('01',config.chave);
+  const nome=config.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);
+  const cidade=(config.cidade || 'BRASILIA').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,15);
   let payload=neoPixCampo('00','01')+neoPixCampo('26',merchant)+neoPixCampo('52','0000')+neoPixCampo('53','986')+neoPixCampo('54',Number(valor).toFixed(2))+neoPixCampo('58','BR')+neoPixCampo('59',nome)+neoPixCampo('60',cidade)+neoPixCampo('62',neoPixCampo('05','***'))+'6304';
   return payload+neoPixCrc16(payload);
 }
-function neoAtualizarPixPlano(valor) {
+async function neoAtualizarPixPlano(valor) {
   if(!Number.isFinite(Number(valor)) || Number(valor)<=0) return;
-  const payload=neoGerarPayloadPix(valor);
-  const campo=document.getElementById('neo-pix-copia-cola'); if(campo) campo.value=payload;
-  const img=document.getElementById('img-qrcode');
-  if(img) img.src='https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(payload);
-  const key=document.querySelector('#tela-pagamento .chave-pix'); if(key) key.textContent=NEO_PIX_CHAVE;
+  const status=document.getElementById('neo-pix-config-status');
+  const campo=document.getElementById('neo-pix-copia-cola');
+  const qr=document.getElementById('img-qrcode');
+  try {
+    const config=await neoCarregarConfigPix(true);
+    const payload=neoGerarPayloadPix(valor,config);
+    if(campo) campo.value=payload;
+    const key=document.querySelector('#tela-pagamento .chave-pix'); if(key) key.textContent=config.chave;
+    const destinatario=document.getElementById('neo-pix-destinatario'); if(destinatario) destinatario.textContent=config.nome;
+    const banco=document.getElementById('neo-pix-banco'); if(banco) banco.textContent=config.banco || 'Não informado';
+    if(qr) {
+      qr.innerHTML='';
+      if(typeof window.QRCode === 'function') new window.QRCode(qr,{text:payload,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel?.M});
+      else throw new Error('Biblioteca de QR Code não carregou. Atualize a página e tente novamente.');
+    }
+    if(status) status.textContent='Pix atualizado com os dados atuais do recebedor.';
+  } catch(e) {
+    console.error('Erro ao gerar Pix do plano:',e);
+    if(campo) campo.value='';
+    if(qr) qr.innerHTML='<p style="color:#b45309;padding:12px">QR Code indisponível. Confira a configuração Pix.</p>';
+    if(status) status.textContent=e.message || 'Não foi possível carregar os dados Pix.';
+  }
 }
 document.getElementById('neo-copiar-pix')?.addEventListener('click', async () => {
   const campo=document.getElementById('neo-pix-copia-cola');
-  if(!campo?.value) return alert('Selecione um plano para gerar o Pix.');
+  if(!campo?.value) return alert('O código Pix ainda não foi gerado. Confira os dados do recebedor e selecione o plano novamente.');
   try { await navigator.clipboard.writeText(campo.value); alert('Código Pix copiado!'); }
-  catch(_) { campo.select(); document.execCommand('copy'); alert('Código Pix copiado!'); }
+  catch(_) {
+    campo.focus(); campo.select(); campo.setSelectionRange(0,campo.value.length);
+    const ok=document.execCommand('copy');
+    alert(ok ? 'Código Pix copiado!' : 'Não foi possível copiar automaticamente. Selecione o código e copie manualmente.');
+  }
 });
 function neoDataPagamentoUI() {
   const b=document.getElementById('btn-ir-para-login');
@@ -1015,10 +1050,11 @@ document.getElementById('neo-enviar-confirmacao')?.addEventListener('click', asy
     const plano=planoAtual || perfil.planoPreferido || localStorage.getItem('neo_plano_selecionado') || 'nao_identificado';
     const enviadoAtual=document.getElementById('neo-pagamento-enviado');
     const pagamentoExistente=enviadoAtual?.dataset.pagamentoId;
+    const pixConfig=await neoCarregarConfigPix(true);
     const dadosPagamento={
       uid:user.uid, email:user.email||perfil.email||'', nomeCliente:perfil.nome||user.displayName||'Cliente',
       plano:String(plano), valor:Number(total.toFixed(2)), nomePagador:nome, dataPagamento:data,
-      chavePix:NEO_PIX_CHAVE, destinatario:NEO_PIX_NOME, banco:'Banco do Brasil',
+      chavePix:pixConfig.chave, destinatario:pixConfig.nome, banco:pixConfig.banco,
       status:'pendente', atualizadoEm:new Date().toISOString()
     };
     if(pagamentoExistente) await updateDoc(doc(db,'pagamentos_planos',pagamentoExistente),dadosPagamento);
@@ -2121,7 +2157,7 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  function tlv(id,value){const v=String(value??'');return id+String(v.length).padStart(2,'0')+v;}
  function crc16(payload){let crc=0xFFFF;for(let i=0;i<payload.length;i++){crc^=payload.charCodeAt(i)<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xFFFF;}return crc.toString(16).toUpperCase().padStart(4,'0');}
  function montarPix(chave,nome,cidade,valor){const nomeLimpo=String(nome||'RECEBEDOR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25)||'RECEBEDOR';const cidadeLimpa=String(cidade||'BRASILIA').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,15)||'BRASILIA';const gui=tlv('00','br.gov.bcb.pix')+tlv('01',chave);let payload=tlv('00','01')+tlv('26',gui)+tlv('52','0000')+tlv('53','986')+(valor>0?tlv('54',valor.toFixed(2)):'')+tlv('58','BR')+tlv('59',nomeLimpo)+tlv('60',cidadeLimpa)+tlv('62',tlv('05','***'))+'6304';return payload+crc16(payload);}
- function atualizarPix(){const metodo=$('pdv-forma-pagamento')?.value;if(metodo!=='PIX')return;const chave=String($('pdv-chave-pix')?.value||configPix.chave||'').trim();const nome=$('pdv-pix-nome')?.value||configPix.nome;const cidade=$('pdv-pix-cidade')?.value||configPix.cidade;const total=totalizarSemPix().total;const ta=$('pdv-pix-copia-cola'),qr=$('pdv-pix-qr');if(!ta||!qr)return;if(!chave){ta.value='Cadastre a chave PIX da empresa para gerar o código.';qr.innerHTML='<p class="pdv-muted">Chave PIX não cadastrada.</p>';return;}const payload=montarPix(chave,nome,cidade,total);ta.value=payload;qr.innerHTML=`<img alt="QR Code PIX" style="width:190px;height:190px;background:#fff;padding:8px;border-radius:8px" src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(payload)}"><p style="color:#aaa;font-size:.8rem">Valor: ${money(total)}</p>`;}
+ function atualizarPix(){const metodo=$('pdv-forma-pagamento')?.value;if(metodo!=='PIX')return;const chave=String($('pdv-chave-pix')?.value||configPix.chave||'').trim();const nome=$('pdv-pix-nome')?.value||configPix.nome;const cidade=$('pdv-pix-cidade')?.value||configPix.cidade;const total=totalizarSemPix().total;const ta=$('pdv-pix-copia-cola'),qr=$('pdv-pix-qr');if(!ta||!qr)return;if(!chave){ta.value='Cadastre a chave PIX da empresa para gerar o código.';qr.innerHTML='<p class="pdv-muted">Chave PIX não cadastrada.</p>';return;}const payload=montarPix(chave,nome,cidade,total);ta.value=payload;qr.innerHTML='';if(typeof window.QRCode==='function'){const box=document.createElement('div');box.style.cssText='display:flex;justify-content:center;background:#fff;padding:8px;border-radius:8px;width:max-content;margin:0 auto';qr.appendChild(box);new window.QRCode(box,{text:payload,width:190,height:190,correctLevel:window.QRCode.CorrectLevel?.M});}else{qr.innerHTML='<p class="pdv-muted">Biblioteca de QR Code não carregou. Atualize a página.</p>'; }qr.insertAdjacentHTML('beforeend',`<p style="color:#aaa;font-size:.8rem">Valor: ${money(total)}</p>`);}
  function totalizarSemPix(){const dias=diasLocacao(),prod=carrinho.reduce((a,i)=>a+valorProduto(i.produto)*i.quantidade*dias,0),caucao=num($('pdv-caucao')?.value),subtotal=prod+num($('pdv-servicos')?.value)+num($('pdv-entrega')?.value)+num($('pdv-montagem')?.value)+num($('pdv-desmontagem')?.value)+caucao;let desconto=num($('pdv-desconto')?.value);if(cupomAplicado&&cupomDetalhes){desconto+=cupomDetalhes.tipo==='percentual'?prod*(Number(cupomDetalhes.valor)||0)/100:(Number(cupomDetalhes.valor)||0);}return {total:Math.max(0,subtotal-Math.min(subtotal,desconto))};}
  async function salvarPix(){const chave=$('pdv-chave-pix')?.value.trim(),nome=$('pdv-pix-nome')?.value.trim(),cidade=$('pdv-pix-cidade')?.value.trim();if(!chave||!nome||!cidade){status('Preencha chave PIX, nome do recebedor e cidade.',true);return;}configPix={chave,nome,cidade};try{const q=await getDocs(query(collection(db,'pdv_config'),where('idSubsite','==',subsiteAtualId)));if(q.empty)await addDoc(collection(db,'pdv_config'),{idSubsite:subsiteAtualId,chavePix:chave,nomePix:nome,cidadePix:cidade,atualizadoEm:new Date()});else await updateDoc(doc(db,'pdv_config',q.docs[0].id),{chavePix:chave,nomePix:nome,cidadePix:cidade,atualizadoEm:new Date()});status('Configuração PIX salva.');}catch(e){console.error(e);status('PIX foi configurado nesta tela, mas o Firebase bloqueou o salvamento. Confira as regras da coleção pdv_config.',true);}atualizarPix();}
  async function carregarPix(){try{const q=await getDocs(query(collection(db,'pdv_config'),where('idSubsite','==',subsiteAtualId)));if(!q.empty){const d=q.docs[0].data();configPix={chave:d.chavePix||'',nome:d.nomePix||'',cidade:d.cidadePix||''};$('pdv-chave-pix').value=configPix.chave;$('pdv-pix-nome').value=configPix.nome;$('pdv-pix-cidade').value=configPix.cidade;}}catch(e){console.warn('Configuração PIX não carregada:',e.message);}}
@@ -2160,7 +2196,7 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  window.neoFluxAbrirPDVFestas = abrirPDV;
  $('pdv-busca-produto')?.addEventListener('input',renderProdutos);['pdv-retirada','pdv-devolucao'].forEach(id=>$(id)?.addEventListener('change',()=>{renderProdutos();renderCarrinho();}));['pdv-logistica-responsavel','pdv-logistica-tipo','pdv-logistica-veiculo','pdv-logistica-km','pdv-logistica-combustivel'].forEach(id=>$(id)?.addEventListener('change',calcularFretePDV));['pdv-logistica-km','pdv-logistica-combustivel'].forEach(id=>$(id)?.addEventListener('input',calcularFretePDV));document.querySelectorAll('.pdv-custo').forEach(el=>el.addEventListener('input',totalizar));['pdv-pago-agora','pdv-parcelas'].forEach(id=>$(id)?.addEventListener('input',totalizar));$('pdv-forma-pagamento')?.addEventListener('change',()=>{const metodo=$('pdv-forma-pagamento').value;const show=metodo==='PIX';$('pdv-pix-config').style.display=show?'block':'none';const det=$('pdv-pagamento-detalhes');if(det){if(metodo==='Pagamento misto'){det.innerHTML='<div class="pdv-duo"><div><label class="pdv-label">1ª forma</label><select id="pdv-misto-forma1" class="pdv-input"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 1 (R$)</label><input id="pdv-misto-valor1" class="pdv-input" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">2ª forma</label><select id="pdv-misto-forma2" class="pdv-input"><option>Dinheiro</option><option>PIX</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 2 (R$)</label><input id="pdv-misto-valor2" class="pdv-input" type="number" min="0" step="0.01" value="0"></div></div><p class="pdv-muted">A soma dos valores mistos será registrada como pagamento recebido.</p>';['pdv-misto-valor1','pdv-misto-valor2'].forEach(id=>$(id)?.addEventListener('input',()=>{const a=num($('pdv-misto-valor1')?.value),b=num($('pdv-misto-valor2')?.value);$('pdv-pago-agora').value=(a+b).toFixed(2);totalizar();}));}else{det.innerHTML=metodo==='Link de pagamento'?'<p class="pdv-muted">Cole abaixo o link gerado pelo seu provedor de pagamento. O sistema não cobra automaticamente.</p>':metodo==='Transferência'?'<p class="pdv-muted">Informe os dados da transferência nas observações, se necessário.</p>':'';}}totalizar();});
  $('pdv-aplicar-cupom')?.addEventListener('click',async()=>{const codigo=String($('pdv-cupom')?.value||'').trim().toUpperCase();if(!codigo){cupomAplicado=false;cupomDetalhes=null;totalizar();status('Digite o código do cupom.',true);return;}try{if(!subsiteAtualId)throw new Error('Empresa não identificada.');const snap=await getDocs(query(collection(db,'cupons_festas'),where('idSubsite','==',subsiteAtualId)));const docCupom=snap.docs.find(d=>String(d.data().codigo||'').trim().toUpperCase()===codigo);if(!docCupom)throw new Error('Cupom não encontrado.');const c=docCupom.data();if(c.ativo===false)throw new Error('Este cupom está desativado.');if(c.validade&&c.validade<hojeISO())throw new Error('Este cupom está vencido.');if(Number(c.limiteUsos)>0&&Number(c.usos||0)>=Number(c.limiteUsos))throw new Error('Este cupom atingiu o limite de usos.');const valor=Number(c.valor)||0;if(valor<=0)throw new Error('O cupom está sem um desconto válido.');cupomDetalhes={id:docCupom.id,codigo,tipo:c.tipo==='fixo'?'fixo':'percentual',valor};cupomAplicado=true;totalizar();status(`Cupom ${codigo} aplicado: ${cupomDetalhes.tipo==='percentual'?`${valor}%` : money(valor)} de desconto.`);}catch(e){cupomAplicado=false;cupomDetalhes=null;totalizar();status(e.message||'Não foi possível validar o cupom.',true);}});
- $('pdv-toggle-pix-config')?.addEventListener('click',()=>{$('pdv-pix-config-conteudo').hidden=!$('pdv-pix-config-conteudo').hidden;});$('pdv-toggle-pix-pagamento')?.addEventListener('click',()=>{$('pdv-pix-pagamento-conteudo').hidden=!$('pdv-pix-pagamento-conteudo').hidden;atualizarPix();});$('pdv-salvar-pix')?.addEventListener('click',salvarPix);$('pdv-copiar-pix')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pdv-pix-copia-cola').value);status('Código PIX copiado.');}catch(e){$('pdv-pix-copia-cola').select();status('Selecione e copie o código PIX manualmente.',true);}});
+ $('pdv-toggle-pix-config')?.addEventListener('click',()=>{$('pdv-pix-config-conteudo').hidden=!$('pdv-pix-config-conteudo').hidden;});$('pdv-toggle-pix-pagamento')?.addEventListener('click',()=>{$('pdv-pix-pagamento-conteudo').hidden=!$('pdv-pix-pagamento-conteudo').hidden;atualizarPix();});$('pdv-salvar-pix')?.addEventListener('click',salvarPix);$('pdv-copiar-pix')?.addEventListener('click',async()=>{const campo=$('pdv-pix-copia-cola');if(!campo?.value)return status('Gere o código PIX antes de copiar.',true);try{await navigator.clipboard.writeText(campo.value);status('Código PIX copiado.');}catch(e){campo.focus();campo.select();campo.setSelectionRange(0,campo.value.length);const ok=document.execCommand('copy');status(ok?'Código PIX copiado.':'Não foi possível copiar automaticamente. Selecione e copie manualmente.',!ok);}});
  $('pdv-finalizar-locacao')?.addEventListener('click',finalizar);$('pdv-emitir-comprovante')?.addEventListener('click',()=>{if(ultimaLocacao)abrirDocumento(ultimaLocacao);else status('Finalize uma locação antes de emitir o comprovante.',true);});$('pdv-gerar-contrato')?.addEventListener('click',async()=>{if(!ultimaLocacao){status('Finalize uma locação antes de gerar o contrato.',true);return;}try{await addDoc(collection(db,'contratos'),{idSubsite:subsiteAtualId,idFesta:ultimaLocacao.id,cliente:ultimaLocacao.nome,telefone:ultimaLocacao.telefone,cpf:ultimaLocacao.cpf,dataRetirada:ultimaLocacao.dataRetirada,dataDevolucao:ultimaLocacao.dataDevolucao,itens:ultimaLocacao.itens,valorTotal:ultimaLocacao.total,observacoes:ultimaLocacao.observacoes,criadoEm:new Date(),origem:'pdv'});abrirDocumento(ultimaLocacao);status('Contrato registrado e documento aberto para impressão. Revise os termos jurídicos antes de usar como contrato definitivo.');}catch(e){console.error(e);status('Não foi possível salvar o contrato no Firebase: '+e.message,true);}});
 })();
 
