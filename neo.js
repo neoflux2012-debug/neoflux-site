@@ -3834,33 +3834,50 @@ window.aplicarTraducaoFVM = function(config) {
 };
 
 window.resetarTraducaoFVM = function() {
-    document.getElementById('titulo-card-1').textContent = 'Festas';
-    document.getElementById('titulo-card-2').textContent = 'Catálogo';
-    document.getElementById('titulo-card-3').textContent = 'Kits';
-    document.getElementById('titulo-card-4').textContent = 'Orçamento Inteligente';
-    document.getElementById('titulo-lista-festas').textContent = 'Próximas Festas';
-    document.getElementById('btn-agendar-festa').textContent = 'Agendar Festa';
+    // Alguns layouts/subsites não possuem todos os elementos FVM.
+    // Atualize somente os elementos que realmente existem no HTML atual.
+    const definirTexto = (id, texto) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.textContent = texto;
+    };
 
-    const tituloReuniao = document.getElementById('titulo-card-reuniao');
-    if (tituloReuniao) tituloReuniao.textContent = 'Reuniões';
+    const definirDisplay = (id, valor) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.style.display = valor;
+    };
 
-    document.getElementById('div-festa-cpf').style.display = 'block';
-    document.getElementById('festa-cpf').required = true;
-    document.getElementById('label-festa-tema').textContent = "Tema (ou escolha um Kit salvo):";
-    document.getElementById('label-festa-local').textContent = "Localização:";
-    document.getElementById('label-festa-pecas').textContent = "Peças (Selecione no Catálogo):";
-    document.getElementById('btn-salvar-festa').textContent = "Agendar";
+    const definirRequired = (id, valor) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.required = valor;
+    };
 
-    document.getElementById('titulo-modal-kit').textContent = "Gerador de Kit";
-    document.getElementById('label-kit-nome').textContent = "Nome do Kit:";
-    document.getElementById('label-kit-modelo').textContent = "Modelo do Kit:";
-    document.getElementById('label-orc-kit').textContent = "Selecione um kit cadastrado:";
+    definirTexto('titulo-card-1', 'Festas');
+    definirTexto('titulo-card-2', 'Catálogo');
+    definirTexto('titulo-card-3', 'Kits');
+    definirTexto('titulo-card-4', 'Orçamento Inteligente');
+    definirTexto('titulo-lista-festas', 'Próximas Festas');
+    definirTexto('btn-agendar-festa', 'Agendar Festa');
+    definirTexto('titulo-card-reuniao', 'Reuniões');
+
+    definirDisplay('div-festa-cpf', 'block');
+    definirRequired('festa-cpf', true);
+    definirTexto('label-festa-tema', 'Tema (ou escolha um Kit salvo):');
+    definirTexto('label-festa-local', 'Localização:');
+    definirTexto('label-festa-pecas', 'Peças (Selecione no Catálogo):');
+    definirTexto('btn-salvar-festa', 'Agendar');
+
+    definirTexto('titulo-modal-kit', 'Gerador de Kit');
+    definirTexto('label-kit-nome', 'Nome do Kit:');
+    definirTexto('label-kit-modelo', 'Modelo do Kit:');
+    definirTexto('label-orc-kit', 'Selecione um kit cadastrado:');
 
     const tituloOrcReset = document.getElementById('titulo-modal-orcamento');
     if (tituloOrcReset) tituloOrcReset.innerHTML = `<i data-lucide="sparkles" style="color: #8a2be2; width: 26px;"></i> Orçamento Inteligente`;
-    
+
     const textoAjudaOrcReset = document.getElementById('texto-ajuda-orcamento');
     if (textoAjudaOrcReset) textoAjudaOrcReset.innerHTML = `<i data-lucide="bot" style="width: 14px; vertical-align: middle; color: #8a2be2;"></i> O <strong>Neo Wave</strong> vai montar uma mensagem pronta com os dados reais do kit escolhido.`;
+
+    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
 };
 // NEO FLUX MARKETPLACE - VITRINES, PESQUISA E SELETOR
 (function iniciarMarketplaceCompleto(){
