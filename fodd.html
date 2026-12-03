@@ -121,85 +121,74 @@
         </section>
 
         <!-- ORDEM DE CHEGADA -->
-        <section class="page" id="pedidos">
+<section class="page" id="pedidos">
 
-            <div class="module-heading">
-                <div>
-                    <h2>Ordem de Chegada</h2>
-                    <p>Organize os pedidos e acompanhe o preparo.</p>
-                </div>
+    <div class="module-heading">
+        <div>
+            <h3>Controle de pedidos</h3>
+            <p>Organize os pedidos por ordem de chegada.</p>
+        </div>
 
-                <div class="module-actions">
-                    <button type="button" class="secondary-button" id="btn-modo-tv">
-                        <i data-lucide="monitor"></i> Modo TV
-                    </button>
+        <div>
+            <button class="secondary-button" id="btn-modo-tv" type="button">
+                <i data-lucide="monitor"></i> Modo TV
+            </button>
 
-                    <button type="button" class="primary-button" id="btn-novo-pedido">
-                        <i data-lucide="plus"></i> Novo pedido
-                    </button>
-                </div>
+            <button class="primary-button" id="btn-novo-pedido" type="button">
+                <i data-lucide="plus"></i> Novo pedido
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span>Recebidos</span>
+            <h3 id="pedidos-recebidos">0</h3>
+        </div>
+        <div class="stat-card">
+            <span>Em preparo</span>
+            <h3 id="pedidos-preparo">0</h3>
+        </div>
+        <div class="stat-card">
+            <span>Feitos</span>
+            <h3 id="pedidos-feitos">0</h3>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="cardapio-filtros">
+            <input type="search" id="buscar-pedido"
+                placeholder="Buscar por senha ou cliente...">
+
+            <select id="filtro-pedidos">
+                <option value="">Todos os pedidos</option>
+                <option value="recebido">Recebidos</option>
+                <option value="preparo">Em preparo</option>
+                <option value="feito">Feitos</option>
+            </select>
+        </div>
+
+        <div class="pedidos-kanban">
+
+            <div class="pedido-coluna">
+                <h3>Recebidos <span id="contador-recebidos">0</span></h3>
+                <div id="lista-recebidos"></div>
             </div>
 
-            <div class="stats-grid pedidos-stats">
-                <div class="stat-card">
-                    <div class="stat-icon purple"><i data-lucide="clipboard-list"></i></div>
-                    <span>Recebidos</span>
-                    <h3 id="pedidos-recebidos">0</h3>
-                </div>
-
-                <div class="stat-card">
-                    <div class="stat-icon orange"><i data-lucide="cooking-pot"></i></div>
-                    <span>Em preparo</span>
-                    <h3 id="pedidos-preparo">0</h3>
-                </div>
-
-                <div class="stat-card">
-                    <div class="stat-icon green"><i data-lucide="check-circle"></i></div>
-                    <span>Feitos hoje</span>
-                    <h3 id="pedidos-feitos">0</h3>
-                </div>
+            <div class="pedido-coluna">
+                <h3>Em preparo <span id="contador-preparo">0</span></h3>
+                <div id="lista-preparo"></div>
             </div>
 
-            <div class="pedidos-filtros">
-                <input type="search" id="buscar-pedido" placeholder="Buscar por senha ou cliente...">
-
-                <select id="filtro-pedidos">
-                    <option value="ativos">Pedidos em andamento</option>
-                    <option value="todos">Todos os pedidos de hoje</option>
-                    <option value="recebido">Recebidos</option>
-                    <option value="preparo">Em preparo</option>
-                    <option value="feito">Feitos</option>
-                </select>
+            <div class="pedido-coluna">
+                <h3>Feitos <span id="contador-feitos">0</span></h3>
+                <div id="lista-feitos"></div>
             </div>
 
-            <div class="pedidos-colunas">
+        </div>
+    </div>
 
-                <div class="pedidos-coluna">
-                    <div class="coluna-titulo recebido">
-                        <h3>Recebidos</h3>
-                        <span id="contador-recebidos">0</span>
-                    </div>
-                    <div id="lista-recebidos" class="lista-pedidos"></div>
-                </div>
-
-                <div class="pedidos-coluna">
-                    <div class="coluna-titulo preparo">
-                        <h3>Em preparo</h3>
-                        <span id="contador-preparo">0</span>
-                    </div>
-                    <div id="lista-preparo" class="lista-pedidos"></div>
-                </div>
-
-                <div class="pedidos-coluna">
-                    <div class="coluna-titulo feito">
-                        <h3>Feitos</h3>
-                        <span id="contador-feitos">0</span>
-                    </div>
-                    <div id="lista-feitos" class="lista-pedidos"></div>
-                </div>
-
-            </div>
-        </section>
+</section>
 
         <!-- CARDÁPIO -->
         <section class="page" id="cardapio">
