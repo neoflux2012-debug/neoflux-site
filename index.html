@@ -578,15 +578,14 @@ body.logistica-open{overflow:hidden!important}
             Pague com Pix escaneando o QR Code abaixo:
         </p>
 
-        <img id="img-qrcode" src="./qrcode.png" alt="QR Code Pix"><p style="color:#aaa;font-size:.85rem;margin:8px 0">Destinatário: <strong style="color:white">Jorge Guilherme Araujo do Valle</strong><br>Banco: <strong style="color:white">Banco do Brasil</strong></p>
+        <img id="img-qrcode" alt="QR Code Pix" style="width:240px;height:240px;max-width:100%;object-fit:contain;background:#fff;border-radius:10px;padding:8px"><p style="color:#aaa;font-size:.85rem;margin:8px 0">Destinatário: <strong id="neo-pix-destinatario" style="color:white">Carregando...</strong><br>Banco: <strong id="neo-pix-banco" style="color:white">Carregando...</strong></p>
 
         <p style="margin: 0 0 6px 0; color: #888; font-size: 0.85rem;">
             Chave Pix (Telefone):
         </p>
 
-        <p class="chave-pix" style="margin: 0;">
-            61991614509
-        </p>
+        <p class="chave-pix" style="margin: 0;">Carregando...</p>
+        <p id="neo-pix-config-status" role="status" style="font-size:.8rem;color:#ffbf69;margin:8px 0 0"></p>
     </div>
 
     <!-- NOVO CARD DE IMPLANTAÇÃO -->
@@ -2668,7 +2667,7 @@ body.logistica-open{overflow:hidden!important}
       }, true);
     })();
     </script>
-    <script type="module" src="./neo.js?v=pdv-frete-logistica-rotas-historico-20261203-5"></script>
+    <script type="module" src="./neo.js?v=pix-dinamico-20261203-1"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
