@@ -1,0 +1,176 @@
+/* Neo Flux | Redesign visual do PDV de Festas
+   Camada exclusivamente visual: preserva IDs, campos, botões e fluxo JavaScript. */
+#festas-pdv {
+  --pdv-bg: #0b1020;
+  --pdv-panel: #111a2d;
+  --pdv-panel-2: #151f35;
+  --pdv-line: rgba(148, 163, 184, .18);
+  --pdv-text: #eef4ff;
+  --pdv-muted: #98a8c2;
+  --pdv-cyan: #00d2ff;
+  --pdv-purple: #8a2be2;
+  color: var(--pdv-text) !important;
+  background: radial-gradient(ellipse at 0% 0%, rgba(0,210,255,.10), transparent 36%), radial-gradient(ellipse at 100% 0%, rgba(138,43,226,.12), transparent 34%), var(--pdv-bg) !important;
+  border: 1px solid var(--pdv-line) !important;
+  border-radius: 20px !important;
+  padding: clamp(14px, 2.2vw, 28px) !important;
+  margin: 0 0 32px !important;
+  box-shadow: 0 18px 55px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.035);
+  position: relative;
+  isolation: isolate;
+}
+#festas-pdv:not([hidden]) { display: block; }
+#festas-pdv > div:first-child {
+  padding: 4px 2px 20px;
+  margin-bottom: 20px !important;
+  border-bottom: 1px solid var(--pdv-line);
+  align-items: center !important;
+}
+#festas-pdv > div:first-child > div:first-child::before {
+  content: "NEO FLUX  /  OPERAÇÃO";
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(0,210,255,.28);
+  border-radius: 999px;
+  background: rgba(0,210,255,.08);
+  color: var(--pdv-cyan);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+#festas-pdv > div:first-child span { color: var(--pdv-cyan) !important; }
+#festas-pdv > div:first-child h2 {
+  color: var(--pdv-text) !important;
+  font-size: clamp(1.45rem, 2.2vw, 2rem) !important;
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+#festas-pdv > div:first-child p { color: var(--pdv-muted) !important; }
+#festas-pdv > div:first-child button {
+  min-height: 42px;
+  border: 1px solid var(--pdv-line) !important;
+  border-radius: 10px !important;
+  background: var(--pdv-panel-2) !important;
+  color: var(--pdv-text) !important;
+}
+#festas-pdv > div:nth-child(2) {
+  display: grid !important;
+  grid-template-columns: minmax(290px, 1.08fr) minmax(260px, .92fr) minmax(280px, .98fr) !important;
+  gap: 16px !important;
+  align-items: start !important;
+}
+#festas-pdv > div:nth-child(2) > div {
+  min-width: 0;
+  padding: 18px !important;
+  border: 1px solid var(--pdv-line) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(160deg, rgba(255,255,255,.035), transparent 45%), var(--pdv-panel) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.16);
+}
+#festas-pdv > div:nth-child(2) > div > h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--pdv-text) !important;
+  font-size: 1rem !important;
+  font-weight: 750;
+  padding-bottom: 13px;
+  margin-bottom: 14px !important;
+  border-bottom: 1px solid var(--pdv-line);
+}
+#festas-pdv .pdv-label {
+  color: #b8c6dc !important;
+  font-size: .76rem !important;
+  font-weight: 650;
+  letter-spacing: .015em;
+  margin: 11px 0 6px !important;
+}
+#festas-pdv .pdv-input {
+  min-height: 42px;
+  padding: 10px 12px !important;
+  border: 1px solid rgba(148,163,184,.24) !important;
+  border-radius: 9px !important;
+  background: #0b1324 !important;
+  color: var(--pdv-text) !important;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+#festas-pdv .pdv-input::placeholder { color: #71819c !important; }
+#festas-pdv .pdv-input:focus {
+  border-color: var(--pdv-cyan) !important;
+  box-shadow: 0 0 0 3px rgba(0,210,255,.12) !important;
+  background: #0d172b !important;
+}
+#festas-pdv .pdv-duo { gap: 9px !important; }
+#festas-pdv .pdv-muted { color: var(--pdv-muted) !important; line-height: 1.5; }
+#festas-pdv .pdv-link {
+  color: var(--pdv-cyan) !important;
+  font-size: .84rem;
+  text-decoration: none;
+}
+#festas-pdv .pdv-link:hover { color: #8beaff !important; text-decoration: underline; }
+#festas-pdv .pdv-product {
+  padding: 12px !important;
+  border: 1px solid var(--pdv-line) !important;
+  border-radius: 11px !important;
+  background: #0c1527 !important;
+  color: var(--pdv-text);
+}
+#festas-pdv .pdv-product button,
+#festas-pdv button.botao-principal {
+  min-height: 38px;
+  border-radius: 9px !important;
+  font-weight: 700;
+  letter-spacing: .005em;
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+#festas-pdv button.botao-principal:hover,
+#festas-pdv .pdv-product button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+#festas-pdv button:focus-visible { outline: 3px solid rgba(0,210,255,.42); outline-offset: 2px; }
+#festas-pdv > div:nth-child(2) > div:nth-child(2) #pdv-carrinho {
+  min-height: 92px;
+  padding: 10px;
+  border: 1px dashed rgba(148,163,184,.22);
+  border-radius: 10px;
+  background: rgba(5,10,20,.25);
+}
+#festas-pdv #pdv-total,
+#festas-pdv .pdv-total-final strong { color: var(--pdv-cyan) !important; font-size: 1.22rem; }
+#festas-pdv .pdv-total-row { color: #b8c6dc !important; }
+#festas-pdv #pdv-status { padding: 10px 12px; border-radius: 9px; background: rgba(0,210,255,.06); }
+#festas-pdv #pdv-logistica-loja-campos,
+#festas-pdv #pdv-pix-config-conteudo,
+#festas-pdv #pdv-pix-pagamento-conteudo {
+  padding-top: 8px;
+}
+#festas-pdv #pdv-pix-config-conteudo,
+#festas-pdv #pdv-pix-pagamento-conteudo,
+#festas-pdv #pdv-pagamento-detalhes {
+  border-top: 1px solid var(--pdv-line);
+  margin-top: 12px;
+}
+#festas-pdv #pdv-finalizar-locacao {
+  background: linear-gradient(105deg, var(--pdv-cyan), var(--pdv-purple)) !important;
+  color: #06101d !important;
+  box-shadow: 0 8px 22px rgba(0,210,255,.16);
+}
+#festas-pdv #pdv-emitir-comprovante,
+#festas-pdv #pdv-gerar-contrato {
+  border: 1px solid var(--pdv-line) !important;
+  background: #1a2942 !important;
+  color: var(--pdv-text) !important;
+}
+#festas-pdv [hidden] { display: none !important; }
+@media (max-width: 1180px) {
+  #festas-pdv > div:nth-child(2) { grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr) !important; }
+  #festas-pdv > div:nth-child(2) > div:nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  #festas-pdv { padding: 13px !important; border-radius: 14px !important; }
+  #festas-pdv > div:nth-child(2) { grid-template-columns: minmax(0, 1fr) !important; }
+  #festas-pdv > div:nth-child(2) > div:nth-child(3) { grid-column: auto; }
+  #festas-pdv > div:first-child { align-items: flex-start !important; }
+  #festas-pdv .pdv-duo { grid-template-columns: minmax(0, 1fr) !important; }
+}
