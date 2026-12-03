@@ -4489,17 +4489,13 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
    if(!nomePagamento||!dataPagamento)return alert('Informe o nome usado no pagamento e a data.');
    const planos={silver:{nome:'Destaque Silver',valorCentavos:1999,dias:7,impressoesDia:20},gold:{nome:'Destaque Gold',valorCentavos:3999,dias:20,impressoesDia:90},diamond:{nome:'Destaque Platinum',valorCentavos:6999,dias:30,impressoesDia:200}};
    const plano=planos[document.getElementById('booster-plano')?.value||'silver'];
+   if(!plano)return alert('Selecione um plano Booster válido.');
    if(btn)btn.disabled=true;
    if(msg)msg.textContent='Registrando solicitação...';
    try{
-     // Evita duplicar pedido pendente para a mesma vitrine
-     const dup=await getDocs(query(collection(db,'marketplaceBoosterPedidos'),
-        where('idSubsite','==',id), where('status','==','pendente')));
-     if(!dup.empty){
-        if(msg)msg.textContent='Já existe uma solicitação pendente para esta vitrine. Aguarde a análise do administrador.';
-        if(btn)btn.disabled=false;
-        return;
-     }
+     // Não consultar/listar pedidos antes de criar: essa consulta exige permissão
+     // de listagem na coleção e era a causa provável do erro de permissões.
+     // A regra Firestore abaixo valida a propriedade da vitrine no servidor.
 
      const subSnap=await getDoc(doc(db,'subsites',id));
      const pubSnap=await getDoc(doc(db,'marketplacePublicos',id));
@@ -4524,7 +4520,10 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
      alert('Solicitação '+r.id+' registrada!\n\nO administrador vai conferir o Pix manualmente. Você receberá os benefícios do plano após a aprovação.');
      setTimeout(()=>{const m=document.getElementById('modal-booster-pix'); if(m)m.style.display='none';},1200);
    }catch(e){
-     if(msg)msg.textContent='Erro: '+e.message;
+     console.error('[Booster] Falha ao registrar solicitação:', e);
+     if(msg)msg.textContent = e?.code === 'permission-denied'
+       ? 'O Firebase bloqueou o envio. Confira se as regras marketplaceBoosterPedidos foram publicadas e se você é dono desta vitrine.'
+       : 'Erro ao registrar solicitação: '+(e?.message||'erro desconhecido');
    }finally{
      if(btn)btn.disabled=false;
    }
