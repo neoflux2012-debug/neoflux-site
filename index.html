@@ -303,12 +303,12 @@
                     <span>Uma plataforma adaptada para outros tipos de negócio.</span>
                     <em>Ver planos FVM <i data-lucide="arrow-right"></i></em>
                 </button>
-                <button type="button" class="area-negocio-card area-indisponivel" disabled aria-disabled="true">
-                    <span class="area-negocio-icon"><i data-lucide="utensils"></i></span>
-                    <strong>Restaurante</strong>
-                    <span>Planos Food para restaurantes e alimentação.</span>
-                    <em>Em breve</em>
-                </button>
+               <button type="button" class="area-negocio-card" data-area="restaurante">
+    <span class="area-negocio-icon"><i data-lucide="utensils"></i></span>
+    <strong>Restaurante</strong>
+    <span>Gestão completa para restaurantes, lanchonetes e alimentação.</span>
+    <em>Ver planos Food <i data-lucide="arrow-right"></i></em>
+</button>
             </div>
 
             <div id="painel-planos-segmento" hidden>
@@ -2767,10 +2767,7 @@
     var subtitulo = document.getElementById('subtitulo-escolha-plano');
     var selo = document.getElementById('selo-segmento');
 
-    if (area === 'restaurante') {
-      window.alert('Os planos para Restaurante estarão disponíveis em breve.');
-      return;
-    }
+    if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') return;
     if (area !== 'festas' && area !== 'fvm') return;
     if (!seletor || !painel || !festas || !fvm) {
       console.error('Não foi possível abrir os planos: elementos da área não encontrados.');
