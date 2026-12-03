@@ -567,6 +567,35 @@
    lucide.createIcons()
   </script>
  
+
+  <section id="admin-pix-config" hidden style="max-width:1200px;margin:24px auto;padding:22px;background:#11131a;border:1px solid #303543;border-radius:14px;color:#fff">
+    <h2 style="color:#00d2ff">Configuração de recebimento Pix</h2>
+    <p style="color:#aab2c2">Defina a chave, o nome e o banco que serão usados para gerar o QR Code e o código Pix copia e cola dos pagamentos de planos.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <label>Chave Pix
+        <input id="pix-admin-chave" type="text" maxlength="120" autocomplete="off" placeholder="CPF, CNPJ, telefone, e-mail ou chave aleatória" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:8px;background:#090b10;color:#fff;border:1px solid #454957">
+      </label>
+      <label>Nome completo de quem vai receber
+        <input id="pix-admin-nome" type="text" maxlength="120" autocomplete="name" placeholder="Nome completo do titular" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:8px;background:#090b10;color:#fff;border:1px solid #454957">
+      </label>
+      <label>Banco do destinatário
+        <input id="pix-admin-banco" type="text" maxlength="100" placeholder="Nome do banco" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:8px;background:#090b10;color:#fff;border:1px solid #454957">
+      </label>
+    </div>
+    <div style="margin-top:18px;padding:16px;border:1px solid #34343d;border-radius:10px">
+      <h3 style="margin:0 0 8px;color:#b78aff">Proteção por código de 6 dígitos</h3>
+      <p id="pix-admin-pin-instrucao" style="color:#aab2c2">Na primeira alteração, cadastre um código de 6 dígitos. Nas próximas alterações, informe o mesmo código.</p>
+      <label>Código de 6 dígitos
+        <input id="pix-admin-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" style="display:block;width:180px;max-width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:8px;background:#090b10;color:#fff;border:1px solid #454957">
+      </label>
+      <label id="pix-admin-pin-confirm-wrap" style="display:none;margin-top:12px">Confirme o código de 6 dígitos
+        <input id="pix-admin-pin-confirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" style="display:block;width:180px;max-width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:8px;background:#090b10;color:#fff;border:1px solid #454957">
+      </label>
+    </div>
+    <button type="button" id="pix-admin-salvar" class="botao-principal" style="margin-top:16px">Salvar dados de recebimento Pix</button>
+    <p id="pix-admin-status" role="status" style="color:#aab2c2"></p>
+  </section>
+
   <section id="admin-pagamentos-planos" style="max-width:1200px;margin:24px auto;padding:22px;background:#11131a;border:1px solid #303543;border-radius:14px;color:#fff">
     <h2 style="color:#00d2ff">Pagamentos de planos — aprovação</h2>
     <p style="color:#aab2c2">Confirmações Pix enviadas pelos clientes. Confira o pagamento no banco antes de aprovar.</p>
@@ -574,7 +603,7 @@
     <p id="neo-admin-pagamentos-status" role="status" style="color:#aab2c2"></p>
     <div id="neo-admin-pagamentos-lista"></div>
   </section>
-  <script src="./admin.js" type="module">
+  <script src="./admin.js?v=pix-config-20261203-1" type="module">
   </script>
  <script src="./theme-toggle.js?v=2"></script>
 </body>
