@@ -868,7 +868,7 @@ async function carregarMarketplaceAdmin() {
                 marketEl("strong", item.nomeVitrine || item.idSubsite || "Vitrine"),
                 marketEl(
                     "p",
-                    `${item.nomeCliente || "Cliente"} • ${item.status || "—"} • R$ ${((item.valorCentavos || 1000) / 100).toFixed(2)} • ${item.dias || 14} dias • ${marketData(item.criadoEm)}`
+                    `${item.nomeCliente || "Cliente"} • ${item.plano || "Booster"} • ${item.status || "—"} • R$ ${((item.valorCentavos || 1000) / 100).toFixed(2)} • ${item.dias || 14} dias • Pagador: ${item.nomePagador || "—"} • Pagamento: ${item.dataPagamento || "—"} • ${marketData(item.criadoEm)}`
                 )
             );
 
@@ -878,7 +878,7 @@ async function carregarMarketplaceAdmin() {
                 aprovar.addEventListener("click", async () => {
                     if (!marketAdminAutorizado()) return;
 
-                    if (!confirm("Você conferiu o Pix no banco? Ativar Booster por 14 dias?")) return;
+                    if (!confirm(`Você conferiu o Pix no banco? Ativar ${item.plano || "Booster"} por ${item.dias || 14} dias?`)) return;
 
                     aprovar.disabled = true;
 
@@ -895,11 +895,18 @@ async function carregarMarketplaceAdmin() {
                         }
 
                         const inicio = new Date();
-                        const fim = new Date(inicio.getTime() + 14 * 86400000);
+                        const fim = new Date(inicio.getTime() + Number(item.dias || 14) * 86400000);
 
                         const batch = writeBatch(db);
 
-                        batch.update(refVitrine, { boosterAte: fim });
+                        batch.update(refVitrine, {
+                            boosterAte: fim,
+                            boosterPlano: item.plano || "Booster",
+                            boosterImpressoesDia: Number(item.impressoesDia || 20),
+                            boosterSelo: true,
+                            boosterRainbow: true,
+                            boosterAtivoEm: inicio
+                        });
                         batch.update(snap.ref, {
                             status: "aprovado",
                             aprovadoEm: inicio,
