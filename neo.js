@@ -479,14 +479,15 @@ async function neoCriarTesteGratis(uid, plano) {
             trialActivatedAt: inicio,
             atualizadoEm: inicio
         };
+// O teste grátis só pode ser ativado em um cadastro já existente.
+if (!snap.exists()) {
+    throw new Error(
+        'Cadastro não encontrado. Faça seu cadastro antes de ativar o teste grátis.'
+    );
+}
 
-        // Se o documento não existir, a operação será CREATE, não UPDATE.
-        // Incluímos os dados básicos necessários para criar um perfil utilizável.
-        if (!snap.exists()) {
-            atualizacao.nome = nomePerfil;
-            atualizacao.email = emailPerfil;
-        }
-
+// Atualiza somente o documento do próprio usuário.
+transaction.update(ref, atualizacao);
         transaction.set(ref, atualizacao, { merge: true });
 
         return {
