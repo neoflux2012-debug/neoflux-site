@@ -4302,26 +4302,28 @@ async function carregarCatalogo() {
     if (!lista || !subsiteAtualId) return;
     lista.textContent = 'Carregando...';
     try {
-        const snap = await getDocs(query(collection(db, 'catalogo'), where('idSubsite','==',subsiteAtualId)));
+        const snap = await getDocs(query(collection(db, 'catalogo'), where('idSubsite', '==', subsiteAtualId)));
+        const itens = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+        const soma = campo => itens.reduce((t,p) => t + Math.max(0, Number(p[campo]) || 0), 0);
+        if (neoEl('estoque-kpi-total')) neoEl('estoque-kpi-total').textContent = itens.reduce((t,p)=>t+(Number(p.quantidadeTotal ?? p.quantidade)||0),0);
+        if (neoEl('estoque-kpi-disponiveis')) neoEl('estoque-kpi-disponiveis').textContent = soma('quantidade');
+        if (neoEl('estoque-kpi-reservados')) neoEl('estoque-kpi-reservados').textContent = soma('quantidadeReservada');
+        if (neoEl('estoque-kpi-circulacao')) neoEl('estoque-kpi-circulacao').textContent = soma('quantidadeCirculacao');
+        const termo = neoTexto(neoEl('estoque-busca')?.value).toLowerCase();
+        const filtrados = itens.filter(p => [p.nome,p.sku,p.codigoBarras,p.categoria,p.subcategoria].some(v => String(v||'').toLowerCase().includes(termo)));
         lista.replaceChildren();
-        if (snap.empty) lista.textContent = 'Nenhuma peça cadastrada.';
-        snap.forEach(reg => {
-            const p = reg.data();
+        if (!filtrados.length) { lista.textContent = itens.length ? 'Nenhum item corresponde à busca.' : 'Nenhuma peça cadastrada.'; return; }
+        filtrados.forEach(p => {
             const li = document.createElement('li');
-            li.style.cssText='padding:12px;border:1px solid #333;border-radius:10px;margin:8px 0;background:#191919;';
-            li.innerHTML = `<strong>${neoSeguro(p.nome)}</strong> <small style="color:#aaa">${neoSeguro(p.categoria)}</small><div style="color:#00d2ff;margin:6px 0">Disponíveis: ${neoInteiro(p.quantidade)||0}</div>`;
-            const btn = document.createElement('button');
-            btn.type='button'; btn.textContent='Selecionar para movimentação';
-            btn.className='botao-principal'; btn.style.cssText='width:auto;padding:8px 12px;';
-            btn.addEventListener('click',()=>neoSelecionarPeca(reg.id,p));
-            li.appendChild(btn);
-            if (neoQRPlanos.has(planoAtual)) {
-                const qr = document.createElement('button'); qr.type='button';
-                qr.textContent='Gerar QR do modelo'; qr.style.cssText='margin-left:8px;padding:8px;background:#44216b;color:white;border:0;border-radius:6px;cursor:pointer;';
-                qr.addEventListener('click',()=>neoMostrarQR(reg.id,p.nome));
-                li.appendChild(qr);
-            }
-            lista.appendChild(li);
+            li.style.cssText='padding:13px;border:1px solid #333;border-radius:10px;margin:8px 0;background:#191919;color:white;';
+            const disponivel = Number(p.quantidade)||0;
+            const fotos = Array.isArray(p.fotos) ? p.fotos : (p.foto ? [p.foto] : []);
+            li.innerHTML = `<strong>${neoSeguro(p.nome)}</strong> <small style="color:#aaa">${neoSeguro(p.categoria||'Sem categoria')}${p.subcategoria?' / '+neoSeguro(p.subcategoria):''}</small><div style="color:#00d2ff;margin:6px 0">Disponíveis: ${disponivel} · Reservados: ${Number(p.quantidadeReservada)||0} · Em circulação: ${Number(p.quantidadeCirculacao)||0}</div><small style="color:#aaa;display:block">SKU: ${neoSeguro(p.sku||'—')} · Código de barras: ${neoSeguro(p.codigoBarras||'—')} · Estado: ${neoSeguro(p.estadoConservacao||'bom')}</small><small style="color:#aaa;display:block">Local: ${neoSeguro(p.localizacao||'Não informado')} · Fotos cadastradas: ${fotos.length} · Locações: ${(p.historicoLocacoes||[]).length} · Manutenções: ${(p.historicoManutencao||[]).length}</small>`;
+            const acoes=document.createElement('div'); acoes.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+            const btn=document.createElement('button'); btn.type='button'; btn.textContent='Selecionar para movimentação'; btn.className='botao-principal'; btn.style.cssText='width:auto;padding:8px 12px'; btn.addEventListener('click',()=>neoSelecionarPeca(p.id,p)); acoes.appendChild(btn);
+            if (neoQRPlanos.has(planoAtual)) { const qr=document.createElement('button'); qr.type='button'; qr.textContent='Gerar QR do modelo'; qr.style.cssText='padding:8px 12px;background:#44216b;color:white;border:0;border-radius:6px;cursor:pointer'; qr.addEventListener('click',()=>neoMostrarQR(p.id,p.nome)); acoes.appendChild(qr); }
+            const hist=document.createElement('button'); hist.type='button'; hist.textContent='Registrar manutenção'; hist.style.cssText='padding:8px 12px;background:#30333b;color:white;border:0;border-radius:6px;cursor:pointer'; hist.addEventListener('click',async()=>{const detalhe=prompt('Descreva a manutenção realizada ou necessária:');if(!detalhe)return;try{await updateDoc(doc(db,'catalogo',p.id),{historicoManutencao:[...(p.historicoManutencao||[]),{descricao:detalhe,data:new Date()}],estadoConservacao:'manutencao'});await carregarCatalogo();}catch(e){alert('Não foi possível registrar: '+e.message);}}); acoes.appendChild(hist);
+            li.appendChild(acoes); lista.appendChild(li);
         });
     } catch(e) { console.error(e); lista.textContent='Erro ao carregar catálogo: '+e.message; }
 }
@@ -4334,21 +4336,25 @@ function neoSelecionarPeca(id, p) {
 }
 
 neoEl('btn-add-item')?.addEventListener('click',async()=>{
-    const nome=neoTexto(neoEl('cat-nome')?.value);
-    const categoria=neoTexto(neoEl('cat-categoria')?.value);
+    const valor = id => neoTexto(neoEl(id)?.value);
+    const nome=valor('cat-nome'), categoria=valor('cat-categoria');
     const qtd=neoInteiro(neoEl('cat-quantidade')?.value);
-    const loc=Number(neoEl('cat-preco-locacao')?.value||0);
-    const rep=Number(neoEl('cat-preco-reposicao')?.value||0);
-    if(!subsiteAtualId || !nome || !categoria || !Number.isInteger(qtd) || qtd<0 || !Number.isFinite(loc) || loc<0 || !Number.isFinite(rep) || rep<0) return alert('Preencha nome, categoria, quantidade e preços válidos.');
-    if(neoEl('cat-imagem')?.files.length) return alert('O envio de foto ainda precisa de um serviço de armazenamento configurado. Cadastre sem foto por enquanto.');
+    const reservada=neoInteiro(neoEl('cat-quantidade-reservada')?.value||0);
+    const circulacao=neoInteiro(neoEl('cat-quantidade-circulacao')?.value||0);
+    const custo=Number(neoEl('cat-preco-custo')?.value||0), loc=Number(neoEl('cat-preco-locacao')?.value||0), rep=Number(neoEl('cat-preco-reposicao')?.value||0);
+    if(!subsiteAtualId || !nome || !categoria || !Number.isInteger(qtd) || qtd<0 || !Number.isInteger(reservada) || reservada<0 || !Number.isInteger(circulacao) || circulacao<0 || reservada+circulacao>qtd || [custo,loc,rep].some(v=>!Number.isFinite(v)||v<0)) return alert('Confira nome, categoria, quantidades e valores. Reservados + em circulação não podem superar o total.');
+    const fotos=valor('cat-fotos-urls').split('\n').map(v=>v.trim()).filter(v=>/^https?:\/\//i.test(v));
     const bot=neoEl('btn-add-item'); bot.disabled=true;
     try {
-        await addDoc(collection(db,'catalogo'),{idSubsite:subsiteAtualId,nome,categoria,quantidade:qtd,precoLocacao:loc,precoReposicao:rep,saidasControle:0,criadoEm:new Date()});
-        ['cat-nome','cat-categoria','cat-preco-locacao','cat-preco-reposicao','cat-quantidade'].forEach(id=>{if(neoEl(id)) neoEl(id).value='';});
-        await carregarCatalogo(); await carregarPecasNoSelect();
-        alert('Peça cadastrada!');
-    } catch(e){alert('Erro ao cadastrar: '+e.message);} finally {bot.disabled=false;}
+        await addDoc(collection(db,'catalogo'),{idSubsite:subsiteAtualId,nome,descricao:valor('cat-descricao'),sku:valor('cat-sku'),codigoBarras:valor('cat-codigo-barras'),categoria,subcategoria:valor('cat-subcategoria'),fotos,custoAquisicao:custo,precoLocacao:loc,precoReposicao:rep,quantidadeTotal:qtd,quantidade:qtd-reservada-circulacao,quantidadeReservada:reservada,quantidadeCirculacao:circulacao,localizacao:valor('cat-localizacao'),estadoConservacao:valor('cat-estado')||'bom',historicoLocacoes:[],historicoManutencao:[],saidasControle:0,criadoEm:new Date()});
+        ['cat-nome','cat-sku','cat-codigo-barras','cat-categoria','cat-subcategoria','cat-quantidade','cat-quantidade-reservada','cat-quantidade-circulacao','cat-preco-custo','cat-preco-locacao','cat-preco-reposicao','cat-localizacao','cat-descricao','cat-fotos-urls'].forEach(id=>{if(neoEl(id))neoEl(id).value='';});
+        if(neoEl('cat-estado'))neoEl('cat-estado').value='bom';
+        await carregarCatalogo(); await carregarPecasNoSelect(); alert('Item cadastrado no estoque!');
+    } catch(e){alert('Erro ao cadastrar: '+e.message);} finally{bot.disabled=false;}
 });
+
+neoEl('estoque-busca')?.addEventListener('input',carregarCatalogo);
+neoEl('btn-abrir-estoque')?.addEventListener('click',()=>{neoEl('modal-catalogo').style.display='flex';carregarCatalogo();configurarAcessoQR();});
 
 neoEl('btn-fechar-modal-catalogo')?.addEventListener('click',async()=>{
     await neoPararLeitor(); neoEl('modal-catalogo').style.display='none';
@@ -6165,6 +6171,16 @@ console.log("Neo Atendente --- carregado.");
             const acessoCliente = await criarAcessoClientePortal(data);
             data.clienteUid = acessoCliente.uid;
             const saved = await addDoc(collection(db, 'festas'), data);
+            // Mantém o histórico de locações junto ao cadastro de cada item do catálogo.
+            for (const item of items) {
+                const produtoAtual = fresh.products.find(p => p.id === item.produtoId);
+                if (!produtoAtual) continue;
+                try {
+                    await updateDoc(doc(db, 'catalogo', item.produtoId), {
+                        historicoLocacoes: [...(produtoAtual.historicoLocacoes || []), { locacaoId: saved.id, numeroLocacao: numero, cliente: client, dataRetirada: pickup, dataDevolucao: ret, quantidade: item.quantidade, status: statusLocacao, registradoEm: new Date() }]
+                    });
+                } catch (historicoError) { console.warn('Locação salva, mas o histórico do item não foi atualizado:', historicoError); }
+            }
             try {
                 if (typeof ccCadastrarDaFesta === 'function') await ccCadastrarDaFesta(data);
             } catch (clientError) {
