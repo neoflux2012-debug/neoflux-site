@@ -148,6 +148,32 @@
 <link rel="stylesheet" href="./theme-toggle.css?v=2">
 <style>
 #neo-logistica .log-card{background:#111318;border:1px solid #30333b;border-radius:12px;padding:16px;min-width:0}#neo-logistica .log-card h3{margin:0 0 12px;color:#fff;font-size:1rem}#neo-logistica .log-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}#neo-logistica input,#neo-logistica select,#neo-logistica textarea{box-sizing:border-box;width:100%;min-width:0;padding:10px;background:#080a0e;border:1px solid #39414d;border-radius:7px;color:#fff;font:inherit;font-size:.85rem}#neo-logistica .log-list{display:grid;gap:8px;margin-top:12px}#neo-logistica .log-item{background:#191d25;border:1px solid #303744;border-radius:8px;padding:11px;color:#dce2eb;font-size:.84rem;overflow-wrap:anywhere}#neo-logistica .log-item small{display:block;color:#9ba3af;margin-top:4px}#neo-logistica .log-item button{margin:7px 6px 0 0;padding:7px 10px;border:0;border-radius:6px;background:#303b4b;color:#fff;cursor:pointer}#neo-logistica button:disabled{opacity:.55;cursor:not-allowed}</style>
+<style id="neo-logistica-fixed-ui">
+/* Neo Flux Logística — painel fixo e formulários em janelas modais */
+#neo-logistica.log-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:100000!important;margin:0!important;padding:clamp(14px,2vw,28px)!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;background:radial-gradient(ellipse at top left,rgba(0,210,255,.12),transparent 42%),radial-gradient(ellipse at bottom right,rgba(138,43,226,.14),transparent 45%),#0b0d14!important}
+#neo-logistica .log-main-header{position:sticky;top:0;z-index:30;margin:-1px -1px 18px;padding:12px 0 14px;background:rgba(11,13,20,.96);backdrop-filter:blur(12px);border-bottom:1px solid #29313d}
+#neo-logistica .log-main-header h2{font-size:clamp(1.2rem,2vw,1.65rem)}
+#neo-logistica #logistica-voltar{position:sticky;top:8px;flex:0 0 auto;min-width:92px;background:linear-gradient(100deg,#00c9e8,#8538e8)!important;color:#fff!important}
+#neo-logistica .log-topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;margin:18px 0 30px}
+#neo-logistica .log-topic-card{background:linear-gradient(145deg,rgba(0,210,255,.09),rgba(138,43,226,.10));border:1px solid #00bcd4;border-radius:13px;padding:20px;min-height:174px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#neo-logistica .log-topic-card:nth-child(even){border-color:#8738d8;background:linear-gradient(145deg,rgba(138,43,226,.10),rgba(0,210,255,.06))}
+#neo-logistica .log-topic-card h3{margin:0;color:#fff;font-size:1.03rem}
+#neo-logistica .log-topic-card p{margin:0;color:#aeb5c2;font-size:.86rem;line-height:1.45;flex:1}
+#neo-logistica .log-topic-card button{width:100%;margin-top:5px;background:linear-gradient(100deg,#00c9ee,#8738e8);color:white;border:0;border-radius:8px;padding:12px;font-weight:800;cursor:pointer}
+#neo-logistica .log-modal{display:none;position:fixed;inset:0;z-index:100010;background:rgba(3,5,10,.82);backdrop-filter:blur(7px);padding:clamp(10px,2vw,24px);box-sizing:border-box;place-items:center}
+#neo-logistica .log-modal.open{display:grid}
+#neo-logistica .log-modal-dialog{width:min(900px,100%);max-height: min(92vh,920px);overflow:auto;background:#10131b;border:1px solid #00bcd4;border-radius:15px;box-shadow:0 24px 80px rgba(0,0,0,.55);padding:clamp(14px,2vw,24px);box-sizing:border-box}
+#neo-logistica .log-modal-head{position:sticky;top:-1px;z-index:5;background:#10131b;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 14px;margin-bottom:14px;border-bottom:1px solid #303744}
+#neo-logistica .log-modal-head h3{margin:0;color:#fff;font-size:1.1rem}
+#neo-logistica .log-modal-close{background:#303744;color:#fff;border:1px solid #495365;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+#neo-logistica .log-modal .log-card{padding:0;border:0;background:transparent;box-shadow:none}
+#neo-logistica .log-modal .log-card>h3{display:none}
+#neo-logistica .log-modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #303744}
+#neo-logistica .log-modal-actions .log-modal-close{min-width:110px}
+#neo-logistica .log-modal-actions .botao-principal{width:auto!important;min-width:150px}
+body.logistica-open{overflow:hidden!important}
+@media(max-width:560px){#neo-logistica .log-main-header{align-items:flex-start!important}#neo-logistica .log-main-header>div:first-child{max-width:calc(100% - 95px)}#neo-logistica .log-topic-grid{grid-template-columns:1fr}#neo-logistica .log-modal-dialog{max-height:94vh}}
+</style>
 </head>
 <body>
 
@@ -2631,7 +2657,7 @@
       }, true);
     })();
     </script>
-    <script type="module" src="./neo.js?v=logistica-20261203-2"></script>
+    <script type="module" src="./neo.js?v=logistica-20261203-3"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
