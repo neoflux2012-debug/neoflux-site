@@ -960,26 +960,6 @@
  </div>
 </section>
 
-
-<!-- KITS E COMBOS INTELIGENTES: área independente logo após o PDV -->
-<section id="festas-kits-inteligentes" hidden aria-label="Kits e combos inteligentes" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.07),rgba(138,43,226,.09));border:1px solid #8a2be2;border-radius:16px;color:#fff">
- <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px"><div><span style="color:#b57bff;font-size:.75rem;font-weight:800;letter-spacing:.12em">COMPOSIÇÕES E COMBOS</span><h2 style="margin:5px 0;color:#fff">Kits e combos inteligentes</h2><p style="margin:0;color:#aaa">Monte kits com itens do catálogo e controle a disponibilidade de cada componente.</p></div><button id="kits-inteligentes-voltar" type="button" class="botao-principal" style="width:auto;background:#30333b">← Voltar ao painel</button></div>
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
-  <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px"><h3 style="margin-top:0">Criar ou editar kit</h3>
-   <input id="ki-id" type="hidden"><label class="pdv-label">Nome do kit</label><input id="ki-nome" class="pdv-input" placeholder="Ex.: Kit Festa Safari">
-   <label class="pdv-label">Descrição</label><textarea id="ki-descricao" class="pdv-input" rows="2" placeholder="Descrição do combo"></textarea>
-   <label class="pdv-label">Preço especial do kit (R$)</label><input id="ki-preco" class="pdv-input" type="number" min="0" step="0.01" placeholder="0,00">
-   <label class="pdv-label">Produto do catálogo</label><select id="ki-produto" class="pdv-input"><option value="">Carregando catálogo...</option></select>
-   <label class="pdv-label">Quantidade no kit</label><input id="ki-qtd" class="pdv-input" type="number" min="1" step="1" value="1">
-   <button id="ki-adicionar-componente" type="button" class="botao-principal" style="margin-top:8px">+ Adicionar componente</button>
-   <h4>Composição</h4><div id="ki-componentes"><p class="pdv-muted">Nenhum componente adicionado.</p></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="ki-salvar" type="button" class="botao-principal">Salvar kit</button><button id="ki-limpar" type="button" class="botao-principal" style="background:#30333b">Limpar</button></div><p id="ki-status" class="pdv-muted" role="status"></p>
-  </div>
-  <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px"><h3 style="margin-top:0">Kits cadastrados</h3><div id="ki-lista"><p class="pdv-muted">Carregue os kits para começar.</p></div></div>
- </div>
- <div style="margin-top:16px;background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px"><h3 style="margin-top:0">Reservar, retirar e devolver componentes</h3><p class="pdv-muted">A reserva verifica o estoque de cada componente. A retirada registra a circulação e a devolução repõe a disponibilidade.</p><div id="ki-movimentacoes"><p class="pdv-muted">Nenhuma movimentação carregada.</p></div></div>
-</section>
-
             <div id="subsite-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <div style="background: linear-gradient(135deg, rgba(0,210,255,.10), rgba(138,43,226,.12)); border: 1px solid #00d2ff; border-radius: 12px; padding: 25px;">
                     <i data-lucide="layout-dashboard" style="color: #00d2ff; width: 28px; height: 28px; margin-bottom: 10px;"></i>
@@ -997,12 +977,6 @@
                     <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Cadastre itens, acompanhe disponibilidade, reservas, manutenção e histórico.</p>
                     <button id="btn-abrir-estoque" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Gerenciar Estoque</button>
                 </div>
-                <div id="card-kits-inteligentes" style="background:linear-gradient(135deg,rgba(0,210,255,.08),rgba(138,43,226,.10));border:1px solid #8a2be2;border-radius:12px;padding:25px;">
-                    <i data-lucide="gift" style="color:#b57bff;width:28px;height:28px;margin-bottom:10px;"></i>
-                    <h3 style="color:white;margin:0 0 10px">Kits e Combos</h3>
-                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Monte combinações com itens do catálogo, defina preços especiais e controle componentes, reservas, retiradas e devoluções.</p>
-                    <button id="btn-abrir-kits-inteligentes" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Gerenciar Kits e Combos</button>
-                </div>
                 <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
                     <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
                     <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-1">Festas</h3>
@@ -1015,7 +989,11 @@
                     <button id="btn-abrir-catalogo" class="botao-principal" style="width: 100%; background: #00d2ff; color: #000;">Gerenciar</button>
                 </div>
 
-
+                <div id="card-kits" style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
+                    <i data-lucide="gift" style="color: #9b59b6; width: 28px; height: 28px; margin-bottom: 10px;"></i>
+                    <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-3">Kits</h3>
+                    <button id="btn-abrir-kits" class="botao-principal" style="width: 100%;">Gerar Kit</button>
+                </div>
    <!-- CARD DE RELATÓRIOS -->
 <div id="card-relatorios" style="background: #121212; border: 1px solid #00d2ff; border-radius: 12px; padding: 25px;">
     <i data-lucide="chart-no-axes-combined" style="color: #00d2ff; width: 28px; height: 28px; margin-bottom: 10px;"></i>
