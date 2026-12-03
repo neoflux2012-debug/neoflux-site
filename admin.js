@@ -1389,6 +1389,7 @@ if (card.dataset.id.startsWith("food_")) {
 resultado.implantacao = lerPromocao("implantacao_");
 
 return resultado;
+}
 document.getElementById('btn-salvar-precos')?.addEventListener('click', async () => {
     const status = document.getElementById('precos-status');
     const btn = document.getElementById('btn-salvar-precos');
