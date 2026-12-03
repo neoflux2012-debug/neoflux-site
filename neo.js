@@ -686,7 +686,7 @@ function atualizarResumoPagamento(plano) {
     if (notaTrial) notaTrial.hidden = true;
     if (provaPagamento) provaPagamento.hidden = false;
     if (totalLabel) totalLabel.textContent = 'Total a transferir';
-    if (botaoConfirmar) botaoConfirmar.textContent = 'Já paguei, ir para o login';
+    if (botaoConfirmar) botaoConfirmar.textContent = 'Já paguei';
     nomeEl.textContent = nomePlano;
     if (tituloResumo) tituloResumo.textContent = nomePlano;
 
@@ -701,6 +701,7 @@ function atualizarResumoPagamento(plano) {
     valorEl.textContent = moedaNeo(mensalidade);
     implantacaoEl.textContent = moedaNeo(implantacao);
     totalEl.textContent = moedaNeo(mensalidade + implantacao);
+    try { neoAtualizarPixPlano(mensalidade + implantacao); } catch (e) { console.warn('Não foi possível atualizar o Pix:', e); }
 }
 
 /* ==========================================
@@ -914,9 +915,107 @@ document.getElementById('voltar-para-cadastro')?.addEventListener('click', (e) =
 document.getElementById('ir-para-recuperar')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-recuperar'); });
 document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
+
+// Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
+const NEO_PIX_CHAVE = '6191614520';
+const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
+const NEO_PIX_CIDADE = 'BRASILIA';
+function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
+function neoPixCrc16(texto) {
+  let crc=0xFFFF;
+  for(let i=0;i<texto.length;i++){ crc ^= texto.charCodeAt(i)<<8; for(let j=0;j<8;j++) crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1); }
+  return (crc&0xFFFF).toString(16).toUpperCase().padStart(4,'0');
+}
+function neoGerarPayloadPix(valor) {
+  const merchant=neoPixCampo('00','BR.GOV.BCB.PIX')+neoPixCampo('01',NEO_PIX_CHAVE);
+  const nome=NEO_PIX_NOME.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);
+  const cidade=NEO_PIX_CIDADE.slice(0,15);
+  let payload=neoPixCampo('00','01')+neoPixCampo('26',merchant)+neoPixCampo('52','0000')+neoPixCampo('53','986')+neoPixCampo('54',Number(valor).toFixed(2))+neoPixCampo('58','BR')+neoPixCampo('59',nome)+neoPixCampo('60',cidade)+neoPixCampo('62',neoPixCampo('05','***'))+'6304';
+  return payload+neoPixCrc16(payload);
+}
+function neoAtualizarPixPlano(valor) {
+  if(!Number.isFinite(Number(valor)) || Number(valor)<=0) return;
+  const payload=neoGerarPayloadPix(valor);
+  const campo=document.getElementById('neo-pix-copia-cola'); if(campo) campo.value=payload;
+  const img=document.getElementById('img-qrcode');
+  if(img) img.src='https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(payload);
+  const key=document.querySelector('#tela-pagamento .chave-pix'); if(key) key.textContent=NEO_PIX_CHAVE;
+}
+document.getElementById('neo-copiar-pix')?.addEventListener('click', async () => {
+  const campo=document.getElementById('neo-pix-copia-cola');
+  if(!campo?.value) return alert('Selecione um plano para gerar o Pix.');
+  try { await navigator.clipboard.writeText(campo.value); alert('Código Pix copiado!'); }
+  catch(_) { campo.select(); document.execCommand('copy'); alert('Código Pix copiado!'); }
+});
+function neoDataPagamentoUI() {
+  const b=document.getElementById('btn-ir-para-login');
+  const form=document.getElementById('neo-confirmacao-pagamento');
+  const enviado=document.getElementById('neo-pagamento-enviado');
+  if(!b || modoTesteGratisPagamento) return;
+  if(enviado?.dataset.enviado==='true') {
+    enviado.hidden=false; form.hidden=true; b.textContent='Alterar dados'; return;
+  }
+  form.hidden=!form.hidden;
+  b.textContent=form.hidden?'Já paguei':'Cancelar';
+}
+document.getElementById('neo-enviar-confirmacao')?.addEventListener('click', async () => {
+  const nome=document.getElementById('neo-nome-pagador')?.value.trim();
+  const data=document.getElementById('neo-data-pagamento')?.value;
+  const status=document.getElementById('neo-confirmacao-status');
+  const user=auth.currentUser;
+  const totalTxt=document.getElementById('neo-valor-total')?.textContent||'';
+  const total=Number(totalTxt.replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'));
+  if(!user) { alert('Entre na sua conta para enviar a confirmação.'); return; }
+  if(!nome || !data) { alert('Informe o nome de quem pagou e a data do pagamento.'); return; }
+  if(!Number.isFinite(total)||total<=0) { alert('Não foi possível identificar o valor do plano. Selecione o plano novamente.'); return; }
+  const btn=document.getElementById('neo-enviar-confirmacao'); btn.disabled=true; if(status) status.textContent='Enviando...';
+  try {
+    const perfilSnap=await getDoc(doc(db,'usuarios',user.uid));
+    const perfil=perfilSnap.exists()?perfilSnap.data():{};
+    const plano=planoAtual || perfil.planoPreferido || localStorage.getItem('neo_plano_selecionado') || 'nao_identificado';
+    const enviadoAtual=document.getElementById('neo-pagamento-enviado');
+    const pagamentoExistente=enviadoAtual?.dataset.pagamentoId;
+    const dadosPagamento={
+      uid:user.uid, email:user.email||perfil.email||'', nomeCliente:perfil.nome||user.displayName||'Cliente',
+      plano:String(plano), valor:Number(total.toFixed(2)), nomePagador:nome, dataPagamento:data,
+      chavePix:NEO_PIX_CHAVE, destinatario:NEO_PIX_NOME, banco:'Banco do Brasil',
+      status:'pendente', atualizadoEm:new Date().toISOString()
+    };
+    if(pagamentoExistente) await updateDoc(doc(db,'pagamentos_planos',pagamentoExistente),dadosPagamento);
+    else {
+      const pagamentoRef=await addDoc(collection(db,'pagamentos_planos'),{...dadosPagamento,criadoEm:new Date().toISOString()});
+      if(enviadoAtual) enviadoAtual.dataset.pagamentoId=pagamentoRef.id;
+    }
+    const form=document.getElementById('neo-confirmacao-pagamento'), enviado=document.getElementById('neo-pagamento-enviado');
+    if(form) form.hidden=true;
+    if(enviado){ enviado.hidden=false; enviado.dataset.enviado='true'; }
+    const botao=document.getElementById('btn-ir-para-login'); if(botao) botao.textContent='Alterar dados';
+    if(status) status.textContent='Confirmação enviada.';
+  } catch(e) {
+    console.error('Erro ao enviar confirmação de pagamento:',e);
+    if(status) status.textContent='Não foi possível enviar. Verifique sua conexão e tente novamente.';
+    alert('Falha ao enviar a confirmação. Verifique as regras do Firestore para a coleção pagamentos_planos.');
+  } finally { btn.disabled=false; }
+});
+
 document.getElementById('btn-ir-para-login')?.addEventListener('click', async () => {
     if (!modoTesteGratisPagamento) {
-        mostrarTela('tela-login');
+        const enviado = document.getElementById('neo-pagamento-enviado');
+        if (enviado?.dataset.enviado === 'true') {
+            enviado.hidden = true;
+            enviado.dataset.enviado = 'false';
+            const form = document.getElementById('neo-confirmacao-pagamento');
+            if (form) form.hidden = false;
+            const status = document.getElementById('neo-confirmacao-status');
+            if (status) status.textContent = 'Altere os dados incorretos e envie novamente.';
+            const botao = document.getElementById('btn-ir-para-login');
+            if (botao) botao.textContent = 'Cancelar';
+            return;
+        }
+        const form = document.getElementById('neo-confirmacao-pagamento');
+        if (form) form.hidden = !form.hidden;
+        const botao = document.getElementById('btn-ir-para-login');
+        if (botao) botao.textContent = form && !form.hidden ? 'Cancelar' : 'Já paguei';
         return;
     }
     const user = auth.currentUser;
