@@ -336,6 +336,56 @@
                     <article class="card-plano card-plano-novo" data-plano="fvm_elite_premium"><span class="plano-etiqueta">COMPLETO</span><h3>FVM Elite Premium</h3><p class="plano-descricao">A experiência FVM mais completa.</p><p class="preco">R$ 149,99 <small>/mês</small></p><ul><li>Tudo do FVM Elite</li><li>Recursos premium</li><li>Mais flexibilidade de gestão</li></ul><button class="btn-selecionar-plano">Escolher Premium <i data-lucide="arrow-right"></i></button>
 <button type="button" class="btn-teste-gratis" data-trial-plan="fvm_elite_premium">TESTE GRÁTIS <span>7 DIAS</span></button></article>
                 </div>
+                
+<div id="planos-food" class="container-planos planos-cards-novos" hidden>
+
+    <article class="card-plano card-plano-novo" data-plano="food_start">
+        <span class="plano-etiqueta">ESSENCIAL</span>
+        <h3>Cozinha Inicial</h3>
+        <p class="plano-descricao">Tudo para começar a organizar seu restaurante.</p>
+        <p class="preco">R$ 49,90 <small>/mês</small></p>
+        <ul>
+            <li>Frente de caixa e pedidos</li>
+            <li>Mesas, comandas e cozinha (KDS)</li>
+            <li>Cardápio, clientes e relatórios básicos</li>
+            <li>Marketplace Food gratuito</li>
+        </ul>
+        <button type="button" class="btn-selecionar-plano">Escolher Inicial</button>
+    </article>
+
+    <article class="card-plano card-plano-novo" data-plano="food_pro">
+        <span class="plano-etiqueta">MAIS RECURSOS</span>
+        <h3>Cozinha Plus</h3>
+        <p class="plano-descricao">Mais controle para sua operação crescer.</p>
+        <p class="preco">R$ 79,99 <small>/mês</small></p>
+        <ul>
+            <li>Tudo do Inicial</li>
+            <li>Estoque e fichas técnicas básicas</li>
+            <li>Delivery e entregadores</li>
+            <li>Equipe e permissões</li>
+            <li>Marketplace Food gratuito</li>
+        </ul>
+        <button type="button" class="btn-selecionar-plano">Escolher Plus</button>
+    </article>
+
+    <article class="card-plano card-plano-novo plano-destaque" data-plano="food_enterprise">
+        <span class="plano-etiqueta">COMPLETO</span>
+        <h3>Cozinha Premium</h3>
+        <p class="plano-descricao">Gestão avançada e visão completa do negócio.</p>
+        <p class="preco">R$ 149,90 <small>/mês</small></p>
+        <ul>
+            <li>Tudo do Plus</li>
+            <li>Financeiro, custos e margens</li>
+            <li>Fornecedores e compras</li>
+            <li>Fidelização, cashback e campanhas</li>
+            <li>Gestão de múltiplas unidades</li>
+            <li>Marketplace Food gratuito</li>
+        </ul>
+        <button type="button" class="btn-selecionar-plano">Escolher Premium</button>
+    </article>
+
+</div>
+
                 <div class="planos-rodape-acoes">
                     <button id="btn-comparar-planos"><i data-lucide="bar-chart-3"></i> Comparar assinaturas</button>
                 </div>
@@ -2763,12 +2813,17 @@
     var painel = document.getElementById('painel-planos-segmento');
     var festas = document.getElementById('planos-festas');
     var fvm = document.getElementById('planos-fvm');
+      var food = document.getElementById('planos-food');
     var titulo = document.getElementById('titulo-escolha-plano');
     var subtitulo = document.getElementById('subtitulo-escolha-plano');
     var selo = document.getElementById('selo-segmento');
 
     if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') return;
-    if (area !== 'festas' && area !== 'fvm') return;
+    var selo = document.getElementById('selo-segmento');
+
+if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') return;
+
+if (!seletor || !painel || !festas || !fvm || !food) {
     if (!seletor || !painel || !festas || !fvm) {
       console.error('Não foi possível abrir os planos: elementos da área não encontrados.');
       return;
@@ -2782,11 +2837,24 @@
     festas.style.display = area === 'festas' ? 'grid' : 'none';
     fvm.hidden = area !== 'fvm';
     fvm.style.display = area === 'fvm' ? 'grid' : 'none';
+    food.hidden = area !== 'restaurante';
+food.style.display = area === 'restaurante' ? 'grid' : 'none';
     if (titulo) titulo.textContent = 'Escolha seu plano';
-    if (subtitulo) subtitulo.textContent = area === 'fvm'
+    if (subtitulo) {
+  subtitulo.textContent = area === 'restaurante'
+    ? 'Planos Food para restaurantes, lanchonetes e negócios de alimentação.'
+    : area === 'fvm'
       ? 'Planos FVM para acompanhar as necessidades do seu negócio.'
       : 'Compare as opções e escolha a ideal para sua operação de festas.';
-    if (selo) selo.textContent = area === 'fvm' ? 'FVM — Faça Você Mesmo' : 'Locação de Festas';
+}
+
+if (selo) {
+  selo.textContent = area === 'restaurante'
+    ? 'Neo Flux Food'
+    : area === 'fvm'
+      ? 'FVM — Faça Você Mesmo'
+      : 'Locação de Festas';
+}
     if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   }
 
