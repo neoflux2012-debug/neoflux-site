@@ -998,6 +998,25 @@ body.logistica-open{overflow:hidden!important}
  </div>
 </section>
 
+            <section id="modulo-separacao" hidden style="margin:0 0 28px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.08),rgba(138,43,226,.10));border:1px solid #284653;border-radius:16px;color:#fff">
+              <header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+                <div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">MÓDULO 09 · OPERAÇÃO</span><h2 style="margin:5px 0">Separação, conferência e devolução</h2><p style="margin:0;color:#aab2c0;font-size:.88rem">Controle o ciclo dos produtos desde a preparação até a liberação para um novo aluguel.</p></div>
+                <button id="separacao-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px">← Voltar aos módulos</button>
+              </header>
+              <nav class="sep-tabs" aria-label="Etapas do módulo"><button type="button" data-sep-tab="separacao" class="active">Separação e expedição</button><button type="button" data-sep-tab="devolucao">Conferência e devolução</button><button type="button" data-sep-tab="historico">Histórico e cobranças</button></nav>
+              <div id="sep-pane-separacao" class="sep-pane">
+                <div class="sep-layout">
+                  <article class="sep-panel"><h3>Nova separação</h3><label>Evento / locação<select id="sep-evento" class="sep-input"><option value="">Carregando eventos…</option></select></label><label>Funcionário responsável<input id="sep-funcionario" class="sep-input" placeholder="Nome do responsável pela separação"></label><label>Data prevista de expedição<input id="sep-data" type="datetime-local" class="sep-input"></label><label>Observações<textarea id="sep-observacoes" class="sep-input" rows="2" placeholder="Orientações para a equipe"></textarea></label><button id="sep-criar" type="button" class="botao-principal">Criar lista de separação</button><p id="sep-status" class="sep-muted" role="status"></p></article>
+                  <article class="sep-panel"><h3>Listas em andamento</h3><div id="sep-listas"><p class="sep-muted">Nenhuma lista carregada.</p></div></article>
+                </div>
+                <article id="sep-detalhe" class="sep-panel" hidden style="margin-top:14px"><div class="sep-detail-head"><div><h3 id="sep-detalhe-titulo">Lista de separação</h3><p id="sep-detalhe-sub" class="sep-muted"></p></div><div class="sep-actions"><button id="sep-imprimir" type="button" class="botao-principal">Imprimir lista</button><button id="sep-ler-qr" type="button" class="botao-principal">Ler QR Code</button><button id="sep-liberar" type="button" class="botao-principal">Liberar expedição</button></div></div><div id="sep-scanner" hidden class="sep-scanner"><div id="sep-reader"></div><button id="sep-parar-qr" type="button" class="botao-principal">Parar leitura</button></div><div id="sep-itens" class="sep-items"></div></article>
+              </div>
+              <div id="sep-pane-devolucao" class="sep-pane" hidden><div class="sep-layout"><article class="sep-panel"><h3>Iniciar conferência de devolução</h3><label>Evento / locação<select id="dev-evento" class="sep-input"><option value="">Selecione o evento</option></select></label><label>Funcionário conferente<input id="dev-funcionario" class="sep-input" placeholder="Nome do responsável"></label><label>Data da devolução<input id="dev-data" type="datetime-local" class="sep-input"></label><label>Observações gerais<textarea id="dev-observacoes" class="sep-input" rows="2"></textarea></label><button id="dev-iniciar" type="button" class="botao-principal">Iniciar conferência</button><p id="dev-status" class="sep-muted" role="status"></p></article><article class="sep-panel"><h3>Devoluções em aberto</h3><div id="dev-listas"><p class="sep-muted">Nenhuma devolução carregada.</p></div></article></div><article id="dev-detalhe" class="sep-panel" hidden style="margin-top:14px"><div class="sep-detail-head"><div><h3 id="dev-titulo">Conferência item por item</h3><p id="dev-sub" class="sep-muted"></p></div><button id="dev-ler-qr" type="button" class="botao-principal">Ler QR Code</button></div><div id="dev-scanner" hidden><div id="dev-reader"></div><button id="dev-parar-qr" type="button" class="botao-principal">Parar leitura</button></div><div id="dev-itens" class="sep-items"></div><div class="sep-panel" style="margin-top:14px"><h3>Resumo financeiro e liberação</h3><div class="sep-grid-3"><label>Cobrança por danos (R$)<input id="dev-danos" type="number" min="0" step="0.01" value="0" class="sep-input"></label><label>Cobrança por atraso (R$)<input id="dev-atraso" type="number" min="0" step="0.01" value="0" class="sep-input"></label><label>Prazo / observação<input id="dev-cobranca-desc" class="sep-input" placeholder="Motivo ou detalhamento"></label></div><button id="dev-finalizar" type="button" class="botao-principal" style="margin-top:12px">Salvar conferência e concluir devolução</button></div></article></div>
+              <div id="sep-pane-historico" class="sep-pane" hidden><article class="sep-panel"><h3>Histórico de operações e cobranças</h3><div id="sep-historico"><p class="sep-muted">Carregando…</p></div></article></div>
+            </section>
+            <style id="separacao-module-css">
+              .sep-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.sep-tabs button{border:1px solid #394454;background:#171b25;color:#cbd3df;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700}.sep-tabs button.active{background:linear-gradient(100deg,#00c8f5,#8438e8);border-color:transparent;color:#fff}.sep-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.sep-panel{background:#10141d;border:1px solid #303b4b;border-radius:12px;padding:16px;min-width:0}.sep-panel h3{margin:0 0 14px;color:#fff}.sep-panel label{display:block;color:#b8c2d0;font-size:.83rem;margin:10px 0}.sep-input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid #394454;border-radius:8px;background:#080c13;color:#fff}.sep-muted{color:#929dad;font-size:.82rem;line-height:1.5}.sep-actions{display:flex;gap:8px;flex-wrap:wrap}.sep-actions .botao-principal{width:auto;padding:9px 12px}.sep-detail-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.sep-items{display:grid;gap:9px;margin-top:14px}.sep-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px;background:#171d28;border:1px solid #303b4b;border-radius:10px}.sep-item strong{display:block}.sep-item small{color:#9ca8b8}.sep-item-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.sep-item-controls input,.sep-item-controls select{max-width:105px;background:#090d14;color:#fff;border:1px solid #455064;border-radius:7px;padding:7px}.sep-item-controls button{background:#273247;color:#fff;border:1px solid #46536a;border-radius:7px;padding:7px;cursor:pointer}.sep-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sep-scanner{margin:12px 0;padding:12px;background:#080c13;border:1px solid #394454;border-radius:10px}.sep-record{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #29313e}.sep-record button{background:#26344b;color:#fff;border:1px solid #475b77;border-radius:7px;padding:7px 10px;cursor:pointer}.sep-pane[hidden],#modulo-separacao[hidden]{display:none!important}.neoflux-module-card .botao-principal,#subsite-cards-grid .botao-principal{background:linear-gradient(100deg,#00c8f5,#8438e8)!important;color:#fff!important;border:0!important;box-shadow:0 5px 18px rgba(0,190,255,.16)}@media(max-width:760px){.sep-layout,.sep-grid-3{grid-template-columns:1fr}.sep-item{grid-template-columns:1fr}.sep-detail-head{align-items:flex-start}}
+            </style>
             <div id="subsite-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <div style="background: linear-gradient(135deg, rgba(0,210,255,.10), rgba(138,43,226,.12)); border: 1px solid #00d2ff; border-radius: 12px; padding: 25px;">
                     <i data-lucide="layout-dashboard" style="color: #00d2ff; width: 28px; height: 28px; margin-bottom: 10px;"></i>
@@ -1021,16 +1040,11 @@ body.logistica-open{overflow:hidden!important}
                     <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Veículos, equipe, agenda, rotas, comprovantes e despesas.</p>
                     <button id="btn-abrir-logistica" type="button" class="botao-principal" style="width:100%;background:linear-gradient(100deg,#00d2ff,#8a2be2)">Gerenciar Logística</button>
                 </div>
-                <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
-                    <i data-lucide="party-popper" style="color: #f39c12; width: 28px; height: 28px; margin-bottom: 10px;"></i>
-                    <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-1">Festas</h3>
-                    <button id="btn-agendar-festa" class="botao-principal" style="width: 100%; background: #f39c12;">Agendar Festa</button>
-                </div>
-
-                <div style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
-                    <i data-lucide="package" style="color: #00d2ff; width: 28px; height: 28px; margin-bottom: 10px;"></i>
-                    <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-2">Catálogo</h3>
-                    <button id="btn-abrir-catalogo" class="botao-principal" style="width: 100%; background: #00d2ff; color: #000;">Gerenciar</button>
+                <div class="neoflux-module-card" style="background:#121212;border:1px solid #00d2ff;border-radius:12px;padding:25px;">
+                    <i data-lucide="clipboard-check" style="color:#00d2ff;width:28px;height:28px;margin-bottom:10px;"></i>
+                    <h3 style="color:white;margin:0 0 10px">Separação, Conferência e Devolução</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px">Separe por evento e funcionário, confira QR Codes, registre avarias e libere itens para novo aluguel.</p>
+                    <button id="btn-abrir-separacao" type="button" class="botao-principal" style="width:100%">Abrir módulo 9</button>
                 </div>
 
                 <div id="card-kits" style="background: #121212; border: 1px solid #333; border-radius: 12px; padding: 25px;">
@@ -2668,7 +2682,7 @@ body.logistica-open{overflow:hidden!important}
       }, true);
     })();
     </script>
-<script type="module" src="./neo.js?v=pix-receiver-qrcode-20261203-1"></script>
+<script type="module" src="./neo.js?v=modulo9-separacao-20261203-1"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
