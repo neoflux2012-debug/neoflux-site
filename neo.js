@@ -3088,6 +3088,40 @@ document.getElementById('form-reuniao')?.addEventListener('submit', async (e) =>
 // ==========================================
 // 10. OBSERVADOR DE ESTADO E ADMIN
 // ==========================================
+async function neoRestaurarConfirmacaoPagamento(uid) {
+    try {
+        const lista = await getDocs(query(
+            collection(db, 'pagamentos_planos'),
+            where('uid', '==', uid)
+        ));
+        const pagamentos = lista.docs
+            .map(item => ({ id: item.id, ...item.data() }))
+            .filter(item => item.status === 'pendente')
+            .sort((a, b) => String(b.atualizadoEm || b.criadoEm || '').localeCompare(String(a.atualizadoEm || a.criadoEm || '')));
+        const pagamento = pagamentos[0];
+        if (!pagamento) return;
+
+        const enviado = document.getElementById('neo-pagamento-enviado');
+        const form = document.getElementById('neo-confirmacao-pagamento');
+        const botao = document.getElementById('btn-ir-para-login');
+        const nome = document.getElementById('neo-nome-pagador');
+        const data = document.getElementById('neo-data-pagamento');
+
+        if (enviado) {
+            enviado.hidden = false;
+            enviado.dataset.enviado = 'true';
+            enviado.dataset.pagamentoId = pagamento.id;
+        }
+        if (form) form.hidden = true;
+        if (nome && pagamento.nomePagador) nome.value = pagamento.nomePagador;
+        if (data && pagamento.dataPagamento) data.value = pagamento.dataPagamento;
+        if (botao) botao.textContent = 'Alterar dados';
+    } catch (erro) {
+        // Não impedir login/painel se as regras do Firestore não permitirem a consulta.
+        console.warn('Não foi possível restaurar a confirmação de pagamento:', erro);
+    }
+}
+
 onAuthStateChanged(auth, async (user) => {
     // Se a página estiver sendo aberta como vitrine pública, não redirecionar.
     if (new URLSearchParams(window.location.search).has("vitrine")) {
@@ -3239,7 +3273,8 @@ onAuthStateChanged(auth, async (user) => {
             const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
             if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[dados.planoPreferido] || dados.planoPreferido || '—';
             mostrarTela('tela-pagamento');
-            alert('Sua conta está com pagamento pendente. Pague o Pix e envie o comprovante para liberar o acesso.');
+            await neoRestaurarConfirmacaoPagamento(user.uid);
+            alert('Sua conta está com pagamento pendente. O acesso será liberado após a aprovação do pagamento pelo administrador.');
         } else if (isAdmin) {
             const btnWave = document.getElementById('btn-neo-wave');
             if (btnWave) btnWave.style.display = 'none';
