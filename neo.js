@@ -3782,15 +3782,32 @@ window.salvarNichoNoBanco = async function(config) {
 };
 
 window.aplicarTraducaoFVM = function(config) {
-    // 1. Traduzir os Cards
-    document.getElementById('titulo-card-1').textContent = config.card1 || 'Projetos';
-    document.getElementById('titulo-card-2').textContent = config.card2 || 'Catálogo';
-    document.getElementById('titulo-card-3').textContent = config.card3 || 'Kits';
-    document.getElementById('titulo-card-4').textContent = config.card4 || 'Orçamento';
-    document.getElementById('titulo-lista-festas').textContent = config.card1 || 'Projetos';
-    document.getElementById('btn-agendar-festa').textContent = `Novo(a) ${config.card1 || 'Projeto'}`;
+    // Nem todos os subsites possuem os mesmos campos no HTML.
+    // Atualize apenas os elementos existentes para evitar TypeError por null.
+    const definirTexto = (id, texto) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.textContent = texto;
+    };
+    const definirDisplay = (id, valor) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.style.display = valor;
+    };
+    const definirRequired = (id, valor) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.required = valor;
+    };
+    const definirValor = (id, valor) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.value = valor;
+    };
 
-    // Tradução do Card de Reunião
+    definirTexto('titulo-card-1', config.card1 || 'Projetos');
+    definirTexto('titulo-card-2', config.card2 || 'Catálogo');
+    definirTexto('titulo-card-3', config.card3 || 'Kits');
+    definirTexto('titulo-card-4', config.card4 || 'Orçamento');
+    definirTexto('titulo-lista-festas', config.card1 || 'Projetos');
+    definirTexto('btn-agendar-festa', `Novo(a) ${config.card1 || 'Projeto'}`);
+
     const tituloReuniao = document.getElementById('titulo-card-reuniao');
     if (tituloReuniao) {
         if (config.nicho === 'alimentacao') tituloReuniao.textContent = 'Degustações';
@@ -3799,38 +3816,31 @@ window.aplicarTraducaoFVM = function(config) {
         else tituloReuniao.textContent = 'Reuniões';
     }
 
-    // 2. Traduzir os Modais (se não for festa)
     if (config.nicho !== 'festa') {
-        document.getElementById('div-festa-cpf').style.display = 'none';
-        document.getElementById('festa-cpf').required = false;
-        document.getElementById('festa-cpf').value = "";
-
-        document.getElementById('label-festa-tema').textContent = "O que ele pediu? (Descrição)";
-        document.getElementById('label-festa-local').textContent = "Endereço de Entrega / Local";
-        document.getElementById('label-festa-pecas').textContent = "Itens do Pedido (Selecione no Catálogo)";
-        document.getElementById('btn-salvar-festa').textContent = "Salvar Pedido";
-
-        document.getElementById('titulo-modal-kit').textContent = `Gerador de ${config.card3 || 'Combo'}`;
-        document.getElementById('label-kit-nome').textContent = `Nome do ${config.card3 || 'Combo'}`;
-        document.getElementById('label-kit-modelo').textContent = "O que vai incluso?";
-        document.getElementById('label-orc-kit').textContent = `Selecione um(a) ${config.card3 || 'Combo'} cadastrado(a):`;
+        definirDisplay('div-festa-cpf', 'none');
+        definirRequired('festa-cpf', false);
+        definirValor('festa-cpf', '');
+        definirTexto('label-festa-tema', 'O que ele pediu? (Descrição)');
+        definirTexto('label-festa-local', 'Endereço de Entrega / Local');
+        definirTexto('label-festa-pecas', 'Itens do Pedido (Selecione no Catálogo)');
+        definirTexto('btn-salvar-festa', 'Salvar Pedido');
+        definirTexto('titulo-modal-kit', `Gerador de ${config.card3 || 'Combo'}`);
+        definirTexto('label-kit-nome', `Nome do ${config.card3 || 'Combo'}`);
+        definirTexto('label-kit-modelo', 'O que vai incluso?');
+        definirTexto('label-orc-kit', `Selecione um(a) ${config.card3 || 'Combo'} cadastrado(a):`);
 
         const tituloOrc = document.getElementById('titulo-modal-orcamento');
         if (tituloOrc) tituloOrc.innerHTML = `<i data-lucide="sparkles" style="color: #8a2be2; width: 26px;"></i> ${config.card4 || 'Orçamento'}`;
-        
         const textoAjudaOrc = document.getElementById('texto-ajuda-orcamento');
         if (textoAjudaOrc) textoAjudaOrc.innerHTML = `<i data-lucide="bot" style="width: 14px; vertical-align: middle; color: #8a2be2;"></i> O <strong>Neo Wave</strong> vai montar uma mensagem pronta com os dados reais do(a) ${config.card3 || 'item'} escolhido(a).`;
+
         const cardContratosTitulo = document.querySelector('#card-contratos h3');
         if (cardContratosTitulo) {
-            if (config.nicho === 'servicos') {
-                cardContratosTitulo.textContent = 'Ordens de Serviço';
-            } else {
-                cardContratosTitulo.textContent = 'Contratos';
-            }
+            cardContratosTitulo.textContent = config.nicho === 'servicos' ? 'Ordens de Serviço' : 'Contratos';
         }
-        
-        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
+
+    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
 };
 
 window.resetarTraducaoFVM = function() {
