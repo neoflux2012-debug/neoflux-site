@@ -188,6 +188,8 @@ async function carregarClientes() {
 
                     await updateDoc(doc(db, "usuarios", cliente.id), {
                         statusPagamento: "ativo",
+                        assinaturaJaAtivada: true,
+                        primeiraAssinaturaAtivaEm: new Date(),
                         planoPreferido: "elite_premium",
                         vencimento,
                         vencimentoEm
@@ -474,6 +476,8 @@ async function adminConfirmarPagamento(uid) {
 
         await updateDoc(doc(db, "usuarios", uid), {
             statusPagamento: "ativo",
+            assinaturaJaAtivada: true,
+            primeiraAssinaturaAtivaEm: new Date(),
             vencimento,
             vencimentoEm
         });
@@ -1593,7 +1597,7 @@ async function carregarPagamentosPlanosAdmin() {
             vencimento=[nova.getFullYear(),String(nova.getMonth()+1).padStart(2,'0'),String(nova.getDate()).padStart(2,'0')].join('-');
           }
           const [ano,mes,dia]=vencimento.split('-').map(Number);
-          await updateDoc(doc(db,'usuarios',p.uid),{statusPagamento:'ativo',planoPreferido:String(p.plano||'start'),vencimento,vencimentoEm:new Date(ano,mes-1,dia,23,59,59,999)});
+          await updateDoc(doc(db,'usuarios',p.uid),{statusPagamento:'ativo',assinaturaJaAtivada:true,primeiraAssinaturaAtivaEm:new Date(),planoPreferido:String(p.plano||'start'),vencimento,vencimentoEm:new Date(ano,mes-1,dia,23,59,59,999)});
           await updateDoc(doc(db,'pagamentos_planos',p.id),{status:'aprovado',aprovadoEm:new Date().toISOString(),aprovadoPor:auth.currentUser?.email||''});
           alert('Pagamento aprovado e plano ativado.'); await carregarPagamentosPlanosAdmin();
         }catch(e){console.error(e);alert('Não foi possível aprovar: '+e.message);approve.disabled=false;}
@@ -1969,157 +1973,110 @@ iniciarEditorInteligente();
 // ==========================================
 
 function neoTesteData(valor) {
-    if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
-        const d = new Date(valor + "T00:00:00");
-        return Number.isNaN(d.getTime()) ? null : d;
-    }
-
+    if (valor instanceof Date) return valor;
+    if (typeof valor === "string") { const d = new Date(valor); return Number.isNaN(d.getTime()) ? null : d; }
+    if (typeof valor === "number") return new Date(valor);
     if (valor?.toDate) return valor.toDate();
     return null;
 }
 
 function neoTesteDias(data) {
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-
-    const fim = new Date(data);
-    fim.setHours(0, 0, 0, 0);
-
-    return Math.round((fim - hoje) / 86400000);
+    return Math.max(0, Math.ceil((new Date(data).getTime() - Date.now()) / 86400000));
 }
 
 function neoTesteFormatar(data) {
-    return data ? data.toLocaleDateString("pt-BR") : "—";
+    return data ? data.toLocaleString("pt-BR") : "—";
 }
 
 function neoTesteSituacao(c) {
-    const t = c.testeGratis;
-
-    if (!t || t.utilizado !== true || t.plano !== "elite") {
-        return null;
-    }
-
-    const inicio = neoTesteData(t.inicio);
-    const fim = neoTesteData(t.fim);
-
-    if (!inicio || !fim || fim <= inicio) return null;
-
+    const t = c.testeGratis || {};
+    const inicio = neoTesteData(c.trialStartedAt || t.inicio);
+    const fim = neoTesteData(c.trialEndsAt || t.fim);
+    if (c.trialUsed !== true && t.utilizado !== true) return null;
+    if (!inicio || !fim) return null;
     const dias = neoTesteDias(fim);
-    const convertido = t.convertido === true;
+    const convertido = t.convertido === true || c.statusPagamento === 'ativo';
+    const suspenso = c.trialAdminSuspended === true;
+    return { inicio, fim, dias, status: convertido ? 'convertido' : suspenso ? 'suspenso' : fim.getTime() <= Date.now() ? 'encerrado' : dias <= 3 ? 'proximo' : 'ativo' };
+}
 
-    return {
-        inicio,
-        fim,
-        dias,
-        status: convertido
-            ? "convertido"
-            : dias <= 0
-                ? "encerrado"
-                : dias <= 3
-                    ? "proximo"
-                    : "ativo"
-    };
+async function neoAcaoTesteGratisAdmin(uid, acao) {
+    if (auth.currentUser?.email !== emailAdmin) return alert('Acesso administrativo negado.');
+    const ref = doc(db, 'usuarios', uid);
+    try {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) throw new Error('Usuário não encontrado.');
+        const dados = snap.data();
+        const fimAtual = neoTesteData(dados.trialEndsAt);
+        const patch = { trialAdminUpdatedAt: new Date(), trialAdminUpdatedBy: auth.currentUser.email };
+        if (acao === 'suspender') {
+            if (!confirm('Suspender este teste grátis agora? O usuário será levado à tela de pagamento.')) return;
+            patch.trialAdminSuspended = true;
+            patch.trialStatus = 'suspended';
+            patch.statusPagamento = 'expirado';
+            patch.trialExpiredAt = new Date();
+        } else if (acao === 'reativar') {
+            if (!confirm('Remover a suspensão? O teste continuará com o prazo atualmente registrado.')) return;
+            patch.trialAdminSuspended = false;
+            const aindaValido = Boolean(fimAtual && fimAtual.getTime() > Date.now());
+            patch.trialStatus = aindaValido ? 'active' : 'expired';
+            patch.statusPagamento = aindaValido ? 'trial' : 'expirado';
+        } else {
+            if (!fimAtual) throw new Error('Data final do teste não encontrada.');
+            const raw = prompt(acao === 'adicionar' ? 'Quantas horas deseja adicionar?' : 'Quantas horas deseja reduzir?', '24');
+            if (raw === null) return;
+            const horas = Number(raw);
+            if (!Number.isFinite(horas) || horas <= 0 || horas > 720) throw new Error('Informe de 1 a 720 horas.');
+            const novoFim = new Date(fimAtual.getTime() + (acao === 'adicionar' ? 1 : -1) * horas * 3600000);
+            patch.trialEndsAt = novoFim;
+            if (novoFim.getTime() <= Date.now()) {
+                patch.statusPagamento = 'expirado'; patch.trialStatus = 'expired'; patch.trialExpiredAt = new Date();
+            } else if (dados.trialAdminSuspended !== true) {
+                patch.statusPagamento = 'trial'; patch.trialStatus = 'active';
+            }
+        }
+        await updateDoc(ref, patch);
+        await carregarClientes();
+        alert('Teste grátis atualizado.');
+    } catch (e) {
+        console.error('Erro ao administrar teste grátis:', e);
+        alert('Não foi possível atualizar o teste: ' + (e.message || e));
+    }
 }
 
 function renderizarTestesGratisAdmin() {
-    const tbody = document.getElementById("neo-teste-lista");
+    const tbody = document.getElementById('neo-teste-lista');
     if (!tbody) return;
-
-    const busca = (
-        document.getElementById("neo-teste-busca")?.value || ""
-    ).toLowerCase();
-
-    const filtro =
-        document.getElementById("neo-teste-filtro")?.value || "todos";
-
-    const registros = clientesAdminGlobais
-        .map(c => ({ c, teste: neoTesteSituacao(c) }))
-        .filter(x => x.teste);
-
-    const contar = (id, quantidade) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = quantidade;
-    };
-
-    contar("neo-teste-ativos",
-        registros.filter(x => ["ativo", "proximo"].includes(x.teste.status)).length
-    );
-
-    contar("neo-teste-proximos",
-        registros.filter(x => x.teste.status === "proximo").length
-    );
-
-    contar("neo-teste-encerrados",
-        registros.filter(x => x.teste.status === "encerrado").length
-    );
-
-    contar("neo-teste-convertidos",
-        registros.filter(x => x.teste.status === "convertido").length
-    );
-
-    const visiveis = registros
-        .filter(({ c, teste }) =>
-            (filtro === "todos" || teste.status === filtro) &&
-            `${c.nome || ""} ${c.email || ""}`.toLowerCase().includes(busca)
-        )
-        .sort((a, b) => a.teste.fim - b.teste.fim);
-
+    const busca = (document.getElementById('neo-teste-busca')?.value || '').toLowerCase();
+    const filtro = document.getElementById('neo-teste-filtro')?.value || 'todos';
+    const registros = clientesAdminGlobais.map(c => ({ c, teste: neoTesteSituacao(c) })).filter(x => x.teste);
+    const contar = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
+    contar('neo-teste-ativos', registros.filter(x => ['ativo','proximo'].includes(x.teste.status)).length);
+    contar('neo-teste-proximos', registros.filter(x => x.teste.status === 'proximo').length);
+    contar('neo-teste-encerrados', registros.filter(x => ['encerrado','suspenso'].includes(x.teste.status)).length);
+    contar('neo-teste-convertidos', registros.filter(x => x.teste.status === 'convertido').length);
+    const visiveis = registros.filter(({c,teste}) => (filtro === 'todos' || teste.status === filtro) && `${c.nome || ''} ${c.email || ''}`.toLowerCase().includes(busca)).sort((a,b) => a.teste.fim - b.teste.fim);
     tbody.replaceChildren();
-
-    for (const { c, teste } of visiveis) {
-        const tr = document.createElement("tr");
-
-        const statusNome = {
-            ativo: "Em teste",
-            proximo: "Terminando",
-            encerrado: "Encerrado",
-            convertido: "Convertido"
-        }[teste.status];
-
-        const valores = [
-            `${c.nome || "Sem nome"} — ${c.email || ""}`,
-            "ELITE",
-            neoTesteFormatar(teste.inicio),
-            neoTesteFormatar(teste.fim),
-            teste.dias > 0 ? `${teste.dias} dia(s)` : "0 dias",
-            statusNome
-        ];
-
-        for (const valor of valores) {
-            const td = document.createElement("td");
-            td.textContent = valor;
-            tr.append(td);
+    for (const {c,teste} of visiveis) {
+        const tr = document.createElement('tr');
+        const status = { ativo:'Em teste', proximo:'Terminando', suspenso:'Suspenso', encerrado:'Encerrado', convertido:'Convertido' }[teste.status];
+        const vals = [`${c.nome || 'Sem nome'} — ${c.email || ''}`, String(c.trialPlan || c.planoPreferido || '—').toUpperCase(), neoTesteFormatar(teste.inicio), neoTesteFormatar(teste.fim), `${teste.dias} dia(s)`, status];
+        vals.forEach(v => { const td=document.createElement('td'); td.textContent=v; tr.append(td); });
+        const td=document.createElement('td');
+        const addButton=(label,action)=>{ const b=document.createElement('button'); b.type='button'; b.className='botao-principal'; b.textContent=label; b.style.cssText='margin:3px;padding:7px 9px;font-size:12px'; b.addEventListener('click',()=>neoAcaoTesteGratisAdmin(c.id,action)); td.append(b); };
+        if (!['convertido','encerrado'].includes(teste.status)) {
+            addButton(c.trialAdminSuspended ? 'Retirar suspensão' : 'Suspender', c.trialAdminSuspended ? 'reativar' : 'suspender');
+            addButton('+ horas','adicionar'); addButton('- horas','reduzir');
         }
-
-        tbody.append(tr);
+        tr.append(td); tbody.append(tr);
     }
-
-    if (!visiveis.length) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-
-        td.colSpan = 6;
-        td.textContent = registros.length
-            ? "Nenhum teste corresponde aos filtros."
-            : "Nenhum teste registrado ainda. A ativação será integrada no painel do cliente.";
-
-        tr.append(td);
-        tbody.append(tr);
-    }
-
-    const aviso = document.getElementById("neo-teste-aviso");
-
-    if (aviso) {
-        aviso.textContent =
-            "Monitor somente leitura. O bloqueio automático e as ações do Autopilot serão integrados na etapa do cliente e das regras do Firebase.";
-    }
+    if (!visiveis.length) { const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=7; td.textContent=registros.length ? 'Nenhum teste corresponde aos filtros.' : 'Nenhum teste grátis utilizado até agora.'; tr.append(td); tbody.append(tr); }
+    const aviso=document.getElementById('neo-teste-aviso');
+    if (aviso) aviso.textContent='Ajustes administrativos são registrados no perfil do usuário. O teste nunca poderá ser ativado novamente após trialUsed=true.';
 }
 
-document.getElementById("neo-teste-busca")
-    ?.addEventListener("input", renderizarTestesGratisAdmin);
-
-document.getElementById("neo-teste-filtro")
-    ?.addEventListener("change", renderizarTestesGratisAdmin);
+document.getElementById('neo-teste-busca')?.addEventListener('input', renderizarTestesGratisAdmin);
+document.getElementById('neo-teste-filtro')?.addEventListener('change', renderizarTestesGratisAdmin);
 
 // ==========================================
 // NEO FLUX - COMUNICADOS GERAIS
