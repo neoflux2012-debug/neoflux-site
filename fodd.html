@@ -5,253 +5,292 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neo Food | Gestão Inteligente</title>
-
     <link rel="stylesheet" href="food.css">
-
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-
 <body>
 
-    <div class="app-container">
+<div class="app-container">
 
-        <!-- MENU LATERAL -->
-        <aside class="sidebar">
+    <aside class="sidebar">
+        <div class="brand">
+            <h1>NEO <span>FOOD</span></h1>
+            <small>PAINEL DE GESTÃO</small>
+        </div>
 
-            <div class="brand">
-                <h1>NEO <span>FOOD</span></h1>
-                <small>PAINEL DE GESTÃO</small>
+        <nav class="menu">
+            <a href="#" class="menu-item active" data-page="inicio"><i data-lucide="layout-dashboard"></i><span>Início</span></a>
+            <a href="#" class="menu-item" data-page="pedidos"><i data-lucide="clipboard-list"></i><span>Ordem de Chegada</span></a>
+            <a href="#" class="menu-item" data-page="cardapio"><i data-lucide="book-open"></i><span>Cardápio</span></a>
+            <a href="#" class="menu-item" data-page="financeiro"><i data-lucide="wallet"></i><span>Financeiro</span></a>
+            <a href="#" class="menu-item" data-page="estoque"><i data-lucide="package"></i><span>Estoque</span></a>
+            <a href="#" class="menu-item" data-page="clientes"><i data-lucide="users"></i><span>Clientes</span></a>
+            <a href="#" class="menu-item" data-page="relatorios"><i data-lucide="chart-no-axes-combined"></i><span>Relatórios</span></a>
+            <a href="#" class="menu-item" data-page="funcionarios"><i data-lucide="contact-round"></i><span>Funcionários</span></a>
+            <a href="#" class="menu-item" data-page="configuracoes"><i data-lucide="settings"></i><span>Configurações</span></a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span>NEO FOOD</span>
+            <small>Uma solução do Grupo Tralalá</small>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h2 id="page-title">Visão Geral</h2>
+                <p>Bem-vindo ao seu painel de gestão.</p>
             </div>
-
-            <nav class="menu">
-
-                <a href="#" class="menu-item active" data-page="inicio">
-                    <i data-lucide="layout-dashboard"></i>
-                    <span>Início</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="pedidos">
-                    <i data-lucide="clipboard-list"></i>
-                    <span>Ordem de Chegada</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="cardapio">
-                    <i data-lucide="book-open"></i>
-                    <span>Cardápio</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="financeiro">
-                    <i data-lucide="wallet"></i>
-                    <span>Financeiro</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="estoque">
-                    <i data-lucide="package"></i>
-                    <span>Estoque</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="clientes">
-                    <i data-lucide="users"></i>
-                    <span>Clientes</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="relatorios">
-                    <i data-lucide="chart-no-axes-combined"></i>
-                    <span>Relatórios</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="funcionarios">
-                    <i data-lucide="contact-round"></i>
-                    <span>Funcionários</span>
-                </a>
-
-                <a href="#" class="menu-item" data-page="configuracoes">
-                    <i data-lucide="settings"></i>
-                    <span>Configurações</span>
-                </a>
-
-            </nav>
-
-            <div class="sidebar-footer">
-                <span>NEO FOOD</span>
-                <small>Uma solução do Grupo Tralalá</small>
-            </div>
-
-        </aside>
-
-        <!-- CONTEÚDO PRINCIPAL -->
-        <main class="main-content">
-
-            <header class="topbar">
+            <div class="user-area">
+                <div class="user-avatar"><i data-lucide="user-round"></i></div>
                 <div>
-                    <h2 id="page-title">Visão Geral</h2>
-                    <p>Bem-vindo ao seu painel de gestão.</p>
+                    <strong>Administrador</strong>
+                    <small>Gestor</small>
                 </div>
+            </div>
+        </header>
 
-                <div class="user-area">
-                    <div class="user-avatar">
-                        <i data-lucide="user-round"></i>
-                    </div>
-                    <div>
-                        <strong>Administrador</strong>
-                        <small>Gestor</small>
-                    </div>
+        <!-- INÍCIO -->
+        <section class="page active" id="inicio">
+            <div class="welcome">
+                <div>
+                    <h2>Olá, seja bem-vindo!</h2>
+                    <p>Acompanhe o movimento do seu estabelecimento.</p>
                 </div>
-            </header>
+                <i data-lucide="store"></i>
+            </div>
 
-            <!-- PÁGINA INICIAL -->
-            <section class="page active" id="inicio">
-
-                <div class="welcome">
-                    <div>
-                        <h2>Olá, seja bem-vindo!</h2>
-                        <p>Acompanhe o movimento do seu estabelecimento.</p>
-                    </div>
-                    <i data-lucide="store"></i>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i data-lucide="shopping-bag"></i></div>
+                    <span>Pedidos de hoje</span>
+                    <h3 id="inicio-pedidos">0</h3>
+                    <small>Pedidos registrados</small>
                 </div>
-
-                <div class="stats-grid">
-
-                    <div class="stat-card">
-                        <div class="stat-icon purple">
-                            <i data-lucide="shopping-bag"></i>
-                        </div>
-                        <span>Pedidos de hoje</span>
-                        <h3>0</h3>
-                        <small>Aguardando movimentação</small>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon green">
-                            <i data-lucide="banknote"></i>
-                        </div>
-                        <span>Faturamento de hoje</span>
-                        <h3>R$ 0,00</h3>
-                        <small>Total recebido</small>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon orange">
-                            <i data-lucide="clock"></i>
-                        </div>
-                        <span>Em preparação</span>
-                        <h3>0</h3>
-                        <small>Pedidos em andamento</small>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon blue">
-                            <i data-lucide="package-check"></i>
-                        </div>
-                        <span>Produtos cadastrados</span>
-                        <h3>0</h3>
-                        <small>Itens no cardápio</small>
-                    </div>
-
+                <div class="stat-card">
+                    <div class="stat-icon green"><i data-lucide="banknote"></i></div>
+                    <span>Faturamento de hoje</span>
+                    <h3 id="inicio-faturamento">R$ 0,00</h3>
+                    <small>Total de vendas</small>
                 </div>
-
-                <div class="content-grid">
-
-                    <div class="panel">
-                        <div class="panel-header">
-                            <h3>Pedidos recentes</h3>
-                            <i data-lucide="clipboard-list"></i>
-                        </div>
-
-                        <div class="empty-state">
-                            <i data-lucide="inbox"></i>
-                            <p>Nenhum pedido registrado.</p>
-                        </div>
-                    </div>
-
-                    <div class="panel">
-                        <div class="panel-header">
-                            <h3>Acesso rápido</h3>
-                            <i data-lucide="zap"></i>
-                        </div>
-
-                        <div class="quick-actions">
-                            <button data-page="pedidos">
-                                <i data-lucide="plus-circle"></i>
-                                Novo pedido
-                            </button>
-
-                            <button data-page="cardapio">
-                                <i data-lucide="utensils"></i>
-                                Novo produto
-                            </button>
-
-                            <button data-page="financeiro">
-                                <i data-lucide="wallet"></i>
-                                Financeiro
-                            </button>
-                        </div>
-                    </div>
-
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i data-lucide="clock"></i></div>
+                    <span>Em preparação</span>
+                    <h3 id="inicio-preparacao">0</h3>
+                    <small>Pedidos em andamento</small>
                 </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i data-lucide="package-check"></i></div>
+                    <span>Produtos cadastrados</span>
+                    <h3 id="inicio-produtos">0</h3>
+                    <small>Itens no cardápio</small>
+                </div>
+            </div>
 
-            </section>
-
-            <!-- MÓDULOS -->
-            <section class="page" id="pedidos">
+            <div class="content-grid">
                 <div class="panel">
-                    <h3>Ordem de Chegada</h3>
-                    <p>Central de pedidos e atendimento.</p>
-                    <div class="empty-state">
+                    <div class="panel-header">
+                        <h3>Pedidos recentes</h3>
                         <i data-lucide="clipboard-list"></i>
-                        <p>Módulo em construção.</p>
                     </div>
-                </div>
-            </section>
-
-            <section class="page" id="cardapio">
-                <div class="panel">
-                    <h3>Cardápio</h3>
-                    <p>Gerencie produtos, categorias e preços.</p>
                     <div class="empty-state">
-                        <i data-lucide="book-open"></i>
-                        <p>Módulo em construção.</p>
+                        <i data-lucide="inbox"></i>
+                        <p>Nenhum pedido registrado.</p>
                     </div>
                 </div>
-            </section>
 
-            <section class="page" id="financeiro">
                 <div class="panel">
-                    <h3>Financeiro</h3>
-                    <p>Controle entradas, despesas e resultados.</p>
-                    <div class="empty-state">
-                        <i data-lucide="wallet"></i>
-                        <p>Módulo em construção.</p>
+                    <div class="panel-header">
+                        <h3>Acesso rápido</h3>
+                        <i data-lucide="zap"></i>
+                    </div>
+                    <div class="quick-actions">
+                        <button data-page="pedidos"><i data-lucide="plus-circle"></i>Novo pedido</button>
+                        <button data-page="cardapio"><i data-lucide="utensils"></i>Novo produto</button>
+                        <button data-page="financeiro"><i data-lucide="wallet"></i>Financeiro</button>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <section class="page" id="estoque">
-                <div class="panel"><h3>Estoque</h3><p>Módulo em construção.</p></div>
-            </section>
+        <!-- ORDEM DE CHEGADA -->
+        <section class="page" id="pedidos">
+            <div class="panel">
+                <h3>Ordem de Chegada</h3>
+                <p>Central de pedidos e atendimento.</p>
+                <div class="empty-state">
+                    <i data-lucide="clipboard-list"></i>
+                    <p>Módulo em desenvolvimento.</p>
+                </div>
+            </div>
+        </section>
 
-            <section class="page" id="clientes">
-                <div class="panel"><h3>Clientes</h3><p>Módulo em construção.</p></div>
-            </section>
+        <!-- CARDÁPIO -->
+        <section class="page" id="cardapio">
 
-            <section class="page" id="relatorios">
-                <div class="panel"><h3>Relatórios</h3><p>Módulo em construção.</p></div>
-            </section>
+            <div class="module-heading">
+                <div>
+                    <h2>Cardápio</h2>
+                    <p>Gerencie os produtos e categorias do seu estabelecimento.</p>
+                </div>
+                <button class="primary-button" id="btn-novo-produto">
+                    <i data-lucide="plus"></i> Novo produto
+                </button>
+            </div>
 
-            <section class="page" id="funcionarios">
-                <div class="panel"><h3>Funcionários</h3><p>Módulo em construção.</p></div>
-            </section>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i data-lucide="package"></i></div>
+                    <span>Total de produtos</span>
+                    <h3 id="cardapio-total">0</h3>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><i data-lucide="check-circle"></i></div>
+                    <span>Disponíveis</span>
+                    <h3 id="cardapio-disponiveis">0</h3>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i data-lucide="eye-off"></i></div>
+                    <span>Indisponíveis</span>
+                    <h3 id="cardapio-indisponiveis">0</h3>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i data-lucide="layers"></i></div>
+                    <span>Categorias</span>
+                    <h3 id="cardapio-categorias">0</h3>
+                </div>
+            </div>
 
-            <section class="page" id="configuracoes">
-                <div class="panel"><h3>Configurações</h3><p>Módulo em construção.</p></div>
-            </section>
+            <div class="panel cardapio-panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>Seus produtos</h3>
+                        <p>Consulte, edite e organize seu cardápio.</p>
+                    </div>
+                    <button class="secondary-button" id="btn-nova-categoria">
+                        <i data-lucide="folder-plus"></i> Nova categoria
+                    </button>
+                </div>
 
-        </main>
+                <div class="cardapio-filtros">
+                    <input type="search" id="buscar-produto" placeholder="Buscar produto...">
+                    <select id="filtro-categoria">
+                        <option value="">Todas as categorias</option>
+                    </select>
+                    <select id="filtro-disponibilidade">
+                        <option value="">Todas as situações</option>
+                        <option value="disponivel">Disponíveis</option>
+                        <option value="indisponivel">Indisponíveis</option>
+                    </select>
+                </div>
 
-    </div>
+                <div id="lista-produtos" class="lista-produtos">
+                    <div class="empty-state">
+                        <i data-lucide="utensils"></i>
+                        <p>Você ainda não cadastrou produtos.</p>
+                    </div>
+                </div>
+            </div>
 
-    <script src="food.js"></script>
+        </section>
 
+        <!-- MODAL DE PRODUTO -->
+        <div class="modal-overlay" id="modal-produto">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <div>
+                        <h3 id="titulo-modal-produto">Novo produto</h3>
+                        <p>Preencha as informações do produto.</p>
+                    </div>
+                    <button class="modal-close" data-fechar="modal-produto">&times;</button>
+                </div>
+
+                <form id="form-produto">
+                    <input type="hidden" id="produto-id">
+
+                    <label for="produto-nome">Nome do produto *</label>
+                    <input id="produto-nome" type="text" maxlength="80" required placeholder="Ex.: X-Burguer">
+
+                    <label for="produto-descricao">Descrição</label>
+                    <textarea id="produto-descricao" maxlength="300" rows="3" placeholder="Descreva o produto..."></textarea>
+
+                    <label for="produto-categoria">Categoria *</label>
+                    <select id="produto-categoria" required>
+                        <option value="">Selecione uma categoria</option>
+                    </select>
+
+                    <label for="produto-preco">Preço de venda (R$) *</label>
+                    <input id="produto-preco" type="number" min="0.01" step="0.01" required placeholder="0,00">
+
+                    <label for="produto-imagem">Imagem (opcional)</label>
+                    <input id="produto-imagem" type="url" placeholder="https://...">
+
+                    <label class="check-line">
+                        <input id="produto-disponivel" type="checkbox" checked>
+                        Produto disponível para venda
+                    </label>
+
+                    <div class="modal-actions">
+                        <button type="button" class="secondary-button" data-fechar="modal-produto">Cancelar</button>
+                        <button type="submit" class="primary-button">Salvar produto</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL DE CATEGORIA -->
+        <div class="modal-overlay" id="modal-categoria">
+            <div class="modal-box modal-small">
+                <div class="modal-header">
+                    <div>
+                        <h3>Nova categoria</h3>
+                        <p>Organize seus produtos.</p>
+                    </div>
+                    <button class="modal-close" data-fechar="modal-categoria">&times;</button>
+                </div>
+
+                <form id="form-categoria">
+                    <label for="categoria-nome">Nome da categoria *</label>
+                    <input id="categoria-nome" type="text" maxlength="50" required placeholder="Ex.: Hambúrgueres">
+
+                    <div class="modal-actions">
+                        <button type="button" class="secondary-button" data-fechar="modal-categoria">Cancelar</button>
+                        <button type="submit" class="primary-button">Salvar categoria</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- OUTROS MÓDULOS -->
+        <section class="page" id="financeiro">
+            <div class="panel"><h3>Financeiro</h3><p>Entradas, despesas e resultados.</p><div class="empty-state"><i data-lucide="wallet"></i><p>Módulo em desenvolvimento.</p></div></div>
+        </section>
+
+        <section class="page" id="estoque">
+            <div class="panel"><h3>Estoque</h3><p>Controle de ingredientes e produtos.</p><div class="empty-state"><i data-lucide="package"></i><p>Módulo em desenvolvimento.</p></div></div>
+        </section>
+
+        <section class="page" id="clientes">
+            <div class="panel"><h3>Clientes</h3><p>Cadastro e histórico de clientes.</p></div>
+        </section>
+
+        <section class="page" id="relatorios">
+            <div class="panel"><h3>Relatórios</h3><p>Indicadores e resultados do estabelecimento.</p></div>
+        </section>
+
+        <section class="page" id="funcionarios">
+            <div class="panel"><h3>Funcionários</h3><p>Equipe e permissões de acesso.</p></div>
+        </section>
+
+        <section class="page" id="configuracoes">
+            <div class="panel"><h3>Configurações</h3><p>Preferências do estabelecimento.</p></div>
+        </section>
+
+    </main>
+</div>
+
+<script src="food.js"></script>
 </body>
 </html>
