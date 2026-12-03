@@ -464,13 +464,16 @@ async function neoCriarTesteGratis(uid, plano) {
         if (
             dados.statusPagamento === 'ativo' ||
             dados.planoAtivo === true ||
-            dados.assinaturaAtiva === true
+            dados.assinaturaAtiva === true ||
+            dados.assinaturaJaAtivada === true ||
+            Boolean(dados.primeiraAssinaturaAtivaEm) ||
+            Boolean(dados.vencimento || dados.vencimentoEm)
         ) {
             return { status: 'plano-ativo' };
         }
 
         const fimExistente = neoTrialDataComoDate(dados.trialEndsAt);
-        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan) {
+        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan || dados.trialAdminSuspended === true) {
             if (
                 dados.statusPagamento === 'trial' &&
                 fimExistente &&
@@ -511,7 +514,6 @@ if (!snap.exists()) {
 
 // Atualiza somente o documento do próprio usuário.
 transaction.update(ref, atualizacao);
-        transaction.set(ref, atualizacao, { merge: true });
 
         return {
             status: 'ativado',
@@ -536,7 +538,7 @@ function neoAtualizarBannerTesteGratis(dados) {
     const titulo = document.getElementById('neo-trial-title');
     const countdown = document.getElementById('neo-trial-countdown');
     const fim = neoTrialDataComoDate(dados?.trialEndsAt);
-    const ativo = dados?.statusPagamento === 'trial' && fim && fim.getTime() > Date.now();
+    const ativo = dados?.statusPagamento === 'trial' && dados?.trialAdminSuspended !== true && fim && fim.getTime() > Date.now();
     if (!banner || !titulo || !countdown) return;
     if (neoTrialCountdownTimer) { clearInterval(neoTrialCountdownTimer); neoTrialCountdownTimer = null; }
     banner.hidden = !ativo;
@@ -567,12 +569,8 @@ function neoAtualizarBannerTesteGratis(dados) {
 async function neoExpirarTesteGratis(dados = {}) {
     const user = auth.currentUser;
     if (!user) return;
-    try {
-        const ref = doc(db, 'usuarios', user.uid);
-        await updateDoc(ref, { statusPagamento: 'expirado', trialStatus: 'expired', trialExpiredAt: new Date() });
-    } catch (error) {
-        console.warn('Não foi possível atualizar o status de expiração no Firestore:', error);
-    }
+    // A expiração é determinada pelo timestamp do Firestore. O cliente não altera
+    // statusPagamento; as regras mantêm esse campo protegido contra adulteração.
     const modal = document.getElementById('neo-suite-modal');
     if (modal) modal.style.display = 'none';
     const nomeResumo = document.getElementById('resumo-nome-pagamento');
@@ -630,7 +628,10 @@ async function neoSolicitarTesteGratis(plano) {
         if (
             dados.statusPagamento === 'ativo' ||
             dados.planoAtivo === true ||
-            dados.assinaturaAtiva === true
+            dados.assinaturaAtiva === true ||
+            dados.assinaturaJaAtivada === true ||
+            Boolean(dados.primeiraAssinaturaAtivaEm) ||
+            Boolean(dados.vencimento || dados.vencimentoEm)
         ) {
             localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
             modoTesteGratisPagamento = false;
@@ -646,7 +647,7 @@ async function neoSolicitarTesteGratis(plano) {
             return;
         }
 
-        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan) {
+        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan || dados.trialAdminSuspended === true) {
             localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
             alert('Esta conta já utilizou o teste grátis de 7 dias.');
             return;
@@ -689,9 +690,10 @@ function atualizarResumoPagamento(plano) {
     if (modoTesteGratisPagamento) {
         const tituloGratis = `TESTE GRÁTIS — ${nomePlano}`;
         nomeEl.textContent = tituloGratis;
+        const precoTeste = obterPrecoPlanoNeo(plano);
         valorEl.textContent = 'R$ 0,00';
-        implantacaoEl.textContent = 'R$ 0,00';
-        totalEl.textContent = 'Gratuito';
+        implantacaoEl.textContent = '7 dias';
+        totalEl.textContent = precoTeste ? `${moedaNeo(precoTeste.mensalidade.atual)}/mês após o teste` : 'Valor após o teste: consultar';
         if (totalLabel) totalLabel.textContent = 'Valor a pagar';
         if (provaPagamento) provaPagamento.hidden = true;
         if (tituloResumo) tituloResumo.textContent = tituloGratis;
@@ -699,8 +701,8 @@ function atualizarResumoPagamento(plano) {
         if (instrucaoPix) instrucaoPix.hidden = true;
         if (descricaoPagamento) descricaoPagamento.hidden = true;
         if (lembretePagamento) lembretePagamento.hidden = true;
-        if (notaTrial) notaTrial.hidden = false;
-        if (botaoConfirmar) botaoConfirmar.textContent = 'Já paguei — ativar teste grátis';
+        if (notaTrial) { notaTrial.hidden = false; notaTrial.innerHTML = `Duração: <strong>7 dias</strong><br>Plano: <strong>${nomePlano}</strong><br>Valor após o teste: <strong>${precoTeste ? moedaNeo(precoTeste.mensalidade.atual) + '/mês' : 'consultar'}</strong>`; }
+        if (botaoConfirmar) botaoConfirmar.textContent = 'ATIVAR MEU TESTE GRÁTIS';
         return;
     }
 
@@ -769,7 +771,8 @@ function mostrarTela(id) {
                 }
             } catch (_) {}
         }
-
+        const tituloTelaPagamento = document.querySelector('#tela-pagamento > h2');
+        if (tituloTelaPagamento) tituloTelaPagamento.textContent = modoTesteGratisPagamento ? 'ATIVE SEU TESTE GRÁTIS NA NEOFLUX' : 'Ative seu plano';
         const imgQr = document.getElementById('img-qrcode');
         if (imgQr) {
             imgQr.removeAttribute('src');
@@ -1259,6 +1262,20 @@ document.getElementById('btn-fechar-modal-comparar')?.addEventListener('click', 
 document.getElementById('btn-fechar-modal-comparar-footer')?.addEventListener('click', () => { document.getElementById('modal-comparar').style.display = 'none'; });
 
 document.getElementById('btn-logout')?.addEventListener('click', async () => { await signOut(auth); mostrarTela('tela-boas-vindas'); });
+
+// Botões TESTE GRÁTIS: guardam o plano escolhido e encaminham ao cadastro/ativação.
+document.querySelectorAll('.btn-teste-gratis').forEach(btn => {
+    btn.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const plano = String(btn.dataset.trialPlan || '').trim();
+        if (!NEO_PLANOS_TESTE.includes(plano)) {
+            alert('Não foi possível identificar o plano do teste grátis.');
+            return;
+        }
+        neoSolicitarTesteGratis(plano);
+    });
+});
 
 document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -3421,7 +3438,7 @@ onAuthStateChanged(auth, async (user) => {
             if (planoPendente && NEO_PLANOS_TESTE.includes(planoPendente)) {
                 const fimPendente = neoTrialDataComoDate(dados.trialEndsAt);
                 const trialJaAtivo = dados.statusPagamento === 'trial' && fimPendente && fimPendente.getTime() > Date.now();
-                const possuiPlanoAtivo = dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true;
+                const possuiPlanoAtivo = dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true || dados.assinaturaJaAtivada === true || Boolean(dados.primeiraAssinaturaAtivaEm) || Boolean(dados.vencimento || dados.vencimentoEm);
                 const jaUsouTeste = dados.trialUsed === true || Boolean(dados.trialStartedAt) || Boolean(dados.trialPlan);
                 if (possuiPlanoAtivo || trialJaAtivo) {
                     try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
@@ -3444,7 +3461,18 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         const fimTeste = neoTrialDataComoDate(dados.trialEndsAt);
-        const testeAtivo = dados.statusPagamento === 'trial' && fimTeste && fimTeste.getTime() > Date.now();
+        if (!isAdmin && dados.trialUsed === true && dados.trialAdminSuspended === true) {
+            planoAtual = neoRecuperarPlanoSelecionado(dados.trialPlan, dados.planoPreferido, planoAtual);
+            const nomeSusp = document.getElementById('resumo-nome-pagamento');
+            if (nomeSusp) nomeSusp.textContent = dados.nome || user.displayName || 'Cliente';
+            const planoSusp = document.getElementById('resumo-plano-pagamento');
+            if (planoSusp) planoSusp.textContent = nomesPlanos[dados.trialPlan || dados.planoPreferido] || dados.trialPlan || '—';
+            const avisoSusp = document.getElementById('neo-trial-expired-message');
+            if (avisoSusp) { avisoSusp.hidden = false; avisoSusp.textContent = 'Seu teste grátis foi encerrado pela administração. Escolha uma forma de pagamento para continuar.'; }
+            mostrarTela('tela-pagamento');
+            return;
+        }
+        const testeAtivo = dados.statusPagamento === 'trial' && dados.trialAdminSuspended !== true && fimTeste && fimTeste.getTime() > Date.now();
         const testeExpirado = Boolean(dados.trialUsed || dados.trialStartedAt || dados.trialPlan) && fimTeste && fimTeste.getTime() <= Date.now();
 
         if (!isAdmin && testeExpirado) {
