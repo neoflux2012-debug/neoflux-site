@@ -4470,6 +4470,7 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
    const modal=document.getElementById('modal-booster-pix');
    const msg=document.getElementById('booster-status-msg');
    if(msg)msg.textContent='';
+   atualizarPlanoBooster();
    const img=document.getElementById('img-qrcode-booster');
    if(img)img.src=`./qrcode.png?t=${Date.now()}`; // reutiliza o arquivo existente
    if(modal)modal.style.display='flex';
@@ -4483,6 +4484,11 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
    const msg=document.getElementById('booster-status-msg');
    const id=subsiteAtualId;
    if(!id)return alert('Abra seu subsite novamente.');
+   const nomePagamento=document.getElementById('booster-nome-pagador')?.value.trim();
+   const dataPagamento=document.getElementById('booster-data-pagamento')?.value;
+   if(!nomePagamento||!dataPagamento)return alert('Informe o nome usado no pagamento e a data.');
+   const planos={silver:{nome:'Destaque Silver',valorCentavos:1999,dias:7,impressoesDia:20},gold:{nome:'Destaque Gold',valorCentavos:3999,dias:20,impressoesDia:90},diamond:{nome:'Destaque Platinum',valorCentavos:6999,dias:30,impressoesDia:200}};
+   const plano=planos[document.getElementById('booster-plano')?.value||'silver'];
    if(btn)btn.disabled=true;
    if(msg)msg.textContent='Registrando solicitação...';
    try{
@@ -4505,13 +4511,17 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
        idDono:auth.currentUser.uid,
        nomeCliente:nomeCliente,
        nomeVitrine:nomeVitrine,
-       valorCentavos:1000,
-       dias:14,
+       plano:plano.nome,
+       valorCentavos:plano.valorCentavos,
+       dias:plano.dias,
+       impressoesDia:plano.impressoesDia,
+       nomePagador:nomePagamento,
+       dataPagamento,
        status:'pendente',
        criadoEm:new Date()
      });
      if(msg)msg.textContent='✅ Solicitação registrada! O destaque será ativado após o administrador confirmar o Pix.';
-     alert('Solicitação '+r.id+' registrada!\n\nO administrador vai conferir o Pix manualmente. Você receberá o destaque de 14 dias após a aprovação.');
+     alert('Solicitação '+r.id+' registrada!\n\nO administrador vai conferir o Pix manualmente. Você receberá os benefícios do plano após a aprovação.');
      setTimeout(()=>{const m=document.getElementById('modal-booster-pix'); if(m)m.style.display='none';},1200);
    }catch(e){
      if(msg)msg.textContent='Erro: '+e.message;
@@ -4519,6 +4529,14 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
      if(btn)btn.disabled=false;
    }
  }
+
+ function atualizarPlanoBooster(){
+   const sel=document.getElementById('booster-plano'); if(!sel)return;
+   const p={silver:{valor:'R$ 19,99',dias:7,imp:20},gold:{valor:'R$ 39,99',dias:20,imp:90},diamond:{valor:'R$ 69,99',dias:30,imp:200}}[sel.value||'silver'];
+   const valor=document.getElementById('booster-valor');if(valor)valor.textContent=p.valor;
+   const beneficios=document.getElementById('booster-beneficios');if(beneficios)beneficios.innerHTML=`<li>${p.dias} dias na vitrine Booster</li><li>Aparecer ${p.imp}x por dia</li><li>Selo Booster</li><li>Vitrine Rainbow que muda de cor</li>`;
+ }
+ document.getElementById('booster-plano')?.addEventListener('change',atualizarPlanoBooster);
 
  // 🔹 Expor globalmente (para o botão do card do subsite)
  window.abrirModalBooster = abrirModalBooster;
