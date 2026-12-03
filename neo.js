@@ -1158,10 +1158,17 @@ document.getElementById('neo-enviar-confirmacao')?.addEventListener('click', asy
     const plano=planoAtual || perfil.planoPreferido || localStorage.getItem('neo_plano_selecionado') || 'nao_identificado';
     const enviadoAtual=document.getElementById('neo-pagamento-enviado');
     const pagamentoExistente=enviadoAtual?.dataset.pagamentoId;
+
+    // Carrega a chave e os dados do destinatário da configuração do Firestore.
+    // Não utiliza NEO_PIX_CHAVE/NEO_PIX_NOME, pois essas variáveis não existem.
+    const pixRecebimento = await neoCarregarConfiguracaoPix();
+
     const dadosPagamento={
       uid:user.uid, email:user.email||perfil.email||'', nomeCliente:perfil.nome||user.displayName||'Cliente',
       plano:String(plano), valor:Number(total.toFixed(2)), nomePagador:nome, dataPagamento:data,
-      chavePix:NEO_PIX_CHAVE, destinatario:NEO_PIX_NOME, banco:'Banco do Brasil',
+      chavePix:pixRecebimento.chavePix,
+      destinatario:pixRecebimento.nomeCompleto,
+      banco:pixRecebimento.banco,
       status:'pendente', atualizadoEm:new Date().toISOString()
     };
     if(pagamentoExistente) await updateDoc(doc(db,'pagamentos_planos',pagamentoExistente),dadosPagamento);
