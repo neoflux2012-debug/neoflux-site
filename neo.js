@@ -245,6 +245,29 @@ setPersistence(auth, browserLocalPersistence).catch((error) => {
 
 let subsiteAtualId = "";
 let planoAtual = "";
+const NEO_PLANO_STORAGE_KEY = 'neo_plano_selecionado';
+function neoPlanoValido(valor) {
+    const id = String(valor || '').trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(precosPadraoNeo, id) ? id : '';
+}
+function neoSalvarPlanoSelecionado(valor) {
+    const id = neoPlanoValido(valor);
+    if (!id) return '';
+    planoAtual = id;
+    try { localStorage.setItem(NEO_PLANO_STORAGE_KEY, id); } catch (_) {}
+    return id;
+}
+function neoRecuperarPlanoSelecionado(...candidatos) {
+    for (const candidato of candidatos) {
+        const id = neoPlanoValido(candidato);
+        if (id) return neoSalvarPlanoSelecionado(id);
+    }
+    try {
+        const salvo = neoPlanoValido(localStorage.getItem(NEO_PLANO_STORAGE_KEY));
+        if (salvo) return neoSalvarPlanoSelecionado(salvo);
+    } catch (_) {}
+    return '';
+}
 let festasGlobais = [];
 let kitsDoSubsite = [];
 let contratosSalvos = []; 
@@ -644,6 +667,7 @@ async function neoSolicitarTesteGratis(plano) {
    ========================================== */
 
 function atualizarResumoPagamento(plano) {
+    plano = neoRecuperarPlanoSelecionado(plano, planoAtual);
     const preco = obterPrecoPlanoNeo(plano);
     const nomeEl = document.getElementById("neo-nome-plano");
     const valorEl = document.getElementById("neo-valor-plano");
@@ -918,7 +942,7 @@ document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { 
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 
 // Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
-const NEO_PIX_CHAVE = '6191614520';
+const NEO_PIX_CHAVE = '61991614509';
 const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
 const NEO_PIX_CIDADE = 'BRASILIA';
 function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
@@ -1084,8 +1108,8 @@ document.getElementById('btn-logout')?.addEventListener('click', async () => { a
 document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     btn.addEventListener('click', (e) => {
         const card = e.target.closest('.card-plano');
-        planoAtual = card.getAttribute('data-plano');
-        const nomePlano = card.querySelector('h3').textContent;
+        planoAtual = neoSalvarPlanoSelecionado(card.getAttribute('data-plano'));
+        const nomePlano = card.querySelector('h3')?.textContent || nomesPlanos[planoAtual] || planoAtual;
         const tituloTermos = document.getElementById('titulo-termos');
         if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
         const textoTermos = document.getElementById('texto-termos');
@@ -1095,6 +1119,24 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
         const resumoConta = document.getElementById('resumo-plano-conta');
         if (resumoConta) resumoConta.textContent = nomesPlanos[planoAtual] || nomePlano;
         
+        mostrarTela('tela-termos');
+    });
+});
+
+// Os planos FVM também precisam persistir a escolha antes do cadastro/reload.
+document.querySelectorAll('.btn-fvm-subplano').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const plano = neoSalvarPlanoSelecionado(btn.dataset.plano);
+        if (!plano) return alert('Não foi possível identificar o plano selecionado. Escolha novamente.');
+        window.neoflux_planoFVM = plano;
+        const nomePlano = nomesPlanos[plano] || plano;
+        const tituloTermos = document.getElementById('titulo-termos');
+        if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
+        const textoTermos = document.getElementById('texto-termos');
+        if (textoTermos) textoTermos.innerHTML = termosPlanos[plano] || '';
+        const resumoConta = document.getElementById('resumo-plano-conta');
+        if (resumoConta) resumoConta.textContent = nomePlano;
+        setEtapaCadastroNeo(1);
         mostrarTela('tela-termos');
     });
 });
@@ -1277,8 +1319,15 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
     let usuarioCriado = null;
     let perfilSalvo = false;
     try {
-        if (window.neoflux_planoFVM && window.neoflux_planoFVM.startsWith('fvm_')) {
-            planoAtual = window.neoflux_planoFVM;
+        const planoCadastro = neoRecuperarPlanoSelecionado(
+            window.neoflux_planoFVM,
+            planoAtual
+        );
+        if (!planoCadastro) {
+            carregar(false);
+            mostrarTela('tela-planos');
+            alert('Selecione um plano antes de concluir o cadastro.');
+            return;
         }
 
         const cred = await createUserWithEmailAndPassword(auth, email, senha);
@@ -1292,7 +1341,7 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
             documentoFiscal: docInfo.documento,
             documentoFiscalTipo: docInfo.tipo,
             cpfCnpj: docInfo.documento,
-            planoPreferido: planoAtual,
+            planoPreferido: planoCadastro,
             statusPagamento: 'pendente',
             emailVerificado: false,
             termosAceitos: true,
@@ -1305,7 +1354,7 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
 if (resumoNome) resumoNome.textContent = nome;
 
 const resumoPlano = document.getElementById('resumo-plano-pagamento');
-if (resumoPlano) resumoPlano.textContent = nomesPlanos[planoAtual] || planoAtual || '—';
+if (resumoPlano) resumoPlano.textContent = nomesPlanos[planoCadastro] || planoCadastro;
 
 setEtapaCadastroNeo(1);
 window.location.reload();
@@ -3244,6 +3293,7 @@ onAuthStateChanged(auth, async (user) => {
         const testeExpirado = Boolean(dados.trialUsed || dados.trialStartedAt || dados.trialPlan) && fimTeste && fimTeste.getTime() <= Date.now();
 
         if (!isAdmin && testeExpirado) {
+            planoAtual = neoRecuperarPlanoSelecionado(dados.trialPlan, dados.planoPreferido, planoAtual);
             const nomeResumo = document.getElementById('resumo-nome-pagamento');
             if (nomeResumo) nomeResumo.textContent = dados.nome || user.displayName || 'Cliente';
             const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
@@ -3257,8 +3307,15 @@ onAuthStateChanged(auth, async (user) => {
         } else if (!isAdmin && dados.statusPagamento !== 'ativo' && !testeAtivo) {
             const nomeResumo = document.getElementById('resumo-nome-pagamento');
             if (nomeResumo) nomeResumo.textContent = dados.nome || user.displayName || 'Cliente';
+            const planoPagamento = neoRecuperarPlanoSelecionado(dados.planoPreferido, dados.plano, planoAtual);
+            if (!planoPagamento) {
+                // Não exibe a tela de cobrança incompleta sem saber qual plano cobrar.
+                mostrarTela('tela-planos');
+                alert('Não foi possível identificar o plano desta conta. Selecione o plano contratado para carregar os valores e o Pix corretos.');
+                return;
+            }
             const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
-            if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[dados.planoPreferido] || dados.planoPreferido || '—';
+            if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[planoPagamento] || planoPagamento;
             mostrarTela('tela-pagamento');
             alert('Sua conta está com pagamento pendente. Pague o Pix e envie o comprovante para liberar o acesso.');
         } else if (isAdmin) {
