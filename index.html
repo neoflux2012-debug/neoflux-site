@@ -2814,18 +2814,14 @@
     var painel = document.getElementById('painel-planos-segmento');
     var festas = document.getElementById('planos-festas');
     var fvm = document.getElementById('planos-fvm');
-      var food = document.getElementById('planos-food');
+    var food = document.getElementById('planos-food');
     var titulo = document.getElementById('titulo-escolha-plano');
     var subtitulo = document.getElementById('subtitulo-escolha-plano');
     var selo = document.getElementById('selo-segmento');
 
-    if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') return;
-    var selo = document.getElementById('selo-segmento');
+    if (!['festas', 'fvm', 'restaurante'].includes(area)) return;
 
-if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') return;
-
-if (!seletor || !painel || !festas || !fvm || !food) {
-    if (!seletor || !painel || !festas || !fvm) {
+    if (!seletor || !painel || !festas || !fvm || !food) {
       console.error('Não foi possível abrir os planos: elementos da área não encontrados.');
       return;
     }
@@ -2834,29 +2830,34 @@ if (!seletor || !painel || !festas || !fvm || !food) {
     seletor.style.display = 'none';
     painel.hidden = false;
     painel.style.display = 'block';
+
     festas.hidden = area !== 'festas';
     festas.style.display = area === 'festas' ? 'grid' : 'none';
     fvm.hidden = area !== 'fvm';
     fvm.style.display = area === 'fvm' ? 'grid' : 'none';
     food.hidden = area !== 'restaurante';
-food.style.display = area === 'restaurante' ? 'grid' : 'none';
+    food.style.display = area === 'restaurante' ? 'grid' : 'none';
+
     if (titulo) titulo.textContent = 'Escolha seu plano';
     if (subtitulo) {
-  subtitulo.textContent = area === 'restaurante'
-    ? 'Planos Food para restaurantes, lanchonetes e negócios de alimentação.'
-    : area === 'fvm'
-      ? 'Planos FVM para acompanhar as necessidades do seu negócio.'
-      : 'Compare as opções e escolha a ideal para sua operação de festas.';
-}
+      subtitulo.textContent = area === 'restaurante'
+        ? 'Planos Food para restaurantes, lanchonetes e negócios de alimentação.'
+        : area === 'fvm'
+          ? 'Planos FVM para acompanhar as necessidades do seu negócio.'
+          : 'Compare as opções e escolha a ideal para sua operação de festas.';
+    }
 
-if (selo) {
-  selo.textContent = area === 'restaurante'
-    ? 'Neo Flux Food'
-    : area === 'fvm'
-      ? 'FVM — Faça Você Mesmo'
-      : 'Locação de Festas';
-}
-    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    if (selo) {
+      selo.textContent = area === 'restaurante'
+        ? 'Neo Flux Food'
+        : area === 'fvm'
+          ? 'FVM — Faça Você Mesmo'
+          : 'Locação de Festas';
+    }
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
   }
 
   document.addEventListener('click', function (event) {
@@ -2873,14 +2874,24 @@ if (selo) {
     if (!alvo || typeof alvo.closest !== 'function') return;
     if (!alvo.closest('#btn-voltar-areas')) return;
     event.preventDefault();
+
     var seletor = document.getElementById('seletor-area-negocio');
     var painel = document.getElementById('painel-planos-segmento');
     var titulo = document.getElementById('titulo-escolha-plano');
     var subtitulo = document.getElementById('subtitulo-escolha-plano');
-    if (seletor) { seletor.hidden = false; seletor.style.display = 'grid'; }
-    if (painel) { painel.hidden = true; painel.style.display = 'none'; }
+
+    if (seletor) {
+      seletor.hidden = false;
+      seletor.style.display = 'grid';
+    }
+    if (painel) {
+      painel.hidden = true;
+      painel.style.display = 'none';
+    }
     if (titulo) titulo.textContent = 'Qual é a área do seu negócio?';
-    if (subtitulo) subtitulo.textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
+    if (subtitulo) {
+      subtitulo.textContent = 'Selecione o segmento para ver os planos feitos para sua operação.';
+    }
   }, true);
 })();
 </script>
