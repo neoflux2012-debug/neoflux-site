@@ -6341,8 +6341,28 @@ console.log("Neo Atendente --- carregado.");
  const ref=(col,id)=>doc(db,col,id);
  async function buscar(col){if(!subsiteAtualId)throw Error('Abra uma empresa/subsite antes de usar a logística.');const snap=await getDocs(query(collection(db,col),where('idSubsite','==',subsiteAtualId)));return snap.docs.map(d=>({id:d.id,...d.data()}));}
  function esconderListas(abrir){const ids=['titulo-lista-festas','lista-pastas-container','lista-festas-criadas','btn-abrir-modal-pasta'];ids.forEach(id=>{const el=$log(id);if(el)(id==='titulo-lista-festas'?el.parentElement:id==='btn-abrir-modal-pasta'?el.parentElement:el).hidden=abrir;});}
- function navegar(abrir){sec.hidden=!abrir;cards.hidden=abrir;esconderListas(abrir);if(abrir){carregar().catch(e=>{console.error('Logística:',e);msg('Erro ao carregar logística: '+e.message);});sec.scrollIntoView({behavior:'smooth',block:'start'});}else{sec.scrollIntoView({behavior:'smooth',block:'start'});}}
- $log('btn-abrir-logistica')?.addEventListener('click',()=>navegar(true));$log('logistica-voltar')?.addEventListener('click',()=>navegar(false));
+ function navegar(abrir){
+  // Força a visibilidade por atributo e estilo para evitar conflitos com CSS de outros módulos.
+  sec.hidden=!abrir;
+  sec.style.display=abrir?'block':'none';
+  cards.hidden=abrir;
+  cards.style.display=abrir?'none':'grid';
+  esconderListas(abrir);
+  if(abrir){
+   sec.scrollIntoView({behavior:'smooth',block:'start'});
+   carregar().catch(e=>{console.error('Logística:',e);msg('Erro ao carregar logística: '+(e?.message||e));});
+  }else{
+   cards.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+ }
+ // Disponibiliza a navegação e usa delegação para continuar funcionando mesmo se o cartão for recriado.
+ window.neoFluxAbrirLogistica=navegar;
+ document.addEventListener('click',ev=>{
+  const abrir=ev.target?.closest?.('#btn-abrir-logistica');
+  if(abrir){ev.preventDefault();ev.stopPropagation();navegar(true);return;}
+  const voltar=ev.target?.closest?.('#logistica-voltar');
+  if(voltar){ev.preventDefault();ev.stopPropagation();navegar(false);}
+ },true);
  async function carregar(){if(!subsiteAtualId){msg('Abra uma empresa/subsite para carregar os dados.');return;}msg('Carregando dados da logística…');[veiculos,equipe,eventos,despesas]=await Promise.all([buscar('logisticaVeiculos'),buscar('logisticaEquipe'),buscar('logisticaEventos'),buscar('logisticaDespesas')]);render();msg('Dados atualizados.');}
  function preencherSelect(id,lista,rotulo){const el=$log(id);if(!el)return;const atual=el.value;el.innerHTML=`<option value="">${rotulo}</option>`+lista.map(x=>`<option value="${safe(x.id)}">${safe(x.nome||x.modelo||x.placa||'Registro')}</option>`).join('');if(lista.some(x=>x.id===atual))el.value=atual;}
  function render(){
