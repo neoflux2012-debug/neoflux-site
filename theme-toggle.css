@@ -61,3 +61,42 @@ html[data-theme="light"] :is(input,select,textarea,.pdv-input){background:#fff!i
 html[data-theme="light"] :is(button,a[role="button"]):focus-visible{outline:3px solid #087ea4!important;outline-offset:2px;}
 html[data-theme="light"] .neo-food-body :is(.food-form input,.food-form select,.food-form textarea,.food-input){background:#fff!important;color:#202636!important;}
 html[data-theme="light"] .neo-food-body :is(.food-card small,.food-form label,.food-topbar small,.food-empty){color:#687286!important;}
+
+
+/* NeoFlux — correção específica da página inicial no modo claro */
+html[data-theme="light"] .landing-neoflux .landing-secondary,
+html[data-theme="light"] .landing-neoflux button.landing-secondary,
+html[data-theme="light"] .landing-neoflux a.landing-secondary {
+  color: #202636 !important;
+  background: #ffffff !important;
+  border-color: #cfd6e2 !important;
+}
+html[data-theme="light"] .landing-neoflux .landing-secondary:hover,
+html[data-theme="light"] .landing-neoflux button.landing-secondary:hover,
+html[data-theme="light"] .landing-neoflux a.landing-secondary:hover {
+  color: #075b78 !important;
+  background: #eaf8fc !important;
+  border-color: #00a9d6 !important;
+}
+html[data-theme="light"] .landing-neoflux .landing-secondary svg,
+html[data-theme="light"] .landing-neoflux .landing-secondary i {
+  color: currentColor !important;
+}
+html[data-theme="light"] .landing-neoflux .landing-faq details {
+  background: #ffffff !important;
+  border-color: #dfe4ed !important;
+}
+html[data-theme="light"] .landing-neoflux .landing-faq summary {
+  color: #202636 !important;
+}
+html[data-theme="light"] .landing-neoflux .landing-faq details[open] summary {
+  color: #087ea4 !important;
+}
+html[data-theme="light"] .landing-neoflux .landing-faq details p {
+  color: #596579 !important;
+}
+html[data-theme="light"] .landing-neoflux .landing-footer-links a,
+html[data-theme="light"] .landing-neoflux .landing-footer-bottom,
+html[data-theme="light"] .landing-neoflux .landing-footer-bottom a {
+  color: #596579 !important;
+}
