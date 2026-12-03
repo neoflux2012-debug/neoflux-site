@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Food PDV | Neo Flux</title><link rel="icon" href="./logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./food.css">
-<script src="https://unpkg.com/lucide@latest"></script></head>
+<script src="https://unpkg.com/lucide@latest"></script><link rel="stylesheet" href="./theme-toggle.css?v=2">
+</head>
 <body class="neo-food-body">
 <div id="food-loading" class="food-loading">Verificando acesso ao Food PDV...</div>
 <div id="food-denied" class="food-denied" hidden><h2>Food PDV não liberado</h2><p>O acesso a este módulo é disponibilizado exclusivamente pela administração Neo Flux.</p><a href="./index.html">Voltar à Neo Flux</a></div>
@@ -24,4 +25,5 @@
 <div class="food-sidebar-foot"><span id="food-plan-label">Plano liberado</span><button id="food-logout"><i data-lucide="log-out"></i> Sair</button></div></aside>
 <main class="food-main"><header class="food-topbar"><div><small>NEO FLUX / FOOD</small><h1 id="food-page-title">Dashboard</h1></div><div class="food-top-user"><span id="food-restaurant-name">Meu restaurante</span><span class="food-user-dot">●</span></div></header>
 <div id="food-alert" class="food-alert" hidden></div><section id="food-content"></section></main></div>
-<script type="module" src="./food.js"></script></body></html>
+<script type="module" src="./food.js"></script><script src="./theme-toggle.js?v=2"></script>
+</body></html>
