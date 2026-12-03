@@ -874,15 +874,23 @@ body.logistica-open{overflow:hidden!important}
                 </div>
 
                 <p style="text-align: left; color: #ccc; font-size: 0.9rem; margin-bottom: 15px; line-height: 1.5;">
-                    Destaque sua vitrine no Marketplace por <strong style="color: #00d2ff;">R$ 10,00</strong> durante <strong style="color: #00d2ff;">14 dias</strong>.
-                    Pague com Pix escaneando o QR Code abaixo e depois clique em <strong>"Já fiz o pagamento"</strong>.
+                    Escolha seu plano de destaque e pague via Pix. A ativação ocorre após aprovação do administrador.
                 </p>
 
+                <label for="booster-plano" style="display:block;color:#fff;margin:12px 0 6px">Plano de destaque</label>
+                <select id="booster-plano" style="width:100%;padding:12px;border-radius:8px;margin-bottom:12px">
+                  <option value="silver">Destaque Silver — R$ 19,99 (7 dias)</option>
+                  <option value="gold">Destaque Gold — R$ 39,99 (20 dias)</option>
+                  <option value="diamond">Destaque Platinum — R$ 69,99 (30 dias)</option>
+                </select>
+                <ul id="booster-beneficios" style="color:#ddd;text-align:left;font-size:.9rem">
+                  <li>7 dias na vitrine Booster</li><li>20 aparições por dia</li><li>Selo Booster</li><li>Vitrine Rainbow com cores animadas</li>
+                </ul>
                 <div class="caixa-pix">
                     <p style="margin-bottom: 12px; color: #ccc;">Pague com Pix escaneando o QR Code:</p>
                     <img id="img-qrcode-booster" src="./qrcode.png" alt="QR Code Pix Booster">
                     <p style="margin: 0 0 6px 0; color: #888; font-size: 0.85rem;">Valor:</p>
-                    <p class="chave-pix" style="margin: 0; font-size: 1.3rem;">R$ 10,00</p>
+                    <p id="booster-valor" class="chave-pix" style="margin: 0; font-size: 1.3rem;">R$ 19,99</p>
                     <p style="margin: 10px 0 0 0; color: #888; font-size: 0.8rem;">Período: 14 dias após aprovação</p>
                 </div>
 
@@ -893,6 +901,10 @@ body.logistica-open{overflow:hidden!important}
                     </p>
                 </div>
 
+                <label style="display:block;color:#ddd;text-align:left;margin:8px 0 4px" for="booster-nome-pagador">Nome usado no pagamento</label>
+                <input id="booster-nome-pagador" placeholder="Nome completo" style="width:100%;padding:11px;border-radius:7px;margin-bottom:8px">
+                <label style="display:block;color:#ddd;text-align:left;margin:8px 0 4px" for="booster-data-pagamento">Data do pagamento</label>
+                <input id="booster-data-pagamento" type="date" style="width:100%;padding:11px;border-radius:7px;margin-bottom:8px">
                 <p id="booster-status-msg" style="font-size: 0.8rem; color: #aaa; margin: 0 0 12px 0; text-align: left;"></p>
 
                 <button type="button" id="btn-booster-ja-paguei" class="botao-principal" style="background: #f39c12; color: #000; font-weight: 700;">
