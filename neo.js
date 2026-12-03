@@ -3274,7 +3274,8 @@ onAuthStateChanged(auth, async (user) => {
             if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[dados.planoPreferido] || dados.planoPreferido || '—';
             mostrarTela('tela-pagamento');
             await neoRestaurarConfirmacaoPagamento(user.uid);
-            alert('Sua conta está com pagamento pendente. O acesso será liberado após a aprovação do pagamento pelo administrador.');
+            // Não usar alert() aqui: ele bloqueia o fluxo de autenticação e pode deixar o overlay de carregamento visível.
+            console.info('Conta com pagamento pendente; mantendo a tela de pagamento atual.');
         } else if (isAdmin) {
             const btnWave = document.getElementById('btn-neo-wave');
             if (btnWave) btnWave.style.display = 'none';
