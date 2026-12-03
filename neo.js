@@ -919,7 +919,7 @@ document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { 
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 
 // Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
-const NEO_PIX_CHAVE = '6191614520';
+const NEO_PIX_CHAVE = '61991614509';
 const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
 const NEO_PIX_CIDADE = 'BRASILIA';
 function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
