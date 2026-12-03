@@ -9,6 +9,7 @@ import {
     where,
     getDoc,
     getDocs,
+    onSnapshot,
     setDoc,
     updateDoc,
     deleteDoc,
@@ -435,6 +436,13 @@ const NEO_TRIAL_DURACAO_MS = 7 * 24 * 60 * 60 * 1000;
 let neoTrialCountdownTimer = null;
 const NEO_PLANOS_TESTE = ['start','pro','elite','elite_premium','fvm_start','fvm_pro','fvm_elite','fvm_elite_premium'];
 
+// Remove qualquer intenção antiga de teste quando a pessoa escolhe contratação normal.
+function neoLimparIntencaoTesteGratis() {
+    try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
+    modoTesteGratisPagamento = false;
+    planoTesteGratisPagamento = '';
+}
+
 function neoTrialDataComoDate(valor) {
     if (!valor) return null;
     if (valor instanceof Date) return valor;
@@ -464,16 +472,13 @@ async function neoCriarTesteGratis(uid, plano) {
         if (
             dados.statusPagamento === 'ativo' ||
             dados.planoAtivo === true ||
-            dados.assinaturaAtiva === true ||
-            dados.assinaturaJaAtivada === true ||
-            Boolean(dados.primeiraAssinaturaAtivaEm) ||
-            Boolean(dados.vencimento || dados.vencimentoEm)
+            dados.assinaturaAtiva === true
         ) {
             return { status: 'plano-ativo' };
         }
 
         const fimExistente = neoTrialDataComoDate(dados.trialEndsAt);
-        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan || dados.trialAdminSuspended === true) {
+        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan) {
             if (
                 dados.statusPagamento === 'trial' &&
                 fimExistente &&
@@ -514,6 +519,7 @@ if (!snap.exists()) {
 
 // Atualiza somente o documento do próprio usuário.
 transaction.update(ref, atualizacao);
+        transaction.set(ref, atualizacao, { merge: true });
 
         return {
             status: 'ativado',
@@ -538,7 +544,7 @@ function neoAtualizarBannerTesteGratis(dados) {
     const titulo = document.getElementById('neo-trial-title');
     const countdown = document.getElementById('neo-trial-countdown');
     const fim = neoTrialDataComoDate(dados?.trialEndsAt);
-    const ativo = dados?.statusPagamento === 'trial' && dados?.trialAdminSuspended !== true && fim && fim.getTime() > Date.now();
+    const ativo = dados?.statusPagamento === 'trial' && fim && fim.getTime() > Date.now();
     if (!banner || !titulo || !countdown) return;
     if (neoTrialCountdownTimer) { clearInterval(neoTrialCountdownTimer); neoTrialCountdownTimer = null; }
     banner.hidden = !ativo;
@@ -569,8 +575,12 @@ function neoAtualizarBannerTesteGratis(dados) {
 async function neoExpirarTesteGratis(dados = {}) {
     const user = auth.currentUser;
     if (!user) return;
-    // A expiração é determinada pelo timestamp do Firestore. O cliente não altera
-    // statusPagamento; as regras mantêm esse campo protegido contra adulteração.
+    try {
+        const ref = doc(db, 'usuarios', user.uid);
+        await updateDoc(ref, { statusPagamento: 'expirado', trialStatus: 'expired', trialExpiredAt: new Date() });
+    } catch (error) {
+        console.warn('Não foi possível atualizar o status de expiração no Firestore:', error);
+    }
     const modal = document.getElementById('neo-suite-modal');
     if (modal) modal.style.display = 'none';
     const nomeResumo = document.getElementById('resumo-nome-pagamento');
@@ -628,10 +638,7 @@ async function neoSolicitarTesteGratis(plano) {
         if (
             dados.statusPagamento === 'ativo' ||
             dados.planoAtivo === true ||
-            dados.assinaturaAtiva === true ||
-            dados.assinaturaJaAtivada === true ||
-            Boolean(dados.primeiraAssinaturaAtivaEm) ||
-            Boolean(dados.vencimento || dados.vencimentoEm)
+            dados.assinaturaAtiva === true
         ) {
             localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
             modoTesteGratisPagamento = false;
@@ -647,7 +654,7 @@ async function neoSolicitarTesteGratis(plano) {
             return;
         }
 
-        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan || dados.trialAdminSuspended === true) {
+        if (dados.trialUsed === true || dados.trialStartedAt || dados.trialPlan) {
             localStorage.removeItem(NEO_TRIAL_STORAGE_KEY);
             alert('Esta conta já utilizou o teste grátis de 7 dias.');
             return;
@@ -690,10 +697,9 @@ function atualizarResumoPagamento(plano) {
     if (modoTesteGratisPagamento) {
         const tituloGratis = `TESTE GRÁTIS — ${nomePlano}`;
         nomeEl.textContent = tituloGratis;
-        const precoTeste = obterPrecoPlanoNeo(plano);
         valorEl.textContent = 'R$ 0,00';
-        implantacaoEl.textContent = '7 dias';
-        totalEl.textContent = precoTeste ? `${moedaNeo(precoTeste.mensalidade.atual)}/mês após o teste` : 'Valor após o teste: consultar';
+        implantacaoEl.textContent = 'R$ 0,00';
+        totalEl.textContent = 'Gratuito';
         if (totalLabel) totalLabel.textContent = 'Valor a pagar';
         if (provaPagamento) provaPagamento.hidden = true;
         if (tituloResumo) tituloResumo.textContent = tituloGratis;
@@ -701,8 +707,8 @@ function atualizarResumoPagamento(plano) {
         if (instrucaoPix) instrucaoPix.hidden = true;
         if (descricaoPagamento) descricaoPagamento.hidden = true;
         if (lembretePagamento) lembretePagamento.hidden = true;
-        if (notaTrial) { notaTrial.hidden = false; notaTrial.innerHTML = `Duração: <strong>7 dias</strong><br>Plano: <strong>${nomePlano}</strong><br>Valor após o teste: <strong>${precoTeste ? moedaNeo(precoTeste.mensalidade.atual) + '/mês' : 'consultar'}</strong>`; }
-        if (botaoConfirmar) botaoConfirmar.textContent = 'ATIVAR MEU TESTE GRÁTIS';
+        if (notaTrial) notaTrial.hidden = false;
+        if (botaoConfirmar) botaoConfirmar.textContent = 'Já paguei — ativar teste grátis';
         return;
     }
 
@@ -771,29 +777,19 @@ function mostrarTela(id) {
                 }
             } catch (_) {}
         }
-        const tituloTelaPagamento = document.querySelector('#tela-pagamento > h2');
-        if (tituloTelaPagamento) tituloTelaPagamento.textContent = modoTesteGratisPagamento ? 'ATIVE SEU TESTE GRÁTIS NA NEOFLUX' : 'Ative seu plano';
-        const imgQr = document.getElementById('img-qrcode');
-        if (imgQr) {
-            imgQr.removeAttribute('src');
-            imgQr.alt = 'Carregando QR Code Pix';
-        }
-        const campoPix = document.getElementById('neo-pix-copia-cola');
-        if (campoPix) campoPix.value = '';
-        const statusPix = document.getElementById('neo-pix-config-status');
-        if (statusPix) statusPix.textContent = 'Carregando os dados do recebedor Pix...';
 
-        // Só gera o QR Code depois de carregar a chave ativa cadastrada pelo administrador.
+        const imgQr = document.getElementById('img-qrcode');
+
+        if (imgQr) {
+            imgQr.src = `./qrcode.png?t=${Date.now()}`;
+        }
+
+        // Usa o plano de teste somente na prévia
         const planoExibido = modoTesteGratisPagamento
             ? planoTesteGratisPagamento
             : (modoTestePagamento ? planoTestePagamento : planoAtual);
 
-        neoCarregarConfiguracaoPix(true)
-            .then(() => atualizarResumoPagamento(planoExibido))
-            .catch(() => {
-                atualizarResumoPagamento(planoExibido);
-                if (statusPix) statusPix.textContent = 'Pix indisponível: verifique a configuração e as permissões do Firestore.';
-            });
+        atualizarResumoPagamento(planoExibido);
     }
 
     window.scrollTo(0, 0);
@@ -953,183 +949,37 @@ document.getElementById('ir-para-recuperar')?.addEventListener('click', (e) => {
 document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 
-// Pagamento Pix dinâmico. O destinatário é lido da configuração pública do Firestore.
+// Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
+const NEO_PIX_CHAVE = '61991614509';
+const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
 const NEO_PIX_CIDADE = 'BRASILIA';
-let neoPixRecebimento = null;
-let neoPixConfigPromise = null;
-let neoPixConfigCarregada = false;
-
-async function neoCarregarConfiguracaoPix(force = false) {
-    if (neoPixConfigCarregada && !force) return neoPixRecebimento;
-    if (neoPixConfigPromise && !force) return neoPixConfigPromise;
-
-    neoPixConfigPromise = (async () => {
-        const snap = await getDoc(doc(db, 'configuracoes', 'pixRecebimento'));
-        if (!snap.exists()) throw new Error('O administrador ainda não cadastrou os dados de recebimento Pix.');
-        const dados = snap.data() || {};
-        const chavePix = String(dados.chavePix || '').trim();
-        const nomeCompleto = String(dados.nomeCompleto || '').trim();
-        const banco = String(dados.banco || '').trim();
-        if (!chavePix || !nomeCompleto || !banco) {
-            throw new Error('A configuração Pix está incompleta. Solicite ao administrador que revise os dados.');
-        }
-        neoPixRecebimento = { chavePix, nomeCompleto, banco };
-        neoPixConfigCarregada = true;
-
-        const nomeEl = document.getElementById('neo-pix-destinatario');
-        const bancoEl = document.getElementById('neo-pix-banco');
-        const chaveEl = document.querySelector('#tela-pagamento .chave-pix');
-        if (nomeEl) nomeEl.textContent = nomeCompleto;
-        if (bancoEl) bancoEl.textContent = banco;
-        if (chaveEl) chaveEl.textContent = chavePix;
-        return neoPixRecebimento;
-    })().catch(err => {
-        neoPixConfigCarregada = false;
-        neoPixRecebimento = null;
-        console.error('Erro ao carregar configuração Pix:', err);
-        throw err;
-    }).finally(() => {
-        neoPixConfigPromise = null;
-    });
-    return neoPixConfigPromise;
-}
-
-function neoPixCampo(id, valor) {
-    const texto = String(valor ?? '');
-    if (texto.length > 99) throw new Error('Um dos campos do Pix excede o limite permitido.');
-    return String(id).padStart(2, '0') + String(texto.length).padStart(2, '0') + texto;
-}
-
+function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
 function neoPixCrc16(texto) {
-    let crc = 0xFFFF;
-    for (let i = 0; i < texto.length; i++) {
-        crc ^= texto.charCodeAt(i) << 8;
-        for (let j = 0; j < 8; j++) {
-            crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
-        }
-    }
-    return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+  let crc=0xFFFF;
+  for(let i=0;i<texto.length;i++){ crc ^= texto.charCodeAt(i)<<8; for(let j=0;j<8;j++) crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1); }
+  return (crc&0xFFFF).toString(16).toUpperCase().padStart(4,'0');
 }
-
 function neoGerarPayloadPix(valor) {
-    const cfg = neoPixRecebimento;
-    if (!cfg?.chavePix || !cfg?.nomeCompleto) {
-        throw new Error('Os dados do recebedor Pix ainda não foram configurados.');
-    }
-    const valorNumerico = Number(valor);
-    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
-        throw new Error('O valor do Pix é inválido.');
-    }
-
-    const chave = cfg.chavePix.trim();
-    const nome = cfg.nomeCompleto.normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^A-Za-z0-9 ]/g, '')
-        .toUpperCase().trim().slice(0, 25);
-    if (!nome) throw new Error('O nome do recebedor Pix é inválido.');
-
-    const merchantAccount = neoPixCampo('00', 'BR.GOV.BCB.PIX') + neoPixCampo('01', chave);
-    const additionalData = neoPixCampo('05', '***');
-    let payload = neoPixCampo('00', '01') +
-        neoPixCampo('26', merchantAccount) +
-        neoPixCampo('52', '0000') +
-        neoPixCampo('53', '986') +
-        neoPixCampo('54', valorNumerico.toFixed(2)) +
-        neoPixCampo('58', 'BR') +
-        neoPixCampo('59', nome) +
-        neoPixCampo('60', NEO_PIX_CIDADE) +
-        neoPixCampo('62', additionalData) +
-        '6304';
-    payload += neoPixCrc16(payload);
-    return payload;
+  const merchant=neoPixCampo('00','BR.GOV.BCB.PIX')+neoPixCampo('01',NEO_PIX_CHAVE);
+  const nome=NEO_PIX_NOME.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);
+  const cidade=NEO_PIX_CIDADE.slice(0,15);
+  let payload=neoPixCampo('00','01')+neoPixCampo('26',merchant)+neoPixCampo('52','0000')+neoPixCampo('53','986')+neoPixCampo('54',Number(valor).toFixed(2))+neoPixCampo('58','BR')+neoPixCampo('59',nome)+neoPixCampo('60',cidade)+neoPixCampo('62',neoPixCampo('05','***'))+'6304';
+  return payload+neoPixCrc16(payload);
 }
-
-function neoRenderizarQrPix(payload) {
-    const img = document.getElementById('img-qrcode');
-    const status = document.getElementById('neo-pix-config-status');
-    if (!img) return false;
-
-    const QR = window.QRCode;
-    if (typeof QR !== 'function') {
-        img.removeAttribute('src');
-        if (status) status.textContent = 'Não foi possível carregar a biblioteca local de QR Code. Atualize a página.';
-        return false;
-    }
-
-    try {
-        const container = document.createElement('div');
-        new QR(container, {
-            text: payload,
-            width: 320,
-            height: 320,
-            correctLevel: QR.CorrectLevel ? QR.CorrectLevel.M : 0
-        });
-        const canvas = container.querySelector('canvas');
-        const qrImage = container.querySelector('img');
-        if (canvas) {
-            img.src = canvas.toDataURL('image/png');
-        } else if (qrImage?.src) {
-            img.src = qrImage.src;
-        } else {
-            throw new Error('A biblioteca não retornou uma imagem QR.');
-        }
-        img.alt = 'QR Code Pix com valor e destinatário configurados';
-        return true;
-    } catch (err) {
-        console.error('Erro ao renderizar QR Code Pix:', err);
-        img.removeAttribute('src');
-        if (status) status.textContent = 'Falha ao gerar o QR Code Pix. Tente atualizar a página.';
-        return false;
-    }
-}
-
 function neoAtualizarPixPlano(valor) {
-    const campo = document.getElementById('neo-pix-copia-cola');
-    const status = document.getElementById('neo-pix-config-status');
-    const img = document.getElementById('img-qrcode');
-    if (!Number.isFinite(Number(valor)) || Number(valor) <= 0) return;
-
-    try {
-        const payload = neoGerarPayloadPix(valor);
-        if (campo) campo.value = payload;
-        const gerouQr = neoRenderizarQrPix(payload);
-        if (status) status.textContent = gerouQr ? '' : 'O código Pix foi gerado, mas o QR Code não pôde ser exibido.';
-        const chaveEl = document.querySelector('#tela-pagamento .chave-pix');
-        if (chaveEl) chaveEl.textContent = neoPixRecebimento.chavePix;
-    } catch (err) {
-        if (campo) campo.value = '';
-        if (img) img.removeAttribute('src');
-        if (status) status.textContent = err.message;
-        console.warn('Não foi possível gerar o Pix:', err);
-    }
+  if(!Number.isFinite(Number(valor)) || Number(valor)<=0) return;
+  const payload=neoGerarPayloadPix(valor);
+  const campo=document.getElementById('neo-pix-copia-cola'); if(campo) campo.value=payload;
+  const img=document.getElementById('img-qrcode');
+  if(img) img.src='https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(payload);
+  const key=document.querySelector('#tela-pagamento .chave-pix'); if(key) key.textContent=NEO_PIX_CHAVE;
 }
-
 document.getElementById('neo-copiar-pix')?.addEventListener('click', async () => {
-    const campo = document.getElementById('neo-pix-copia-cola');
-    if (!campo?.value) {
-        alert('O código Pix ainda não foi gerado. Aguarde o carregamento dos dados do recebedor.');
-        return;
-    }
-    try {
-        if (navigator.clipboard?.writeText && window.isSecureContext) {
-            await navigator.clipboard.writeText(campo.value);
-        } else {
-            campo.focus();
-            campo.select();
-            campo.setSelectionRange(0, campo.value.length);
-            const copiou = document.execCommand('copy');
-            if (!copiou) throw new Error('O navegador não permitiu copiar automaticamente.');
-        }
-        alert('Código Pix copia e cola copiado!');
-    } catch (err) {
-        campo.focus();
-        campo.select();
-        campo.setSelectionRange(0, campo.value.length);
-        alert('Selecione o código no campo e copie manualmente com Ctrl+C.');
-        console.warn('Falha ao copiar Pix:', err);
-    }
+  const campo=document.getElementById('neo-pix-copia-cola');
+  if(!campo?.value) return alert('Selecione um plano para gerar o Pix.');
+  try { await navigator.clipboard.writeText(campo.value); alert('Código Pix copiado!'); }
+  catch(_) { campo.select(); document.execCommand('copy'); alert('Código Pix copiado!'); }
 });
-
 function neoDataPagamentoUI() {
   const b=document.getElementById('btn-ir-para-login');
   const form=document.getElementById('neo-confirmacao-pagamento');
@@ -1158,17 +1008,10 @@ document.getElementById('neo-enviar-confirmacao')?.addEventListener('click', asy
     const plano=planoAtual || perfil.planoPreferido || localStorage.getItem('neo_plano_selecionado') || 'nao_identificado';
     const enviadoAtual=document.getElementById('neo-pagamento-enviado');
     const pagamentoExistente=enviadoAtual?.dataset.pagamentoId;
-
-    // Carrega a chave e os dados do destinatário da configuração do Firestore.
-    // Não utiliza NEO_PIX_CHAVE/NEO_PIX_NOME, pois essas variáveis não existem.
-    const pixRecebimento = await neoCarregarConfiguracaoPix();
-
     const dadosPagamento={
       uid:user.uid, email:user.email||perfil.email||'', nomeCliente:perfil.nome||user.displayName||'Cliente',
       plano:String(plano), valor:Number(total.toFixed(2)), nomePagador:nome, dataPagamento:data,
-      chavePix:pixRecebimento.chavePix,
-      destinatario:pixRecebimento.nomeCompleto,
-      banco:pixRecebimento.banco,
+      chavePix:NEO_PIX_CHAVE, destinatario:NEO_PIX_NOME, banco:'Banco do Brasil',
       status:'pendente', atualizadoEm:new Date().toISOString()
     };
     if(pagamentoExistente) await updateDoc(doc(db,'pagamentos_planos',pagamentoExistente),dadosPagamento);
@@ -1270,22 +1113,11 @@ document.getElementById('btn-fechar-modal-comparar-footer')?.addEventListener('c
 
 document.getElementById('btn-logout')?.addEventListener('click', async () => { await signOut(auth); mostrarTela('tela-boas-vindas'); });
 
-// Botões TESTE GRÁTIS: guardam o plano escolhido e encaminham ao cadastro/ativação.
-document.querySelectorAll('.btn-teste-gratis').forEach(btn => {
-    btn.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        const plano = String(btn.dataset.trialPlan || '').trim();
-        if (!NEO_PLANOS_TESTE.includes(plano)) {
-            alert('Não foi possível identificar o plano do teste grátis.');
-            return;
-        }
-        neoSolicitarTesteGratis(plano);
-    });
-});
-
 document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     btn.addEventListener('click', (e) => {
+        neoLimparIntencaoTesteGratis();
+        modoTestePagamento = false;
+        planoTestePagamento = '';
         const card = e.target.closest('.card-plano');
         planoAtual = neoSalvarPlanoSelecionado(card.getAttribute('data-plano'));
         const nomePlano = card.querySelector('h3')?.textContent || nomesPlanos[planoAtual] || planoAtual;
@@ -1305,6 +1137,9 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
 // Os planos FVM também precisam persistir a escolha antes do cadastro/reload.
 document.querySelectorAll('.btn-fvm-subplano').forEach(btn => {
     btn.addEventListener('click', () => {
+        neoLimparIntencaoTesteGratis();
+        modoTestePagamento = false;
+        planoTestePagamento = '';
         const plano = neoSalvarPlanoSelecionado(btn.dataset.plano);
         if (!plano) return alert('Não foi possível identificar o plano selecionado. Escolha novamente.');
         window.neoflux_planoFVM = plano;
@@ -3337,7 +3172,14 @@ document.getElementById('form-reuniao')?.addEventListener('submit', async (e) =>
 // ==========================================
 // 10. OBSERVADOR DE ESTADO E ADMIN
 // ==========================================
+let neoUnsubscribePerfilPagamento = null;
+let neoLiberacaoAoVivoEmAndamento = false;
 onAuthStateChanged(auth, async (user) => {
+    if (neoUnsubscribePerfilPagamento) {
+        neoUnsubscribePerfilPagamento();
+        neoUnsubscribePerfilPagamento = null;
+    }
+    neoLiberacaoAoVivoEmAndamento = false;
     // Se a página estiver sendo aberta como vitrine pública, não redirecionar.
     if (new URLSearchParams(window.location.search).has("vitrine")) {
         carregar(false);
@@ -3364,8 +3206,31 @@ onAuthStateChanged(auth, async (user) => {
         // O documento do administrador pode não existir na coleção usuarios.
         // Não deixar uma falha de leitura do Firestore travar a navegação após login.
         try {
-            const snap = await getDoc(doc(db, 'usuarios', user.uid));
+            const perfilRef = doc(db, 'usuarios', user.uid);
+            const snap = await getDoc(perfilRef);
             if (snap.exists()) dados = snap.data() || {};
+            if (!isAdmin) {
+                neoUnsubscribePerfilPagamento = onSnapshot(perfilRef, async perfilAtual => {
+                    if (!perfilAtual.exists() || neoLiberacaoAoVivoEmAndamento || auth.currentUser?.uid !== user.uid) return;
+                    const atualizado = perfilAtual.data() || {};
+                    const planoLiberado = atualizado.statusPagamento === 'ativo' || atualizado.planoAtivo === true || atualizado.assinaturaAtiva === true;
+                    const telaAtiva = document.querySelector('.tela.ativa')?.id;
+                    if (!planoLiberado || !['tela-pagamento', 'tela-login', 'tela-verificacao'].includes(telaAtiva)) return;
+                    neoLiberacaoAoVivoEmAndamento = true;
+                    try {
+                        neoLimparIntencaoTesteGratis();
+                        const aviso = document.getElementById('neo-trial-expired-message');
+                        if (aviso) aviso.hidden = true;
+                        const banner = document.getElementById('neo-trial-banner');
+                        if (banner) banner.hidden = true;
+                        await carregarDadosCliente(user.uid);
+                        mostrarTela('tela-cliente');
+                    } catch (erroLiberacao) {
+                        console.error('Falha ao abrir o sistema após aprovação do pagamento:', erroLiberacao);
+                        neoLiberacaoAoVivoEmAndamento = false;
+                    }
+                }, erroListener => console.error('Falha ao acompanhar aprovação do plano:', erroListener));
+            }
         } catch (erroFirestore) {
             console.error('Falha ao carregar perfil após login:', erroFirestore);
             if (!isAdmin) {
@@ -3445,7 +3310,7 @@ onAuthStateChanged(auth, async (user) => {
             if (planoPendente && NEO_PLANOS_TESTE.includes(planoPendente)) {
                 const fimPendente = neoTrialDataComoDate(dados.trialEndsAt);
                 const trialJaAtivo = dados.statusPagamento === 'trial' && fimPendente && fimPendente.getTime() > Date.now();
-                const possuiPlanoAtivo = dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true || dados.assinaturaJaAtivada === true || Boolean(dados.primeiraAssinaturaAtivaEm) || Boolean(dados.vencimento || dados.vencimentoEm);
+                const possuiPlanoAtivo = dados.statusPagamento === 'ativo' || dados.planoAtivo === true || dados.assinaturaAtiva === true;
                 const jaUsouTeste = dados.trialUsed === true || Boolean(dados.trialStartedAt) || Boolean(dados.trialPlan);
                 if (possuiPlanoAtivo || trialJaAtivo) {
                     try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
@@ -3468,21 +3333,25 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         const fimTeste = neoTrialDataComoDate(dados.trialEndsAt);
-        if (!isAdmin && dados.trialUsed === true && dados.trialAdminSuspended === true) {
-            planoAtual = neoRecuperarPlanoSelecionado(dados.trialPlan, dados.planoPreferido, planoAtual);
-            const nomeSusp = document.getElementById('resumo-nome-pagamento');
-            if (nomeSusp) nomeSusp.textContent = dados.nome || user.displayName || 'Cliente';
-            const planoSusp = document.getElementById('resumo-plano-pagamento');
-            if (planoSusp) planoSusp.textContent = nomesPlanos[dados.trialPlan || dados.planoPreferido] || dados.trialPlan || '—';
-            const avisoSusp = document.getElementById('neo-trial-expired-message');
-            if (avisoSusp) { avisoSusp.hidden = false; avisoSusp.textContent = 'Seu teste grátis foi encerrado pela administração. Escolha uma forma de pagamento para continuar.'; }
-            mostrarTela('tela-pagamento');
-            return;
-        }
-        const testeAtivo = dados.statusPagamento === 'trial' && dados.trialAdminSuspended !== true && fimTeste && fimTeste.getTime() > Date.now();
-        const testeExpirado = Boolean(dados.trialUsed || dados.trialStartedAt || dados.trialPlan) && fimTeste && fimTeste.getTime() <= Date.now();
+        const assinaturaAtivaConfirmada =
+            dados.statusPagamento === 'ativo' ||
+            dados.planoAtivo === true ||
+            dados.assinaturaAtiva === true;
+        const testeAtivo = dados.statusPagamento === 'trial' && fimTeste && fimTeste.getTime() > Date.now();
+        const testeExpirado = !assinaturaAtivaConfirmada &&
+            Boolean(dados.trialUsed || dados.trialStartedAt || dados.trialPlan) &&
+            fimTeste && fimTeste.getTime() <= Date.now();
 
-        if (!isAdmin && testeExpirado) {
+        // A assinatura aprovada sempre tem prioridade sobre o histórico de teste expirado.
+        if (!isAdmin && assinaturaAtivaConfirmada) {
+            neoLimparIntencaoTesteGratis();
+            const aviso = document.getElementById('neo-trial-expired-message');
+            if (aviso) aviso.hidden = true;
+            const banner = document.getElementById('neo-trial-banner');
+            if (banner) banner.hidden = true;
+            await carregarDadosCliente(user.uid);
+            mostrarTela('tela-cliente');
+        } else if (!isAdmin && testeExpirado) {
             planoAtual = neoRecuperarPlanoSelecionado(dados.trialPlan, dados.planoPreferido, planoAtual);
             const nomeResumo = document.getElementById('resumo-nome-pagamento');
             if (nomeResumo) nomeResumo.textContent = dados.nome || user.displayName || 'Cliente';
