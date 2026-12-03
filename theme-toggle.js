@@ -1,7 +1,7 @@
 /* NeoFlux theme toggle - preferência persistente no navegador */
 (() => {
   const KEY = 'neoflux-theme';
-  const pageDefault = location.pathname.endsWith('/food.html') ? 'light' : 'dark';
+  const pageDefault = 'dark';
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (_) {}
   const valid = value => value === 'light' || value === 'dark';
