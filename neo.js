@@ -3782,32 +3782,15 @@ window.salvarNichoNoBanco = async function(config) {
 };
 
 window.aplicarTraducaoFVM = function(config) {
-    // Nem todos os subsites possuem os mesmos campos no HTML.
-    // Atualize apenas os elementos existentes para evitar TypeError por null.
-    const definirTexto = (id, texto) => {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.textContent = texto;
-    };
-    const definirDisplay = (id, valor) => {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.style.display = valor;
-    };
-    const definirRequired = (id, valor) => {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.required = valor;
-    };
-    const definirValor = (id, valor) => {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.value = valor;
-    };
+    // 1. Traduzir os Cards
+    document.getElementById('titulo-card-1').textContent = config.card1 || 'Projetos';
+    document.getElementById('titulo-card-2').textContent = config.card2 || 'Catálogo';
+    document.getElementById('titulo-card-3').textContent = config.card3 || 'Kits';
+    document.getElementById('titulo-card-4').textContent = config.card4 || 'Orçamento';
+    document.getElementById('titulo-lista-festas').textContent = config.card1 || 'Projetos';
+    document.getElementById('btn-agendar-festa').textContent = `Novo(a) ${config.card1 || 'Projeto'}`;
 
-    definirTexto('titulo-card-1', config.card1 || 'Projetos');
-    definirTexto('titulo-card-2', config.card2 || 'Catálogo');
-    definirTexto('titulo-card-3', config.card3 || 'Kits');
-    definirTexto('titulo-card-4', config.card4 || 'Orçamento');
-    definirTexto('titulo-lista-festas', config.card1 || 'Projetos');
-    definirTexto('btn-agendar-festa', `Novo(a) ${config.card1 || 'Projeto'}`);
-
+    // Tradução do Card de Reunião
     const tituloReuniao = document.getElementById('titulo-card-reuniao');
     if (tituloReuniao) {
         if (config.nicho === 'alimentacao') tituloReuniao.textContent = 'Degustações';
@@ -3816,78 +3799,68 @@ window.aplicarTraducaoFVM = function(config) {
         else tituloReuniao.textContent = 'Reuniões';
     }
 
+    // 2. Traduzir os Modais (se não for festa)
     if (config.nicho !== 'festa') {
-        definirDisplay('div-festa-cpf', 'none');
-        definirRequired('festa-cpf', false);
-        definirValor('festa-cpf', '');
-        definirTexto('label-festa-tema', 'O que ele pediu? (Descrição)');
-        definirTexto('label-festa-local', 'Endereço de Entrega / Local');
-        definirTexto('label-festa-pecas', 'Itens do Pedido (Selecione no Catálogo)');
-        definirTexto('btn-salvar-festa', 'Salvar Pedido');
-        definirTexto('titulo-modal-kit', `Gerador de ${config.card3 || 'Combo'}`);
-        definirTexto('label-kit-nome', `Nome do ${config.card3 || 'Combo'}`);
-        definirTexto('label-kit-modelo', 'O que vai incluso?');
-        definirTexto('label-orc-kit', `Selecione um(a) ${config.card3 || 'Combo'} cadastrado(a):`);
+        document.getElementById('div-festa-cpf').style.display = 'none';
+        document.getElementById('festa-cpf').required = false;
+        document.getElementById('festa-cpf').value = "";
+
+        document.getElementById('label-festa-tema').textContent = "O que ele pediu? (Descrição)";
+        document.getElementById('label-festa-local').textContent = "Endereço de Entrega / Local";
+        document.getElementById('label-festa-pecas').textContent = "Itens do Pedido (Selecione no Catálogo)";
+        document.getElementById('btn-salvar-festa').textContent = "Salvar Pedido";
+
+        document.getElementById('titulo-modal-kit').textContent = `Gerador de ${config.card3 || 'Combo'}`;
+        document.getElementById('label-kit-nome').textContent = `Nome do ${config.card3 || 'Combo'}`;
+        document.getElementById('label-kit-modelo').textContent = "O que vai incluso?";
+        document.getElementById('label-orc-kit').textContent = `Selecione um(a) ${config.card3 || 'Combo'} cadastrado(a):`;
 
         const tituloOrc = document.getElementById('titulo-modal-orcamento');
         if (tituloOrc) tituloOrc.innerHTML = `<i data-lucide="sparkles" style="color: #8a2be2; width: 26px;"></i> ${config.card4 || 'Orçamento'}`;
+        
         const textoAjudaOrc = document.getElementById('texto-ajuda-orcamento');
         if (textoAjudaOrc) textoAjudaOrc.innerHTML = `<i data-lucide="bot" style="width: 14px; vertical-align: middle; color: #8a2be2;"></i> O <strong>Neo Wave</strong> vai montar uma mensagem pronta com os dados reais do(a) ${config.card3 || 'item'} escolhido(a).`;
-
         const cardContratosTitulo = document.querySelector('#card-contratos h3');
         if (cardContratosTitulo) {
-            cardContratosTitulo.textContent = config.nicho === 'servicos' ? 'Ordens de Serviço' : 'Contratos';
+            if (config.nicho === 'servicos') {
+                cardContratosTitulo.textContent = 'Ordens de Serviço';
+            } else {
+                cardContratosTitulo.textContent = 'Contratos';
+            }
         }
+        
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
-
-    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
 };
 
 window.resetarTraducaoFVM = function() {
-    // Alguns layouts/subsites não possuem todos os elementos FVM.
-    // Atualize somente os elementos que realmente existem no HTML atual.
-    const definirTexto = (id, texto) => {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.textContent = texto;
-    };
+    document.getElementById('titulo-card-1').textContent = 'Festas';
+    document.getElementById('titulo-card-2').textContent = 'Catálogo';
+    document.getElementById('titulo-card-3').textContent = 'Kits';
+    document.getElementById('titulo-card-4').textContent = 'Orçamento Inteligente';
+    document.getElementById('titulo-lista-festas').textContent = 'Próximas Festas';
+    document.getElementById('btn-agendar-festa').textContent = 'Agendar Festa';
 
-    const definirDisplay = (id, valor) => {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.style.display = valor;
-    };
+    const tituloReuniao = document.getElementById('titulo-card-reuniao');
+    if (tituloReuniao) tituloReuniao.textContent = 'Reuniões';
 
-    const definirRequired = (id, valor) => {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.required = valor;
-    };
+    document.getElementById('div-festa-cpf').style.display = 'block';
+    document.getElementById('festa-cpf').required = true;
+    document.getElementById('label-festa-tema').textContent = "Tema (ou escolha um Kit salvo):";
+    document.getElementById('label-festa-local').textContent = "Localização:";
+    document.getElementById('label-festa-pecas').textContent = "Peças (Selecione no Catálogo):";
+    document.getElementById('btn-salvar-festa').textContent = "Agendar";
 
-    definirTexto('titulo-card-1', 'Festas');
-    definirTexto('titulo-card-2', 'Catálogo');
-    definirTexto('titulo-card-3', 'Kits');
-    definirTexto('titulo-card-4', 'Orçamento Inteligente');
-    definirTexto('titulo-lista-festas', 'Próximas Festas');
-    definirTexto('btn-agendar-festa', 'Agendar Festa');
-    definirTexto('titulo-card-reuniao', 'Reuniões');
-
-    definirDisplay('div-festa-cpf', 'block');
-    definirRequired('festa-cpf', true);
-    definirTexto('label-festa-tema', 'Tema (ou escolha um Kit salvo):');
-    definirTexto('label-festa-local', 'Localização:');
-    definirTexto('label-festa-pecas', 'Peças (Selecione no Catálogo):');
-    definirTexto('btn-salvar-festa', 'Agendar');
-
-    definirTexto('titulo-modal-kit', 'Gerador de Kit');
-    definirTexto('label-kit-nome', 'Nome do Kit:');
-    definirTexto('label-kit-modelo', 'Modelo do Kit:');
-    definirTexto('label-orc-kit', 'Selecione um kit cadastrado:');
+    document.getElementById('titulo-modal-kit').textContent = "Gerador de Kit";
+    document.getElementById('label-kit-nome').textContent = "Nome do Kit:";
+    document.getElementById('label-kit-modelo').textContent = "Modelo do Kit:";
+    document.getElementById('label-orc-kit').textContent = "Selecione um kit cadastrado:";
 
     const tituloOrcReset = document.getElementById('titulo-modal-orcamento');
     if (tituloOrcReset) tituloOrcReset.innerHTML = `<i data-lucide="sparkles" style="color: #8a2be2; width: 26px;"></i> Orçamento Inteligente`;
-
+    
     const textoAjudaOrcReset = document.getElementById('texto-ajuda-orcamento');
     if (textoAjudaOrcReset) textoAjudaOrcReset.innerHTML = `<i data-lucide="bot" style="width: 14px; vertical-align: middle; color: #8a2be2;"></i> O <strong>Neo Wave</strong> vai montar uma mensagem pronta com os dados reais do kit escolhido.`;
-
-    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
 };
 // NEO FLUX MARKETPLACE - VITRINES, PESQUISA E SELETOR
 (function iniciarMarketplaceCompleto(){
@@ -6341,36 +6314,4 @@ console.log("Neo Atendente --- carregado.");
     // Permite abrir os módulos por integração futura sem alterar a API existente.
     window.neoFluxAbrirModulo = suiteOpen;
     console.log('Neo Flux Dashboard, PDV inteligente e Gestão de locações carregados.');
-})();
-
-
-/* ==========================================================
-   KITS E COMBOS INTELIGENTES — componentes e movimentações
-   Usa catálogo existente e coleções isoladas por idSubsite.
-========================================================== */
-(function configurarKitsInteligentes(){
- const el=id=>document.getElementById(id);
- const state={produtos:[],componentes:[],kits:[],movs:[]};
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const n=v=>Math.max(0,Number(v)||0);
- const qtdTotal=p=>n(p.quantidadeTotal??p.quantidade??p.estoque??p.qtd);
- const qtdReservada=p=>n(p.quantidadeReservada);
- const qtdCirculacao=p=>n(p.quantidadeCirculacao);
- const disponivel=p=>Math.max(0,n(p.quantidade??qtdTotal(p)));
- const msg=(t,erro=false)=>{if(el('ki-status')){el('ki-status').textContent=t;el('ki-status').style.color=erro?'#ff8585':'#8be9a5';}};
- async function carregarProdutos(){if(!subsiteAtualId)throw Error('Empresa não identificada.');const s=await getDocs(query(collection(db,'catalogo'),where('idSubsite','==',subsiteAtualId)));state.produtos=s.docs.map(d=>({id:d.id,...d.data()}));el('ki-produto').innerHTML='<option value="">Selecione um produto</option>'+state.produtos.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)} — disponível: ${disponivel(p)}</option>`).join('');}
- function renderComponentes(){const box=el('ki-componentes');if(!state.componentes.length){box.innerHTML='<p class="pdv-muted">Nenhum componente adicionado.</p>';return;}box.innerHTML=state.componentes.map((c,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #30333b"><span>${esc(c.nome)} × ${c.quantidade}</span><button type="button" data-ki-remover="${i}" class="botao-principal" style="width:auto;background:#633">Remover</button></div>`).join('');box.querySelectorAll('[data-ki-remover]').forEach(b=>b.onclick=()=>{state.componentes.splice(Number(b.dataset.kiRemover),1);renderComponentes();});}
- async function carregarKits(){const s=await getDocs(query(collection(db,'kits_inteligentes'),where('idSubsite','==',subsiteAtualId)));state.kits=s.docs.map(d=>({id:d.id,...d.data()}));renderKits();}
- function renderKits(){const box=el('ki-lista');if(!state.kits.length){box.innerHTML='<p class="pdv-muted">Nenhum kit cadastrado.</p>';return;}box.innerHTML=state.kits.map(k=>`<article style="padding:12px;border:1px solid #30333b;border-radius:9px;margin:8px 0"><strong>${esc(k.nome)}</strong><div style="color:#aaa;font-size:.85rem;margin:5px 0">${(k.componentes||[]).map(c=>`${esc(c.nome)} × ${c.quantidade}`).join(' · ')}</div><b style="color:#8be9a5">${Number(k.preco||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" data-ki-editar="${k.id}" class="botao-principal" style="width:auto">Editar</button><button type="button" data-ki-reservar="${k.id}" class="botao-principal" style="width:auto;background:#176b52">Reservar</button></div></article>`).join('');box.querySelectorAll('[data-ki-editar]').forEach(b=>b.onclick=()=>editarKit(b.dataset.kiEditar));box.querySelectorAll('[data-ki-reservar]').forEach(b=>b.onclick=()=>reservarKit(b.dataset.kiReservar));}
- async function carregarMovs(){const s=await getDocs(query(collection(db,'movimentacoes_kits'),where('idSubsite','==',subsiteAtualId)));state.movs=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>['reservado','em_circulacao'].includes(m.status));renderMovs();}
- function renderMovs(){const box=el('ki-movimentacoes');if(!state.movs.length){box.innerHTML='<p class="pdv-muted">Nenhuma reserva ou item em circulação.</p>';return;}box.innerHTML=state.movs.map(m=>`<div style="padding:10px;border-bottom:1px solid #30333b"><strong>${esc(m.kitNome)}</strong> — ${esc(m.cliente||'Sem cliente')}<div class="pdv-muted">${esc(m.status)} · ${esc(m.criadoEm?.toDate?m.criadoEm.toDate().toLocaleString('pt-BR'):'')}</div><button type="button" data-ki-retirar="${m.id}" class="botao-principal" style="width:auto;margin:5px 5px 0 0" ${m.status!=='reservado'?'disabled':''}>Registrar retirada</button><button type="button" data-ki-devolver="${m.id}" class="botao-principal" style="width:auto;background:#176b52;margin-top:5px" ${m.status!=='em_circulacao'?'disabled':''}>Registrar devolução</button></div>`).join('');box.querySelectorAll('[data-ki-retirar]').forEach(b=>b.onclick=()=>mudarMovimento(b.dataset.kiRetirar,'retirada'));box.querySelectorAll('[data-ki-devolver]').forEach(b=>b.onclick=()=>mudarMovimento(b.dataset.kiDevolver,'devolucao'));}
- async function editarKit(id){const k=state.kits.find(x=>x.id===id);if(!k)return;el('ki-id').value=k.id;el('ki-nome').value=k.nome||'';el('ki-descricao').value=k.descricao||'';el('ki-preco').value=k.preco||0;state.componentes=(k.componentes||[]).map(c=>({...c}));renderComponentes();msg('Kit carregado para edição.');}
- el('ki-adicionar-componente')?.addEventListener('click',()=>{const p=state.produtos.find(x=>x.id===el('ki-produto').value);const q=Math.floor(Number(el('ki-qtd').value));if(!p||!Number.isInteger(q)||q<1)return msg('Selecione um produto e uma quantidade válida.',true);const existente=state.componentes.find(c=>c.idProduto===p.id);if(existente)existente.quantidade+=q;else state.componentes.push({idProduto:p.id,nome:p.nome,quantidade:q});renderComponentes();});
- el('ki-salvar')?.addEventListener('click',async()=>{try{const nome=el('ki-nome').value.trim(),preco=Number(el('ki-preco').value);if(!nome||!state.componentes.length||!Number.isFinite(preco)||preco<0)throw Error('Informe nome, preço válido e ao menos um componente.');const dados={idSubsite:subsiteAtualId,nome,descricao:el('ki-descricao').value.trim(),preco,componentes:state.componentes.map(c=>({...c})),atualizadoEm:new Date()};if(el('ki-id').value)await updateDoc(doc(db,'kits_inteligentes',el('ki-id').value),dados);else await addDoc(collection(db,'kits_inteligentes'),{...dados,criadoEm:new Date()});limpar();await carregarKits();msg('Kit salvo com sucesso.');}catch(e){msg(e.message||'Erro ao salvar kit.',true);}});
- function limpar(){el('ki-id').value='';el('ki-nome').value='';el('ki-descricao').value='';el('ki-preco').value='';state.componentes=[];renderComponentes();}
- el('ki-limpar')?.addEventListener('click',limpar);
- async function reservarKit(id){try{const k=state.kits.find(x=>x.id===id);if(!k)throw Error('Kit não encontrado.');const cliente=prompt('Nome do cliente para esta reserva:');if(!cliente)return;const ret=prompt('Data de retirada (AAAA-MM-DD):');if(!ret)return;const dev=prompt('Data de devolução (AAAA-MM-DD):');if(!dev||dev<ret)throw Error('Data de devolução inválida.');await carregarProdutos();for(const c of k.componentes||[]){const p=state.produtos.find(x=>x.id===c.idProduto);if(!p||disponivel(p)<Number(c.quantidade))throw Error(`Estoque insuficiente para ${c.nome}. Disponível: ${p?disponivel(p):0}.`);}const batch=writeBatch(db);const mov=doc(collection(db,'movimentacoes_kits'));batch.set(mov,{idSubsite:subsiteAtualId,idKit:k.id,kitNome:k.nome,cliente,dataRetirada:ret,dataDevolucao:dev,status:'reservado',componentes:k.componentes,criadoEm:new Date()});for(const c of k.componentes||[]){const p=state.produtos.find(x=>x.id===c.idProduto);batch.update(doc(db,'catalogo',p.id),{quantidade:Math.max(0,n(p.quantidade)-Number(c.quantidade)),quantidadeReservada:qtdReservada(p)+Number(c.quantidade)});}await batch.commit();await carregarProdutos();await carregarMovs();msg('Reserva registrada; componentes foram reservados no estoque.');}catch(e){msg(e.message||'Não foi possível reservar o kit.',true);}}
- async function mudarMovimento(id,acao){try{const m=state.movs.find(x=>x.id===id);if(!m)throw Error('Movimentação não encontrada.');const batch=writeBatch(db);for(const c of m.componentes||[]){const p=state.produtos.find(x=>x.id===c.idProduto);if(!p)throw Error(`Produto ${c.nome} não encontrado no catálogo.`);const q=Number(c.quantidade)||0;let r=qtdReservada(p),cir=qtdCirculacao(p),disp=n(p.quantidade);if(acao==='retirada'){r=Math.max(0,r-q);cir+=q;}else{cir=Math.max(0,cir-q);disp+=q;}batch.update(doc(db,'catalogo',p.id),{quantidadeReservada:r,quantidadeCirculacao:cir,quantidade:disp});}batch.update(doc(db,'movimentacoes_kits',id),{status:acao==='retirada'?'em_circulacao':'devolvido',[acao==='retirada'?'retiradoEm':'devolvidoEm']:new Date()});await batch.commit();await carregarProdutos();await carregarMovs();msg(acao==='retirada'?'Retirada registrada.':'Devolução registrada e estoque reposto.');}catch(e){msg(e.message||'Erro ao registrar movimentação.',true);}}
- el('btn-abrir-kits-inteligentes')?.addEventListener('click',async()=>{document.getElementById('festas-kits-inteligentes').hidden=false;document.getElementById('festas-pdv').hidden=true;document.getElementById('subsite-cards-grid').hidden=true;try{await Promise.all([carregarProdutos(),carregarKits(),carregarMovs()]);}catch(e){msg(e.message,true);}});
- el('kits-inteligentes-voltar')?.addEventListener('click',()=>{el('festas-kits-inteligentes').hidden=true;el('subsite-cards-grid').hidden=false;});
 })();
