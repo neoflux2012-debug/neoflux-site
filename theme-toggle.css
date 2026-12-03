@@ -19,3 +19,45 @@ html[data-theme="dark"] .neo-food-body :is(.food-card small,.food-form label,.fo
 html[data-theme="light"] .neo-food-body{background:#f5f6fa!important;color:#202333!important;}
 html[data-theme="light"] .neo-food-body :is(.food-card,.food-panel,.food-loading,.food-denied){background:#fff!important;color:#202333!important;border-color:#e3e7ef!important;}
 @media(max-width:600px){#neo-theme-toggle{top:10px;right:10px;padding:9px 11px}#neo-theme-toggle .theme-label{display:none}}
+
+/* Correcoes de contraste do modo claro: textos herdados do tema escuro */
+html[data-theme="light"] body,
+html[data-theme="light"] body :is(main,section,article,aside,header,footer,nav,div,form,fieldset,legend,details,summary,li,p,h1,h2,h3,h4,h5,h6,label,small,strong,b,em,i,span,a,td,th,dt,dd,figcaption,output){
+  text-shadow:none;
+}
+/* Componentes de navegação, listas e controles que antes fixavam texto branco */
+html[data-theme="light"] :is(
+  .landing-nav button,.landing-menu-toggle,.landing-shortcut,.area-negocio-card,
+  .card-plano-novo,.card-plano-novo h3,.card-plano-novo .preco,
+  .nf-shortcut-card,.nf-shortcut-card strong,.nf-shortcut-card small,
+  .neo-nav-btn,.neo-sidebar-nav,.neo-btn-secundario,.nf-btn-quiet,.nf-btn-secondary,
+  .market-voltar,.market-choice-top button,.market-choice-buttons button,
+  #market-publicar,#market-despublicar,#market-item-add,#market-search-button,
+  #market-perfil-voltar,#market-denunciar,.market-publico-link,
+  .market-item-linha button,.market-mini-item,.market-resultado,
+  #tela-market-admin article button,#market-solicitar-booster,
+  .admin-market-btn,.admin-market-list button,.admin-btn-ausente,
+  .food-btn,.food-tabs button,.ghost,.order,.pill,
+  .festa-wizard-dot,.festa-etapa-titulo,.festa-wizard-actions,
+  .pdv-input,.pdv-product,.pdv-total-row,.pdv-total-final
+){color:#202636!important;}
+/* Texto dos botões com fundo forte continua branco para manter contraste */
+html[data-theme="light"] :is(
+  .landing-nav button,.landing-menu-toggle,.card-plano-novo .btn-selecionar-plano,
+  .market-choice-top button,.market-choice-buttons button,#market-publicar,
+  #market-despublicar,#market-item-add,#market-search-button,#market-perfil-voltar,
+  #market-denunciar,.market-publico-link,.market-resultado button,
+  #tela-market-admin article button,#market-solicitar-booster,
+  .admin-market-btn,.admin-market-list button,.food-btn
+){color:#fff!important;}
+/* Sobrescreve cores brancas fixadas diretamente no HTML em superfícies claras */
+html[data-theme="light"] [style*="color: white"],
+html[data-theme="light"] [style*="color:white"],
+html[data-theme="light"] [style*="color: #fff"],
+html[data-theme="light"] [style*="color:#fff"],
+html[data-theme="light"] [style*="color: #ffffff"],
+html[data-theme="light"] [style*="color:#ffffff"]{color:#202636!important;}
+html[data-theme="light"] :is(input,select,textarea,.pdv-input){background:#fff!important;color:#202636!important;border-color:#d7deea!important;}
+html[data-theme="light"] :is(button,a[role="button"]):focus-visible{outline:3px solid #087ea4!important;outline-offset:2px;}
+html[data-theme="light"] .neo-food-body :is(.food-form input,.food-form select,.food-form textarea,.food-input){background:#fff!important;color:#202636!important;}
+html[data-theme="light"] .neo-food-body :is(.food-card small,.food-form label,.food-topbar small,.food-empty){color:#687286!important;}
