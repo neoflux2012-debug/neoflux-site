@@ -873,11 +873,7 @@ document.addEventListener('click', (event) => {
     const restaurante = document.getElementById('planos-restaurante');
 
     // Restaurante ainda não está disponível; mantém a pessoa na seleção.
-    if (area === 'restaurante') {
-        alert('Os planos para Restaurante estão chegando em breve.');
-        return;
-    }
-    if (area !== 'festas' && area !== 'fvm') {
+    if (area !== 'festas' && area !== 'fvm' && area !== 'restaurante') {
         console.warn('Categoria sem configuração de planos:', areaRaw);
         return;
     }
@@ -886,8 +882,10 @@ document.addEventListener('click', (event) => {
     if (panel) { panel.hidden = false; panel.style.display = ''; }
     if (festas) { festas.hidden = area !== 'festas'; festas.style.display = area === 'festas' ? '' : 'none'; }
     if (fvm) { fvm.hidden = area !== 'fvm'; fvm.style.display = area === 'fvm' ? '' : 'none'; }
-    if (restaurante) { restaurante.hidden = true; restaurante.style.display = 'none'; }
-
+    if (restaurante) {
+    restaurante.hidden = area !== 'restaurante';
+    restaurante.style.display = area === 'restaurante' ? '' : 'none';
+}
     const titulo = document.getElementById('titulo-escolha-plano');
     const subtitulo = document.getElementById('subtitulo-escolha-plano');
     const selo = document.getElementById('selo-segmento');
