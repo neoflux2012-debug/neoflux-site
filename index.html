@@ -499,14 +499,14 @@
             Pague com Pix escaneando o QR Code abaixo:
         </p>
 
-        <img id="img-qrcode" src="./qrcode.png" alt="QR Code Pix">
+        <img id="img-qrcode" src="./qrcode.png" alt="QR Code Pix"><p style="color:#aaa;font-size:.85rem;margin:8px 0">Destinatário: <strong style="color:white">Jorge Guilherme Araujo do Valle</strong><br>Banco: <strong style="color:white">Banco do Brasil</strong></p>
 
         <p style="margin: 0 0 6px 0; color: #888; font-size: 0.85rem;">
             Chave Pix (Telefone):
         </p>
 
         <p class="chave-pix" style="margin: 0;">
-            (61) 99161-4509
+            6191614520
         </p>
     </div>
 
@@ -544,11 +544,27 @@
 </div>
 
 
-            <p id="neo-payment-proof" style="font-size: 0.85rem; color: #888; margin: 10px 0 20px 0;">
-                Após o pagamento, envie o comprovante pelo WhatsApp <strong>(61) 99161-4509</strong> para liberação do acesso.
-            </p>
-
-            <button id="btn-ir-para-login" class="botao-principal">Já paguei, ir para o login</button>
+            <div id="neo-payment-proof" style="font-size: 0.85rem; color: #888; margin: 10px 0 20px 0;">
+                Após pagar, confirme os dados abaixo para enviar sua solicitação de aprovação.
+            </div>
+            <div id="neo-pix-copy-wrap" style="margin:12px 0">
+              <label for="neo-pix-copia-cola" style="display:block;color:#aaa;margin-bottom:6px">Pix Copia e Cola</label>
+              <textarea id="neo-pix-copia-cola" readonly rows="4" style="width:100%;box-sizing:border-box;background:#090b10;color:#fff;border:1px solid #34343d;border-radius:8px;padding:10px"></textarea>
+              <button type="button" id="neo-copiar-pix" class="botao-principal" style="margin-top:8px">Copiar código Pix</button>
+            </div>
+            <div id="neo-confirmacao-pagamento" hidden style="text-align:left;margin:18px 0;padding:16px;border:1px solid #34343d;border-radius:12px">
+              <h3 style="color:#00d2ff;margin-top:0">Confirmar pagamento</h3>
+              <label for="neo-nome-pagador" style="display:block;margin:10px 0 5px;color:#ccc">Nome de quem pagou</label>
+              <input id="neo-nome-pagador" type="text" maxlength="120" autocomplete="name" style="width:100%;box-sizing:border-box;padding:11px;border-radius:8px;background:#090b10;color:white;border:1px solid #34343d">
+              <label for="neo-data-pagamento" style="display:block;margin:10px 0 5px;color:#ccc">Data do pagamento</label>
+              <input id="neo-data-pagamento" type="date" style="width:100%;box-sizing:border-box;padding:11px;border-radius:8px;background:#090b10;color:white;border:1px solid #34343d">
+              <button id="neo-enviar-confirmacao" type="button" class="botao-principal" style="margin-top:14px">Enviar para aprovação</button>
+              <p id="neo-confirmacao-status" role="status" style="color:#aaa"></p>
+            </div>
+            <div id="neo-pagamento-enviado" hidden style="padding:14px;border:1px solid #00d2ff;border-radius:10px;line-height:1.6;color:#ddd">
+              <strong style="color:#00d2ff">Já identificamos sua confirmação de pagamento.</strong> Em até 24 horas, seu acesso ao site será liberado. Envie uma mensagem com o comprovante para o número <strong>6191614520</strong> para agilizar seu processo de confirmação.
+            </div>
+            <button id="btn-ir-para-login" class="botao-principal">Já paguei</button>
         </section>
 
         <!-- TELA EXTRA: ESCOLHA DO ADMIN -->
