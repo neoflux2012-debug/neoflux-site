@@ -12,72 +12,38 @@
 
 <div class="app-container">
 
-    <!-- MENU LATERAL -->
     <aside class="sidebar">
-
         <div class="brand">
             <h1>NEO <span>FOOD</span></h1>
             <small>PAINEL DE GESTÃO</small>
         </div>
 
         <nav class="menu">
-            <a href="#" class="menu-item active" data-page="inicio">
-                <i data-lucide="layout-dashboard"></i>
-                <span>Início</span>
-            </a>
-
-            <a href="#" class="menu-item" data-page="pedidos">
-                <i data-lucide="clipboard-list"></i>
-                <span>Ordem de Chegada</span>
-            </a>
-
-            <a href="#" class="menu-item" data-page="cardapio">
-                <i data-lucide="book-open"></i>
-                <span>Cardápio</span>
-            </a>
-
-            <a href="#" class="menu-item" data-page="financeiro">
-                <i data-lucide="wallet"></i>
-                <span>Financeiro</span>
-            </a>
-
-            <a href="#" class="menu-item" data-page="estoque">
-                <i data-lucide="package"></i>
-                <span>Estoque</span>
-            </a>
-
-            <a href="#" class="menu-item" data-page="funcionarios">
-                <i data-lucide="contact-round"></i>
-                <span>Funcionários</span>
-            </a>
-
-            <a href="#" class="menu-item" data-page="configuracoes">
-                <i data-lucide="settings"></i>
-                <span>Configurações</span>
-            </a>
+            <a href="#" class="menu-item active" data-page="inicio"><i data-lucide="layout-dashboard"></i><span>Início</span></a>
+            <a href="#" class="menu-item" data-page="pedidos"><i data-lucide="clipboard-list"></i><span>Ordem de Chegada</span></a>
+            <a href="#" class="menu-item" data-page="cardapio"><i data-lucide="book-open"></i><span>Cardápio</span></a>
+            <a href="#" class="menu-item" data-page="financeiro"><i data-lucide="wallet"></i><span>Financeiro</span></a>
+            <a href="#" class="menu-item" data-page="estoque"><i data-lucide="package"></i><span>Estoque</span></a>
+            <a href="#" class="menu-item" data-page="funcionarios"><i data-lucide="contact-round"></i><span>Funcionários</span></a>
+            <a href="#" class="menu-item" data-page="configuracoes"><i data-lucide="settings"></i><span>Configurações</span></a>
         </nav>
 
         <div class="sidebar-footer">
             <span>NEO FOOD</span>
             <small>Uma solução do Grupo Tralalá</small>
         </div>
-
     </aside>
 
-    <!-- CONTEÚDO PRINCIPAL -->
     <main class="main-content">
 
         <header class="topbar">
             <div>
                 <h2 id="page-title">Visão Geral</h2>
-                <p>Bem-vindo ao seu painel de gestão.</p>
+                <p id="page-description">Bem-vindo ao seu painel de gestão.</p>
             </div>
 
             <div class="user-area">
-                <div class="user-avatar">
-                    <i data-lucide="user-round"></i>
-                </div>
-
+                <div class="user-avatar"><i data-lucide="user-round"></i></div>
                 <div>
                     <strong>Administrador</strong>
                     <small>Gestor</small>
@@ -93,61 +59,50 @@
                     <h2>Olá, seja bem-vindo!</h2>
                     <p>Acompanhe o movimento do seu estabelecimento.</p>
                 </div>
-
                 <i data-lucide="store"></i>
             </div>
 
             <div class="stats-grid">
-
                 <div class="stat-card">
-                    <div class="stat-icon purple">
-                        <i data-lucide="shopping-bag"></i>
-                    </div>
+                    <div class="stat-icon purple"><i data-lucide="shopping-bag"></i></div>
                     <span>Pedidos de hoje</span>
                     <h3 id="inicio-pedidos">0</h3>
                     <small>Pedidos registrados</small>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon green">
-                        <i data-lucide="banknote"></i>
-                    </div>
+                    <div class="stat-icon green"><i data-lucide="banknote"></i></div>
                     <span>Faturamento de hoje</span>
                     <h3 id="inicio-faturamento">R$ 0,00</h3>
-                    <small>Total de vendas</small>
+                    <small>Pedidos concluídos</small>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon orange">
-                        <i data-lucide="clock"></i>
-                    </div>
+                    <div class="stat-icon orange"><i data-lucide="clock"></i></div>
                     <span>Em preparação</span>
                     <h3 id="inicio-preparacao">0</h3>
                     <small>Pedidos em andamento</small>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon blue">
-                        <i data-lucide="package-check"></i>
-                    </div>
+                    <div class="stat-icon blue"><i data-lucide="package-check"></i></div>
                     <span>Produtos cadastrados</span>
                     <h3 id="inicio-produtos">0</h3>
                     <small>Itens no cardápio</small>
                 </div>
-
             </div>
 
             <div class="content-grid">
-
                 <div class="panel">
                     <div class="panel-header">
                         <h3>Pedidos recentes</h3>
                         <i data-lucide="clipboard-list"></i>
                     </div>
-
-                    <div class="empty-state">
-                        <i data-lucide="inbox"></i>
-                        <p>Nenhum pedido registrado.</p>
+                    <div id="inicio-pedidos-recentes" class="lista-recentes">
+                        <div class="empty-state">
+                            <i data-lucide="inbox"></i>
+                            <p>Nenhum pedido registrado.</p>
+                        </div>
                     </div>
                 </div>
 
@@ -156,27 +111,13 @@
                         <h3>Acesso rápido</h3>
                         <i data-lucide="zap"></i>
                     </div>
-
                     <div class="quick-actions">
-                        <button type="button" data-page="pedidos">
-                            <i data-lucide="plus-circle"></i>
-                            Novo pedido
-                        </button>
-
-                        <button type="button" data-page="cardapio">
-                            <i data-lucide="utensils"></i>
-                            Novo produto
-                        </button>
-
-                        <button type="button" data-page="financeiro">
-                            <i data-lucide="wallet"></i>
-                            Financeiro
-                        </button>
+                        <button type="button" data-page="pedidos"><i data-lucide="plus-circle"></i>Novo pedido</button>
+                        <button type="button" data-page="cardapio"><i data-lucide="utensils"></i>Novo produto</button>
+                        <button type="button" data-page="financeiro"><i data-lucide="wallet"></i>Financeiro</button>
                     </div>
                 </div>
-
             </div>
-
         </section>
 
         <!-- ORDEM DE CHEGADA -->
@@ -185,17 +126,79 @@
             <div class="module-heading">
                 <div>
                     <h2>Ordem de Chegada</h2>
-                    <p>Gerencie os pedidos e acompanhe as senhas.</p>
+                    <p>Organize os pedidos e acompanhe o preparo.</p>
+                </div>
+
+                <div class="module-actions">
+                    <button type="button" class="secondary-button" id="btn-modo-tv">
+                        <i data-lucide="monitor"></i> Modo TV
+                    </button>
+
+                    <button type="button" class="primary-button" id="btn-novo-pedido">
+                        <i data-lucide="plus"></i> Novo pedido
+                    </button>
                 </div>
             </div>
 
-            <div class="panel">
-                <div class="empty-state">
-                    <i data-lucide="clipboard-list"></i>
-                    <p>Módulo em desenvolvimento.</p>
+            <div class="stats-grid pedidos-stats">
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i data-lucide="clipboard-list"></i></div>
+                    <span>Recebidos</span>
+                    <h3 id="pedidos-recebidos">0</h3>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i data-lucide="cooking-pot"></i></div>
+                    <span>Em preparo</span>
+                    <h3 id="pedidos-preparo">0</h3>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green"><i data-lucide="check-circle"></i></div>
+                    <span>Feitos hoje</span>
+                    <h3 id="pedidos-feitos">0</h3>
                 </div>
             </div>
 
+            <div class="pedidos-filtros">
+                <input type="search" id="buscar-pedido" placeholder="Buscar por senha ou cliente...">
+
+                <select id="filtro-pedidos">
+                    <option value="ativos">Pedidos em andamento</option>
+                    <option value="todos">Todos os pedidos de hoje</option>
+                    <option value="recebido">Recebidos</option>
+                    <option value="preparo">Em preparo</option>
+                    <option value="feito">Feitos</option>
+                </select>
+            </div>
+
+            <div class="pedidos-colunas">
+
+                <div class="pedidos-coluna">
+                    <div class="coluna-titulo recebido">
+                        <h3>Recebidos</h3>
+                        <span id="contador-recebidos">0</span>
+                    </div>
+                    <div id="lista-recebidos" class="lista-pedidos"></div>
+                </div>
+
+                <div class="pedidos-coluna">
+                    <div class="coluna-titulo preparo">
+                        <h3>Em preparo</h3>
+                        <span id="contador-preparo">0</span>
+                    </div>
+                    <div id="lista-preparo" class="lista-pedidos"></div>
+                </div>
+
+                <div class="pedidos-coluna">
+                    <div class="coluna-titulo feito">
+                        <h3>Feitos</h3>
+                        <span id="contador-feitos">0</span>
+                    </div>
+                    <div id="lista-feitos" class="lista-pedidos"></div>
+                </div>
+
+            </div>
         </section>
 
         <!-- CARDÁPIO -->
@@ -203,55 +206,42 @@
 
             <div class="module-heading">
                 <div>
-                    <p>Gerencie os produtos e categorias do seu estabelecimento.</p>
+                    <h2>Cardápio</h2>
+                    <p>Cadastre e organize os produtos do estabelecimento.</p>
                 </div>
 
                 <button class="primary-button" id="btn-novo-produto" type="button">
-                    <i data-lucide="plus"></i>
-                    Novo produto
+                    <i data-lucide="plus"></i> Novo produto
                 </button>
             </div>
 
-            <!-- INDICADORES DO CARDÁPIO -->
             <div class="stats-grid">
-
                 <div class="stat-card">
-                    <div class="stat-icon purple">
-                        <i data-lucide="package"></i>
-                    </div>
+                    <div class="stat-icon purple"><i data-lucide="package"></i></div>
                     <span>Total de produtos</span>
                     <h3 id="cardapio-total">0</h3>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon green">
-                        <i data-lucide="check-circle"></i>
-                    </div>
+                    <div class="stat-icon green"><i data-lucide="check-circle"></i></div>
                     <span>Disponíveis</span>
                     <h3 id="cardapio-disponiveis">0</h3>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon orange">
-                        <i data-lucide="eye-off"></i>
-                    </div>
+                    <div class="stat-icon orange"><i data-lucide="eye-off"></i></div>
                     <span>Indisponíveis</span>
                     <h3 id="cardapio-indisponiveis">0</h3>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon blue">
-                        <i data-lucide="layers"></i>
-                    </div>
+                    <div class="stat-icon blue"><i data-lucide="layers"></i></div>
                     <span>Categorias</span>
                     <h3 id="cardapio-categorias">0</h3>
                 </div>
-
             </div>
 
-            <!-- LISTA DE PRODUTOS -->
             <div class="panel cardapio-panel">
-
                 <div class="panel-header">
                     <div>
                         <h3>Seus produtos</h3>
@@ -259,19 +249,23 @@
                     </div>
 
                     <button class="secondary-button" id="btn-nova-categoria" type="button">
-                        <i data-lucide="folder-plus"></i>
-                        Nova categoria
+                        <i data-lucide="folder-plus"></i> Nova categoria
                     </button>
                 </div>
 
-                <!-- FILTROS -->
-                <div class="cardapio-filtros">
+                <div class="categorias-area">
+                    <div class="categorias-area-heading">
+                        <strong>Categorias cadastradas</strong>
+                        <small>Use as categorias para organizar seus produtos.</small>
+                    </div>
 
-                    <input
-                        type="search"
-                        id="buscar-produto"
-                        placeholder="Buscar produto..."
-                    >
+                    <div id="lista-categorias" class="lista-categorias">
+                        <span class="categorias-vazio">Nenhuma categoria cadastrada.</span>
+                    </div>
+                </div>
+
+                <div class="cardapio-filtros">
+                    <input type="search" id="buscar-produto" placeholder="Buscar produto...">
 
                     <select id="filtro-categoria">
                         <option value="">Todas as categorias</option>
@@ -282,185 +276,16 @@
                         <option value="disponivel">Disponíveis</option>
                         <option value="indisponivel">Indisponíveis</option>
                     </select>
-
                 </div>
 
-                <!-- PRODUTOS -->
                 <div id="lista-produtos" class="lista-produtos">
-
                     <div class="empty-state">
                         <i data-lucide="utensils"></i>
                         <p>Você ainda não cadastrou produtos.</p>
                     </div>
-
                 </div>
-
             </div>
-
         </section>
-
-        <!-- MODAL DE PRODUTO -->
-        <div class="modal-overlay" id="modal-produto">
-
-            <div class="modal-box">
-
-                <div class="modal-header">
-                    <div>
-                        <h3 id="titulo-modal-produto">Novo produto</h3>
-                        <p>Preencha as informações do produto.</p>
-                    </div>
-
-                    <button
-                        class="modal-close"
-                        type="button"
-                        data-fechar="modal-produto"
-                    >&times;</button>
-                </div>
-
-                <form id="form-produto">
-
-                    <input type="hidden" id="produto-id">
-
-                    <label for="produto-nome">
-                        Nome do produto *
-                    </label>
-
-                    <input
-                        id="produto-nome"
-                        type="text"
-                        maxlength="80"
-                        required
-                        placeholder="Ex.: X-Burguer"
-                    >
-
-                    <label for="produto-descricao">
-                        Descrição
-                    </label>
-
-                    <textarea
-                        id="produto-descricao"
-                        maxlength="300"
-                        rows="3"
-                        placeholder="Descreva o produto..."
-                    ></textarea>
-
-                    <label for="produto-categoria">
-                        Categoria *
-                    </label>
-
-                    <select id="produto-categoria" required>
-                        <option value="">Selecione uma categoria</option>
-                    </select>
-
-                    <label for="produto-preco">
-                        Preço de venda (R$) *
-                    </label>
-
-                    <input
-                        id="produto-preco"
-                        type="number"
-                        min="0.01"
-                        step="0.01"
-                        required
-                        placeholder="0,00"
-                    >
-
-                    <label for="produto-imagem">
-                        Imagem (opcional)
-                    </label>
-
-                    <input
-                        id="produto-imagem"
-                        type="url"
-                        placeholder="https://..."
-                    >
-
-                    <label class="check-line">
-                        <input
-                            id="produto-disponivel"
-                            type="checkbox"
-                            checked
-                        >
-                        Produto disponível para venda
-                    </label>
-
-                    <div class="modal-actions">
-
-                        <button
-                            type="button"
-                            class="secondary-button"
-                            data-fechar="modal-produto"
-                        >
-                            Cancelar
-                        </button>
-
-                        <button type="submit" class="primary-button">
-                            Salvar produto
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
-        </div>
-
-        <!-- MODAL DE CATEGORIA -->
-        <div class="modal-overlay" id="modal-categoria">
-
-            <div class="modal-box modal-small">
-
-                <div class="modal-header">
-                    <div>
-                        <h3 id="titulo-modal-categoria">Nova categoria</h3>
-                        <p>Organize seus produtos.</p>
-                    </div>
-
-                    <button
-                        class="modal-close"
-                        type="button"
-                        data-fechar="modal-categoria"
-                    >&times;</button>
-                </div>
-
-                <form id="form-categoria">
-
-                    <input type="hidden" id="categoria-id">
-
-                    <label for="categoria-nome">
-                        Nome da categoria *
-                    </label>
-
-                    <input
-                        id="categoria-nome"
-                        type="text"
-                        maxlength="50"
-                        required
-                        placeholder="Ex.: Hambúrgueres"
-                    >
-
-                    <div class="modal-actions">
-
-                        <button
-                            type="button"
-                            class="secondary-button"
-                            data-fechar="modal-categoria"
-                        >
-                            Cancelar
-                        </button>
-
-                        <button type="submit" class="primary-button">
-                            Salvar categoria
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
-        </div>
 
         <!-- FINANCEIRO -->
         <section class="page" id="financeiro">
@@ -468,81 +293,286 @@
             <div class="module-heading">
                 <div>
                     <h2>Financeiro</h2>
-                    <p>Acompanhe vendas, despesas e resultados.</p>
+                    <p>Acompanhe o faturamento, as despesas e o resultado.</p>
                 </div>
+
+                <button type="button" class="primary-button" id="btn-nova-despesa">
+                    <i data-lucide="plus"></i> Nova despesa
+                </button>
             </div>
 
-            <div class="panel">
-                <div class="empty-state">
-                    <i data-lucide="wallet"></i>
-                    <p>Módulo em desenvolvimento.</p>
-                </div>
+            <div class="financeiro-filtros">
+                <label for="financeiro-mes">Período de consulta</label>
+                <input type="month" id="financeiro-mes">
             </div>
 
+            <div class="stats-grid financeiro-stats">
+
+                <div class="stat-card">
+                    <div class="stat-icon green"><i data-lucide="trending-up"></i></div>
+                    <span>Faturamento</span>
+                    <h3 id="financeiro-faturamento">R$ 0,00</h3>
+                    <small>Pedidos marcados como feitos</small>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i data-lucide="receipt"></i></div>
+                    <span>Despesas</span>
+                    <h3 id="financeiro-despesas">R$ 0,00</h3>
+                    <small>Despesas cadastradas</small>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i data-lucide="wallet"></i></div>
+                    <span>Resultado</span>
+                    <h3 id="financeiro-resultado">R$ 0,00</h3>
+                    <small>Faturamento menos despesas</small>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i data-lucide="shopping-basket"></i></div>
+                    <span>Vendas concluídas</span>
+                    <h3 id="financeiro-vendas">0</h3>
+                    <small>Pedidos finalizados</small>
+                </div>
+
+            </div>
+
+            <div class="content-grid financeiro-grid">
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>Últimas vendas</h3>
+                        <i data-lucide="shopping-bag"></i>
+                    </div>
+
+                    <div id="financeiro-lista-vendas" class="lista-financeira">
+                        <div class="empty-state">
+                            <i data-lucide="inbox"></i>
+                            <p>Nenhuma venda concluída neste período.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>Despesas</h3>
+                        <i data-lucide="receipt"></i>
+                    </div>
+
+                    <div id="financeiro-lista-despesas" class="lista-financeira">
+                        <div class="empty-state">
+                            <i data-lucide="file-text"></i>
+                            <p>Nenhuma despesa cadastrada.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
         </section>
 
         <!-- ESTOQUE -->
         <section class="page" id="estoque">
-
-            <div class="module-heading">
-                <div>
-                    <h2>Estoque</h2>
-                    <p>Controle ingredientes e quantidades disponíveis.</p>
-                </div>
-            </div>
-
             <div class="panel">
+                <h3>Estoque</h3>
+                <p>Controle de ingredientes e quantidades.</p>
                 <div class="empty-state">
                     <i data-lucide="package"></i>
                     <p>Módulo em desenvolvimento.</p>
                 </div>
             </div>
-
         </section>
 
         <!-- FUNCIONÁRIOS -->
         <section class="page" id="funcionarios">
-
-            <div class="module-heading">
-                <div>
-                    <h2>Funcionários</h2>
-                    <p>Gerencie sua equipe, presença e ponto eletrônico.</p>
-                </div>
-            </div>
-
             <div class="panel">
-                <div class="empty-state">
-                    <i data-lucide="users"></i>
-                    <p>Módulo em desenvolvimento.</p>
-                </div>
+                <h3>Funcionários</h3>
+                <p>Equipe e permissões de acesso.</p>
             </div>
-
         </section>
 
         <!-- CONFIGURAÇÕES -->
         <section class="page" id="configuracoes">
-
-            <div class="module-heading">
-                <div>
-                    <h2>Configurações</h2>
-                    <p>Personalize seu Neo Food.</p>
-                </div>
-            </div>
-
             <div class="panel">
-                <div class="empty-state">
-                    <i data-lucide="settings"></i>
-                    <p>Configurações em desenvolvimento.</p>
-                </div>
+                <h3>Configurações</h3>
+                <p>Preferências do estabelecimento.</p>
             </div>
-
         </section>
 
     </main>
+</div>
 
+<!-- MODAL DE PRODUTO -->
+<div class="modal-overlay" id="modal-produto">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div>
+                <h3 id="titulo-modal-produto">Novo produto</h3>
+                <p>Preencha as informações do produto.</p>
+            </div>
+            <button class="modal-close" type="button" data-fechar="modal-produto">&times;</button>
+        </div>
+
+        <form id="form-produto">
+            <input type="hidden" id="produto-id">
+
+            <label for="produto-nome">Nome do produto *</label>
+            <input id="produto-nome" type="text" maxlength="80" required placeholder="Ex.: X-Burguer">
+
+            <label for="produto-descricao">Descrição</label>
+            <textarea id="produto-descricao" maxlength="300" rows="3"></textarea>
+
+            <label for="produto-categoria">Categoria *</label>
+            <select id="produto-categoria" required>
+                <option value="">Selecione uma categoria</option>
+            </select>
+
+            <label for="produto-preco">Preço de venda (R$) *</label>
+            <input id="produto-preco" type="number" min="0.01" step="0.01" required>
+
+            <label for="produto-imagem">Imagem (opcional)</label>
+            <input id="produto-imagem" type="url" placeholder="https://...">
+
+            <label class="check-line">
+                <input id="produto-disponivel" type="checkbox" checked>
+                Produto disponível para venda
+            </label>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-button" data-fechar="modal-produto">Cancelar</button>
+                <button type="submit" class="primary-button">Salvar produto</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DE CATEGORIA -->
+<div class="modal-overlay" id="modal-categoria">
+    <div class="modal-box modal-small">
+        <div class="modal-header">
+            <div>
+                <h3 id="titulo-modal-categoria">Nova categoria</h3>
+                <p>Organize seus produtos.</p>
+            </div>
+            <button class="modal-close" type="button" data-fechar="modal-categoria">&times;</button>
+        </div>
+
+        <form id="form-categoria">
+            <input type="hidden" id="categoria-id">
+
+            <label for="categoria-nome">Nome da categoria *</label>
+            <input id="categoria-nome" type="text" maxlength="50" required placeholder="Ex.: Hambúrgueres">
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-button" data-fechar="modal-categoria">Cancelar</button>
+                <button type="submit" class="primary-button">Salvar categoria</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DE NOVO PEDIDO -->
+<div class="modal-overlay" id="modal-pedido">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div>
+                <h3>Novo pedido</h3>
+                <p>Registre um pedido recebido pelo balcão ou telefone.</p>
+            </div>
+            <button class="modal-close" type="button" data-fechar="modal-pedido">&times;</button>
+        </div>
+
+        <form id="form-pedido">
+            <label for="pedido-cliente">Nome do cliente (opcional)</label>
+            <input type="text" id="pedido-cliente" maxlength="80" placeholder="Nome do cliente">
+
+            <label for="pedido-origem">Origem do pedido</label>
+            <select id="pedido-origem">
+                <option value="balcao">Balcão</option>
+                <option value="telefone">Telefone</option>
+                <option value="marketplace">Marketplace</option>
+            </select>
+
+            <label for="pedido-modalidade">Modalidade</label>
+            <select id="pedido-modalidade">
+                <option value="retirada">Retirada no balcão</option>
+                <option value="entrega">Entrega</option>
+            </select>
+
+            <div class="pedido-itens-heading">
+                <strong>Itens do pedido</strong>
+                <button type="button" class="secondary-button" id="btn-adicionar-item">
+                    <i data-lucide="plus"></i> Adicionar item
+                </button>
+            </div>
+
+            <div id="pedido-itens" class="pedido-itens">
+                <div class="pedido-item-linha">
+                    <select class="pedido-item-produto" required>
+                        <option value="">Selecione um produto</option>
+                    </select>
+                    <input class="pedido-item-quantidade" type="number" min="1" value="1" required>
+                    <button type="button" class="remover-item" title="Remover item">&times;</button>
+                </div>
+            </div>
+
+            <div class="pedido-total-preview">
+                <span>Total do pedido</span>
+                <strong id="pedido-total-preview">R$ 0,00</strong>
+            </div>
+
+            <label for="pedido-observacao">Observações</label>
+            <textarea id="pedido-observacao" rows="2" maxlength="300" placeholder="Ex.: sem cebola"></textarea>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-button" data-fechar="modal-pedido">Cancelar</button>
+                <button type="submit" class="primary-button">Criar pedido</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DE DESPESA -->
+<div class="modal-overlay" id="modal-despesa">
+    <div class="modal-box modal-small">
+        <div class="modal-header">
+            <div>
+                <h3>Nova despesa</h3>
+                <p>Registre uma saída financeira.</p>
+            </div>
+            <button class="modal-close" type="button" data-fechar="modal-despesa">&times;</button>
+        </div>
+
+        <form id="form-despesa">
+            <label for="despesa-descricao">Descrição *</label>
+            <input type="text" id="despesa-descricao" maxlength="100" required placeholder="Ex.: Compra de ingredientes">
+
+            <label for="despesa-categoria">Categoria *</label>
+            <select id="despesa-categoria" required>
+                <option value="">Selecione</option>
+                <option value="ingredientes">Ingredientes</option>
+                <option value="embalagens">Embalagens</option>
+                <option value="funcionarios">Funcionários</option>
+                <option value="aluguel">Aluguel</option>
+                <option value="agua-luz">Água e luz</option>
+                <option value="marketing">Marketing</option>
+                <option value="outros">Outros</option>
+            </select>
+
+            <label for="despesa-valor">Valor (R$) *</label>
+            <input type="number" id="despesa-valor" min="0.01" step="0.01" required>
+
+            <label for="despesa-data">Data *</label>
+            <input type="date" id="despesa-data" required>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-button" data-fechar="modal-despesa">Cancelar</button>
+                <button type="submit" class="primary-button">Salvar despesa</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script type="module" src="food.js"></script>
-
 </body>
 </html>
