@@ -4303,7 +4303,7 @@ async function carregarCatalogo() {
     lista.textContent = 'Carregando...';
     try {
         const snap = await getDocs(query(collection(db, 'catalogo'), where('idSubsite', '==', subsiteAtualId)));
-        const itens = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+        const itens = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         const soma = campo => itens.reduce((t,p) => t + Math.max(0, Number(p[campo]) || 0), 0);
         if (neoEl('estoque-kpi-total')) neoEl('estoque-kpi-total').textContent = itens.reduce((t,p)=>t+(Number(p.quantidadeTotal ?? p.quantidade)||0),0);
         if (neoEl('estoque-kpi-disponiveis')) neoEl('estoque-kpi-disponiveis').textContent = soma('quantidade');
@@ -4318,11 +4318,11 @@ async function carregarCatalogo() {
             li.style.cssText='padding:13px;border:1px solid #333;border-radius:10px;margin:8px 0;background:#191919;color:white;';
             const disponivel = Number(p.quantidade)||0;
             const fotos = Array.isArray(p.fotos) ? p.fotos : (p.foto ? [p.foto] : []);
-            li.innerHTML = `<strong>${neoSeguro(p.nome)}</strong> <small style="color:#aaa">${neoSeguro(p.categoria||'Sem categoria')}${p.subcategoria?' / '+neoSeguro(p.subcategoria):''}</small><div style="color:#00d2ff;margin:6px 0">Disponíveis: ${disponivel} · Reservados: ${Number(p.quantidadeReservada)||0} · Em circulação: ${Number(p.quantidadeCirculacao)||0}</div><small style="color:#aaa;display:block">SKU: ${neoSeguro(p.sku||'—')} · Código de barras: ${neoSeguro(p.codigoBarras||'—')} · Estado: ${neoSeguro(p.estadoConservacao||'bom')}</small><small style="color:#aaa;display:block">Local: ${neoSeguro(p.localizacao||'Não informado')} · Fotos cadastradas: ${fotos.length} · Locações: ${(p.historicoLocacoes||[]).length} · Manutenções: ${(p.historicoManutencao||[]).length}</small>`;
+            li.innerHTML = `<strong>${neoSeguro(p.nome)}</strong> <small style="color:#aaa">${neoSeguro(p.categoria||'Sem categoria')}${p.subcategoria?' / '+neoSeguro(p.subcategoria):''}</small><div style="color:#00d2ff;margin:6px 0">Disponíveis: ${disponivel} · Reservados: ${Number(p.quantidadeReservada)||0} · Em circulação: ${Number(p.quantidadeCirculacao)||0}</div><small style="color:#aaa;display:block">SKU: ${neoSeguro(p.sku||'—')} · Código de barras: ${neoSeguro(p.codigoBarras||'—')} · Estado: ${neoSeguro(p.estadoConservacao||'bom')}</small><small style="color:#aaa;display:block">Local: ${neoSeguro(p.localizacao||'Não informado')} · Fotos cadastradas: ${fotos.length} · Locações: ${(Array.isArray(p.historicoLocacoes)?p.historicoLocacoes:[]).length} · Manutenções: ${(Array.isArray(p.historicoManutencao)?p.historicoManutencao:[]).length}</small>`;
             const acoes=document.createElement('div'); acoes.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
             const btn=document.createElement('button'); btn.type='button'; btn.textContent='Selecionar para movimentação'; btn.className='botao-principal'; btn.style.cssText='width:auto;padding:8px 12px'; btn.addEventListener('click',()=>neoSelecionarPeca(p.id,p)); acoes.appendChild(btn);
             if (neoQRPlanos.has(planoAtual)) { const qr=document.createElement('button'); qr.type='button'; qr.textContent='Gerar QR do modelo'; qr.style.cssText='padding:8px 12px;background:#44216b;color:white;border:0;border-radius:6px;cursor:pointer'; qr.addEventListener('click',()=>neoMostrarQR(p.id,p.nome)); acoes.appendChild(qr); }
-            const hist=document.createElement('button'); hist.type='button'; hist.textContent='Registrar manutenção'; hist.style.cssText='padding:8px 12px;background:#30333b;color:white;border:0;border-radius:6px;cursor:pointer'; hist.addEventListener('click',async()=>{const detalhe=prompt('Descreva a manutenção realizada ou necessária:');if(!detalhe)return;try{await updateDoc(doc(db,'catalogo',p.id),{historicoManutencao:[...(p.historicoManutencao||[]),{descricao:detalhe,data:new Date()}],estadoConservacao:'manutencao'});await carregarCatalogo();}catch(e){alert('Não foi possível registrar: '+e.message);}}); acoes.appendChild(hist);
+            const hist=document.createElement('button'); hist.type='button'; hist.textContent='Registrar manutenção'; hist.style.cssText='padding:8px 12px;background:#30333b;color:white;border:0;border-radius:6px;cursor:pointer'; hist.addEventListener('click',async()=>{const detalhe=prompt('Descreva a manutenção realizada ou necessária:');if(!detalhe)return;try{await updateDoc(doc(db,'catalogo',p.id),{historicoManutencao:[...(Array.isArray(p.historicoManutencao)?p.historicoManutencao:[]),{descricao:detalhe,data:new Date()}],estadoConservacao:'manutencao'});await carregarCatalogo();}catch(e){alert('Não foi possível registrar: '+e.message);}}); acoes.appendChild(hist);
             li.appendChild(acoes); lista.appendChild(li);
         });
     } catch(e) { console.error(e); lista.textContent='Erro ao carregar catálogo: '+e.message; }
@@ -6177,7 +6177,7 @@ console.log("Neo Atendente --- carregado.");
                 if (!produtoAtual) continue;
                 try {
                     await updateDoc(doc(db, 'catalogo', item.produtoId), {
-                        historicoLocacoes: [...(produtoAtual.historicoLocacoes || []), { locacaoId: saved.id, numeroLocacao: numero, cliente: client, dataRetirada: pickup, dataDevolucao: ret, quantidade: item.quantidade, status: statusLocacao, registradoEm: new Date() }]
+                        historicoLocacoes: [...(Array.isArray(produtoAtual.historicoLocacoes) ? produtoAtual.historicoLocacoes : []), { locacaoId: saved.id, numeroLocacao: numero, cliente: client, dataRetirada: pickup, dataDevolucao: ret, quantidade: item.quantidade, status: statusLocacao, registradoEm: new Date() }]
                     });
                 } catch (historicoError) { console.warn('Locação salva, mas o histórico do item não foi atualizado:', historicoError); }
             }
