@@ -771,17 +771,26 @@ function mostrarTela(id) {
         }
 
         const imgQr = document.getElementById('img-qrcode');
-
         if (imgQr) {
-            imgQr.src = `./qrcode.png?t=${Date.now()}`;
+            imgQr.removeAttribute('src');
+            imgQr.alt = 'Carregando QR Code Pix';
         }
+        const campoPix = document.getElementById('neo-pix-copia-cola');
+        if (campoPix) campoPix.value = '';
+        const statusPix = document.getElementById('neo-pix-config-status');
+        if (statusPix) statusPix.textContent = 'Carregando os dados do recebedor Pix...';
 
-        // Usa o plano de teste somente na prévia
+        // Só gera o QR Code depois de carregar a chave ativa cadastrada pelo administrador.
         const planoExibido = modoTesteGratisPagamento
             ? planoTesteGratisPagamento
             : (modoTestePagamento ? planoTestePagamento : planoAtual);
 
-        atualizarResumoPagamento(planoExibido);
+        neoCarregarConfiguracaoPix(true)
+            .then(() => atualizarResumoPagamento(planoExibido))
+            .catch(() => {
+                atualizarResumoPagamento(planoExibido);
+                if (statusPix) statusPix.textContent = 'Pix indisponível: verifique a configuração e as permissões do Firestore.';
+            });
     }
 
     window.scrollTo(0, 0);
@@ -941,37 +950,183 @@ document.getElementById('ir-para-recuperar')?.addEventListener('click', (e) => {
 document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 
-// Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
-const NEO_PIX_CHAVE = '61991614509';
-const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
+// Pagamento Pix dinâmico. O destinatário é lido da configuração pública do Firestore.
 const NEO_PIX_CIDADE = 'BRASILIA';
-function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
+let neoPixRecebimento = null;
+let neoPixConfigPromise = null;
+let neoPixConfigCarregada = false;
+
+async function neoCarregarConfiguracaoPix(force = false) {
+    if (neoPixConfigCarregada && !force) return neoPixRecebimento;
+    if (neoPixConfigPromise && !force) return neoPixConfigPromise;
+
+    neoPixConfigPromise = (async () => {
+        const snap = await getDoc(doc(db, 'configuracoes', 'pixRecebimento'));
+        if (!snap.exists()) throw new Error('O administrador ainda não cadastrou os dados de recebimento Pix.');
+        const dados = snap.data() || {};
+        const chavePix = String(dados.chavePix || '').trim();
+        const nomeCompleto = String(dados.nomeCompleto || '').trim();
+        const banco = String(dados.banco || '').trim();
+        if (!chavePix || !nomeCompleto || !banco) {
+            throw new Error('A configuração Pix está incompleta. Solicite ao administrador que revise os dados.');
+        }
+        neoPixRecebimento = { chavePix, nomeCompleto, banco };
+        neoPixConfigCarregada = true;
+
+        const nomeEl = document.getElementById('neo-pix-destinatario');
+        const bancoEl = document.getElementById('neo-pix-banco');
+        const chaveEl = document.querySelector('#tela-pagamento .chave-pix');
+        if (nomeEl) nomeEl.textContent = nomeCompleto;
+        if (bancoEl) bancoEl.textContent = banco;
+        if (chaveEl) chaveEl.textContent = chavePix;
+        return neoPixRecebimento;
+    })().catch(err => {
+        neoPixConfigCarregada = false;
+        neoPixRecebimento = null;
+        console.error('Erro ao carregar configuração Pix:', err);
+        throw err;
+    }).finally(() => {
+        neoPixConfigPromise = null;
+    });
+    return neoPixConfigPromise;
+}
+
+function neoPixCampo(id, valor) {
+    const texto = String(valor ?? '');
+    if (texto.length > 99) throw new Error('Um dos campos do Pix excede o limite permitido.');
+    return String(id).padStart(2, '0') + String(texto.length).padStart(2, '0') + texto;
+}
+
 function neoPixCrc16(texto) {
-  let crc=0xFFFF;
-  for(let i=0;i<texto.length;i++){ crc ^= texto.charCodeAt(i)<<8; for(let j=0;j<8;j++) crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1); }
-  return (crc&0xFFFF).toString(16).toUpperCase().padStart(4,'0');
+    let crc = 0xFFFF;
+    for (let i = 0; i < texto.length; i++) {
+        crc ^= texto.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+            crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+        }
+    }
+    return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
 }
+
 function neoGerarPayloadPix(valor) {
-  const merchant=neoPixCampo('00','BR.GOV.BCB.PIX')+neoPixCampo('01',NEO_PIX_CHAVE);
-  const nome=NEO_PIX_NOME.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);
-  const cidade=NEO_PIX_CIDADE.slice(0,15);
-  let payload=neoPixCampo('00','01')+neoPixCampo('26',merchant)+neoPixCampo('52','0000')+neoPixCampo('53','986')+neoPixCampo('54',Number(valor).toFixed(2))+neoPixCampo('58','BR')+neoPixCampo('59',nome)+neoPixCampo('60',cidade)+neoPixCampo('62',neoPixCampo('05','***'))+'6304';
-  return payload+neoPixCrc16(payload);
+    const cfg = neoPixRecebimento;
+    if (!cfg?.chavePix || !cfg?.nomeCompleto) {
+        throw new Error('Os dados do recebedor Pix ainda não foram configurados.');
+    }
+    const valorNumerico = Number(valor);
+    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+        throw new Error('O valor do Pix é inválido.');
+    }
+
+    const chave = cfg.chavePix.trim();
+    const nome = cfg.nomeCompleto.normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9 ]/g, '')
+        .toUpperCase().trim().slice(0, 25);
+    if (!nome) throw new Error('O nome do recebedor Pix é inválido.');
+
+    const merchantAccount = neoPixCampo('00', 'BR.GOV.BCB.PIX') + neoPixCampo('01', chave);
+    const additionalData = neoPixCampo('05', '***');
+    let payload = neoPixCampo('00', '01') +
+        neoPixCampo('26', merchantAccount) +
+        neoPixCampo('52', '0000') +
+        neoPixCampo('53', '986') +
+        neoPixCampo('54', valorNumerico.toFixed(2)) +
+        neoPixCampo('58', 'BR') +
+        neoPixCampo('59', nome) +
+        neoPixCampo('60', NEO_PIX_CIDADE) +
+        neoPixCampo('62', additionalData) +
+        '6304';
+    payload += neoPixCrc16(payload);
+    return payload;
 }
+
+function neoRenderizarQrPix(payload) {
+    const img = document.getElementById('img-qrcode');
+    const status = document.getElementById('neo-pix-config-status');
+    if (!img) return false;
+
+    const QR = window.QRCode;
+    if (typeof QR !== 'function') {
+        img.removeAttribute('src');
+        if (status) status.textContent = 'Não foi possível carregar a biblioteca local de QR Code. Atualize a página.';
+        return false;
+    }
+
+    try {
+        const container = document.createElement('div');
+        new QR(container, {
+            text: payload,
+            width: 320,
+            height: 320,
+            correctLevel: QR.CorrectLevel ? QR.CorrectLevel.M : 0
+        });
+        const canvas = container.querySelector('canvas');
+        const qrImage = container.querySelector('img');
+        if (canvas) {
+            img.src = canvas.toDataURL('image/png');
+        } else if (qrImage?.src) {
+            img.src = qrImage.src;
+        } else {
+            throw new Error('A biblioteca não retornou uma imagem QR.');
+        }
+        img.alt = 'QR Code Pix com valor e destinatário configurados';
+        return true;
+    } catch (err) {
+        console.error('Erro ao renderizar QR Code Pix:', err);
+        img.removeAttribute('src');
+        if (status) status.textContent = 'Falha ao gerar o QR Code Pix. Tente atualizar a página.';
+        return false;
+    }
+}
+
 function neoAtualizarPixPlano(valor) {
-  if(!Number.isFinite(Number(valor)) || Number(valor)<=0) return;
-  const payload=neoGerarPayloadPix(valor);
-  const campo=document.getElementById('neo-pix-copia-cola'); if(campo) campo.value=payload;
-  const img=document.getElementById('img-qrcode');
-  if(img) img.src='https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(payload);
-  const key=document.querySelector('#tela-pagamento .chave-pix'); if(key) key.textContent=NEO_PIX_CHAVE;
+    const campo = document.getElementById('neo-pix-copia-cola');
+    const status = document.getElementById('neo-pix-config-status');
+    const img = document.getElementById('img-qrcode');
+    if (!Number.isFinite(Number(valor)) || Number(valor) <= 0) return;
+
+    try {
+        const payload = neoGerarPayloadPix(valor);
+        if (campo) campo.value = payload;
+        const gerouQr = neoRenderizarQrPix(payload);
+        if (status) status.textContent = gerouQr ? '' : 'O código Pix foi gerado, mas o QR Code não pôde ser exibido.';
+        const chaveEl = document.querySelector('#tela-pagamento .chave-pix');
+        if (chaveEl) chaveEl.textContent = neoPixRecebimento.chavePix;
+    } catch (err) {
+        if (campo) campo.value = '';
+        if (img) img.removeAttribute('src');
+        if (status) status.textContent = err.message;
+        console.warn('Não foi possível gerar o Pix:', err);
+    }
 }
+
 document.getElementById('neo-copiar-pix')?.addEventListener('click', async () => {
-  const campo=document.getElementById('neo-pix-copia-cola');
-  if(!campo?.value) return alert('Selecione um plano para gerar o Pix.');
-  try { await navigator.clipboard.writeText(campo.value); alert('Código Pix copiado!'); }
-  catch(_) { campo.select(); document.execCommand('copy'); alert('Código Pix copiado!'); }
+    const campo = document.getElementById('neo-pix-copia-cola');
+    if (!campo?.value) {
+        alert('O código Pix ainda não foi gerado. Aguarde o carregamento dos dados do recebedor.');
+        return;
+    }
+    try {
+        if (navigator.clipboard?.writeText && window.isSecureContext) {
+            await navigator.clipboard.writeText(campo.value);
+        } else {
+            campo.focus();
+            campo.select();
+            campo.setSelectionRange(0, campo.value.length);
+            const copiou = document.execCommand('copy');
+            if (!copiou) throw new Error('O navegador não permitiu copiar automaticamente.');
+        }
+        alert('Código Pix copia e cola copiado!');
+    } catch (err) {
+        campo.focus();
+        campo.select();
+        campo.setSelectionRange(0, campo.value.length);
+        alert('Selecione o código no campo e copie manualmente com Ctrl+C.');
+        console.warn('Falha ao copiar Pix:', err);
+    }
 });
+
 function neoDataPagamentoUI() {
   const b=document.getElementById('btn-ir-para-login');
   const form=document.getElementById('neo-confirmacao-pagamento');
