@@ -754,9 +754,13 @@ function mostrarTela(id) {
         }
 
         // Usa o plano de teste somente na prévia
-        const planoExibido = modoTesteGratisPagamento
+        let planoExibido = modoTesteGratisPagamento
             ? planoTesteGratisPagamento
             : (modoTestePagamento ? planoTestePagamento : planoAtual);
+        if (!planoExibido) {
+            try { planoExibido = localStorage.getItem('neoFluxPlanoPagamentoSelecionado') || ''; } catch (_) {}
+        }
+        if (planoExibido) planoAtual = planoExibido;
 
         atualizarResumoPagamento(planoExibido);
     }
@@ -1086,6 +1090,7 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     btn.addEventListener('click', (e) => {
         const card = e.target.closest('.card-plano');
         planoAtual = card.getAttribute('data-plano');
+        try { localStorage.setItem('neoFluxPlanoPagamentoSelecionado', planoAtual); } catch (_) {}
         const nomePlano = card.querySelector('h3').textContent;
         const tituloTermos = document.getElementById('titulo-termos');
         if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
@@ -3165,6 +3170,10 @@ onAuthStateChanged(auth, async (user) => {
         try {
             const snap = await getDoc(doc(db, 'usuarios', user.uid));
             if (snap.exists()) dados = snap.data() || {};
+            if (dados.planoPreferido) {
+                planoAtual = String(dados.planoPreferido).trim().toLowerCase();
+                try { localStorage.setItem('neoFluxPlanoPagamentoSelecionado', planoAtual); } catch (_) {}
+            }
         } catch (erroFirestore) {
             console.error('Falha ao carregar perfil após login:', erroFirestore);
             if (!isAdmin) {
