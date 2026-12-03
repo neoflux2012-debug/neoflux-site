@@ -1615,19 +1615,150 @@ async function carregarPagamentosPlanosAdmin() {
 }
 document.getElementById('neo-admin-atualizar-pagamentos')?.addEventListener('click',carregarPagamentosPlanosAdmin);
 
+
+// ==========================================
+// CONFIGURAÇÃO SEGURA DO RECEBIMENTO PIX
+// ==========================================
+const PIX_ADMIN_CONFIG_REF = doc(db, 'configuracoes', 'pixRecebimento');
+const PIX_ADMIN_SECURITY_REF = doc(db, 'configuracoes', 'pixSeguranca');
+
+async function pixAdminHashPin(pin, salt) {
+    const material = new TextEncoder().encode(`NEOFLUX_PIX_ADMIN_V1|${salt}|${pin}`);
+    const digest = await crypto.subtle.digest('SHA-256', material);
+    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function pixAdminMostrarPinPrimeiroCadastro(primeiroCadastro) {
+    const wrap = document.getElementById('pix-admin-pin-confirm-wrap');
+    const instrucao = document.getElementById('pix-admin-pin-instrucao');
+    const pin = document.getElementById('pix-admin-pin');
+    if (wrap) wrap.style.display = primeiroCadastro ? 'block' : 'none';
+    if (instrucao) instrucao.textContent = primeiroCadastro
+        ? 'Esta é a primeira alteração. Crie um código de 6 dígitos e confirme-o. Guarde-o: ele será exigido em todas as próximas alterações.'
+        : 'Informe o código de 6 dígitos cadastrado na primeira alteração para autorizar esta mudança.';
+    if (pin) pin.autocomplete = primeiroCadastro ? 'new-password' : 'current-password';
+}
+
+async function carregarConfiguracaoPixAdmin() {
+    const status = document.getElementById('pix-admin-status');
+    try {
+        const [pixSnap, securitySnap] = await Promise.all([
+            getDoc(PIX_ADMIN_CONFIG_REF),
+            getDoc(PIX_ADMIN_SECURITY_REF)
+        ]);
+        if (pixSnap.exists()) {
+            const dados = pixSnap.data() || {};
+            const chave = document.getElementById('pix-admin-chave');
+            const nome = document.getElementById('pix-admin-nome');
+            const banco = document.getElementById('pix-admin-banco');
+            if (chave) chave.value = dados.chavePix || '';
+            if (nome) nome.value = dados.nomeCompleto || '';
+            if (banco) banco.value = dados.banco || '';
+        }
+        pixAdminMostrarPinPrimeiroCadastro(!securitySnap.exists());
+        if (status) status.textContent = securitySnap.exists()
+            ? 'Dados carregados. As alterações exigem o código de 6 dígitos.'
+            : 'Primeiro acesso: cadastre os dados Pix e crie seu código de 6 dígitos.';
+    } catch (err) {
+        console.error('Erro ao carregar configuração Pix administrativa:', err);
+        if (status) status.textContent = 'Não foi possível carregar a configuração. Confira as regras do Firestore.';
+    }
+}
+
+async function salvarConfiguracaoPixAdmin() {
+    const status = document.getElementById('pix-admin-status');
+    const botao = document.getElementById('pix-admin-salvar');
+    const chavePix = document.getElementById('pix-admin-chave')?.value.trim() || '';
+    const nomeCompleto = document.getElementById('pix-admin-nome')?.value.trim() || '';
+    const banco = document.getElementById('pix-admin-banco')?.value.trim() || '';
+    const pin = document.getElementById('pix-admin-pin')?.value || '';
+    const pinConfirm = document.getElementById('pix-admin-pin-confirm')?.value || '';
+    const user = auth.currentUser;
+
+    if (!user || user.email !== emailAdmin) {
+        if (status) status.textContent = 'Apenas o administrador autorizado pode alterar os dados Pix.';
+        return;
+    }
+    if (!chavePix || !nomeCompleto || !banco) {
+        if (status) status.textContent = 'Preencha a chave Pix, o nome completo e o banco do destinatário.';
+        return;
+    }
+    if (!/^\d{6}$/.test(pin)) {
+        if (status) status.textContent = 'O código de segurança deve conter exatamente 6 números.';
+        return;
+    }
+
+    if (botao) botao.disabled = true;
+    if (status) status.textContent = 'Validando autorização e salvando...';
+
+    try {
+        const securitySnap = await getDoc(PIX_ADMIN_SECURITY_REF);
+        let securityData;
+        if (!securitySnap.exists()) {
+            if (pin !== pinConfirm) throw new Error('A confirmação do código de 6 dígitos não confere.');
+            const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+            const salt = Array.from(saltBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+            securityData = {
+                salt,
+                pinHash: await pixAdminHashPin(pin, salt),
+                createdAt: serverTimestamp(),
+                createdBy: user.uid
+            };
+        } else {
+            securityData = securitySnap.data() || {};
+            if (!securityData.salt || !securityData.pinHash) throw new Error('Configuração de segurança inválida. Solicite suporte técnico.');
+            const tentativa = await pixAdminHashPin(pin, securityData.salt);
+            if (tentativa !== securityData.pinHash) throw new Error('Código de 6 dígitos incorreto. Nenhuma informação foi alterada.');
+        }
+
+        // Grava o recebedor e, no primeiro acesso, o hash do PIN na mesma operação atômica.
+        const batch = writeBatch(db);
+        batch.set(PIX_ADMIN_CONFIG_REF, {
+            chavePix,
+            nomeCompleto,
+            banco,
+            updatedAt: serverTimestamp(),
+            updatedBy: user.uid
+        }, { merge: true });
+        if (!securitySnap.exists()) batch.set(PIX_ADMIN_SECURITY_REF, securityData);
+        await batch.commit();
+
+        const pinInput = document.getElementById('pix-admin-pin');
+        const confirmInput = document.getElementById('pix-admin-pin-confirm');
+        if (pinInput) pinInput.value = '';
+        if (confirmInput) confirmInput.value = '';
+        pixAdminMostrarPinPrimeiroCadastro(false);
+        if (status) status.textContent = 'Dados Pix atualizados com sucesso. Os próximos pagamentos usarão o destinatário cadastrado.';
+    } catch (err) {
+        console.error('Erro ao salvar dados Pix:', err);
+        if (status) status.textContent = err.message || 'Não foi possível salvar os dados Pix.';
+    } finally {
+        if (botao) botao.disabled = false;
+    }
+}
+
+document.getElementById('pix-admin-salvar')?.addEventListener('click', salvarConfiguracaoPixAdmin);
+
 onAuthStateChanged(auth, user => {
     if (user && user.email === emailAdmin) {
         mostrarTela("tela-admin-painel");
+        const pixSection = document.getElementById("admin-pix-config");
+        if (pixSection) pixSection.hidden = false;
         carregarClientes();
         carregarPagamentosPlanosAdmin();
         carregarMarketplaceAdmin();
         carregarPrecosAdmin();
         foodAdminListar();
+        carregarConfiguracaoPixAdmin();
     } else if (user) {
+        const pixSection = document.getElementById("admin-pix-config");
+        if (pixSection) pixSection.hidden = true;
         mostrarTela("tela-admin-login");
         signOut(auth);
         alert("Acesso negado. Você não é o administrador.");
     } else {
+        const pixSection = document.getElementById("admin-pix-config");
+        if (pixSection) pixSection.hidden = true;
         mostrarTela("tela-admin-login");
     }
 });
