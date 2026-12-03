@@ -1038,10 +1038,19 @@ document.getElementById("market-admin-atualizar")
 // ==========================================
 
 const PRECOS_PLANOS = [
-    ['start', 'Start', 49.99], ['pro', 'Pro', 79.99], ['elite', 'Elite', 99.99],
-    ['elite_premium', 'Elite Premium', 149.99], ['fvm_start', 'FVM Start', 49.99],
-    ['fvm_pro', 'FVM Pro', 79.99], ['fvm_elite', 'FVM Elite', 99.99],
-    ['fvm_elite_premium', 'FVM Elite Premium', 149.99]
+    ['start', 'Start', 49.99],
+    ['pro', 'Pro', 79.99],
+    ['elite', 'Elite', 99.99],
+    ['elite_premium', 'Elite Premium', 149.99],
+
+    ['fvm_start', 'FVM Start', 49.99],
+    ['fvm_pro', 'FVM Pro', 79.99],
+    ['fvm_elite', 'FVM Elite', 99.99],
+    ['fvm_elite_premium', 'FVM Elite Premium', 149.99],
+
+    ['food_start', 'Cozinha Inicial', 49.90],
+    ['food_pro', 'Cozinha Plus', 79.99],
+    ['food_enterprise', 'Cozinha Premium', 149.90]
 ];
 
 const PRECOS_DOC = doc(db, 'config_admin', 'precos_promocoes');
@@ -1150,6 +1159,47 @@ function montarCardPreco(id, titulo, dados, precoPadrao, booster = false) {
     card.append(mensalidade);
 
     // Implantação
+    // Food não possui taxa de implantação
+if (id.startsWith("food_")) {
+    const previaFood = document.createElement("div");
+    previaFood.className = "neo-preco-previa";
+    card.append(previaFood);
+
+    function atualizarPreviaFood() {
+        const normal = Number(card.querySelector('[name="normal"]').value);
+        const promocional = card.querySelector('[name="promocional"]').value;
+        const ativo = card.querySelector('[name="ativo"]').checked;
+        const inicio = card.querySelector('[name="inicio"]').value;
+        const fim = card.querySelector('[name="fim"]').value;
+        const hoje = new Date().toLocaleDateString("en-CA");
+
+        const emPromocao = ativo &&
+            promocional !== "" &&
+            Number(promocional) < normal &&
+            inicio && fim &&
+            hoje >= inicio && hoje <= fim;
+
+        const moeda = valor => Number(valor).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+
+        previaFood.innerHTML = `
+            <h5>Prévia da oferta atual</h5>
+            <p>Mensalidade:
+                <strong>${emPromocao ? moeda(promocional) : moeda(normal)}</strong>
+            </p>
+        `;
+    }
+
+    card.querySelectorAll("input, select").forEach(campo => {
+        campo.addEventListener("input", atualizarPreviaFood);
+        campo.addEventListener("change", atualizarPreviaFood);
+    });
+
+    atualizarPreviaFood();
+    return card;
+}
     const implantacao = dados.implantacao || {};
 
     const grupoImplantacao = document.createElement("div");
@@ -1330,11 +1380,15 @@ function lerCardPreco(card) {
     }
 
     resultado.aplicacao = pegar("aplicacao").value;
-    resultado.implantacao = lerPromocao("implantacao_");
 
+// Food não possui taxa de implantação
+if (card.dataset.id.startsWith("food_")) {
     return resultado;
 }
 
+resultado.implantacao = lerPromocao("implantacao_");
+
+return resultado;
 document.getElementById('btn-salvar-precos')?.addEventListener('click', async () => {
     const status = document.getElementById('precos-status');
     const btn = document.getElementById('btn-salvar-precos');
@@ -1687,7 +1741,6 @@ document.querySelectorAll("[data-admin-atalho]").forEach(botao => {
 // ==========================================
 // NEO FLUX ADMIN 2.0 - SELETOR DE PLANOS
 // ==========================================
-
 function iniciarEditorInteligente() {
     const grid = document.getElementById("precos-planos-grid");
     const lista = document.getElementById("neo-editor-lista");
@@ -1698,12 +1751,85 @@ function iniciarEditorInteligente() {
     let familiaAtual = "neo";
     let planoAtual = "start";
 
-    const nomes = {
-        start: "Start",
-        pro: "Pro",
-        elite: "Elite",
-        elite_premium: "Elite Premium"
+    const familias = {
+        neo: {
+            start: { id: "start", nome: "Start" },
+            pro: { id: "pro", nome: "Pro" },
+            elite: { id: "elite", nome: "Elite" },
+            elite_premium: { id: "elite_premium", nome: "Elite Premium" }
+        },
+        fvm: {
+            start: { id: "fvm_start", nome: "FVM Start" },
+            pro: { id: "fvm_pro", nome: "FVM Pro" },
+            elite: { id: "fvm_elite", nome: "FVM Elite" },
+            elite_premium: { id: "fvm_elite_premium", nome: "FVM Elite Premium" }
+        },
+        food: {
+            inicial: { id: "food_start", nome: "Cozinha Inicial" },
+            plus: { id: "food_pro", nome: "Cozinha Plus" },
+            premium: { id: "food_enterprise", nome: "Cozinha Premium" }
+        }
     };
+
+    function selecionarPlano(id) {
+        planoAtual = id;
+
+        const plano = familias[familiaAtual][id];
+
+        grid.querySelectorAll(".admin-precos-item").forEach(card => {
+            card.classList.toggle(
+                "neo-plano-visivel",
+                card.dataset.id === plano.id
+            );
+        });
+
+        titulo.textContent = plano.nome;
+
+        lista.querySelectorAll(".neo-plano-btn").forEach(botao => {
+            botao.classList.toggle("ativo", botao.dataset.plano === id);
+        });
+    }
+
+    function montarLista() {
+        lista.replaceChildren();
+
+        Object.entries(familias[familiaAtual]).forEach(([id, plano]) => {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = "neo-plano-btn";
+            botao.dataset.plano = id;
+            botao.textContent = plano.nome;
+
+            botao.addEventListener("click", () => selecionarPlano(id));
+            lista.append(botao);
+        });
+
+        selecionarPlano(planoAtual);
+    }
+
+    document.querySelectorAll(".neo-familia-btn").forEach(botao => {
+        botao.addEventListener("click", () => {
+            familiaAtual = botao.dataset.familia;
+            planoAtual = Object.keys(familias[familiaAtual])[0];
+
+            document.querySelectorAll(".neo-familia-btn").forEach(b => {
+                b.classList.toggle("ativo", b === botao);
+            });
+
+            montarLista();
+        });
+    });
+
+    montarLista();
+
+    const observador = new MutationObserver(() => {
+        selecionarPlano(planoAtual);
+    });
+
+    observador.observe(grid, { childList: true });
+}
+
+iniciarEditorInteligente();
 
     function selecionarPlano(id) {
         planoAtual = id;
