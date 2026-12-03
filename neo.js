@@ -660,7 +660,14 @@ async function neoSolicitarTesteGratis(plano) {
             return;
         }
 
-        alert('Para iniciar o teste grátis, faça um novo cadastro. O teste pode ser utilizado uma única vez por conta.');
+        // Conta existente e elegível: abre o resumo gratuito para confirmação.
+        // A ativação efetiva ocorre no botão da tela de pagamento, após nova validação
+        // transacional no Firestore.
+        modoTesteGratisPagamento = true;
+        planoTesteGratisPagamento = plano;
+        planoAtual = plano;
+        mostrarTela('tela-pagamento');
+        return;
 
     } catch (error) {
         console.error('Erro ao verificar teste grátis:', error);
@@ -1112,6 +1119,20 @@ document.getElementById('btn-fechar-modal-comparar')?.addEventListener('click', 
 document.getElementById('btn-fechar-modal-comparar-footer')?.addEventListener('click', () => { document.getElementById('modal-comparar').style.display = 'none'; });
 
 document.getElementById('btn-logout')?.addEventListener('click', async () => { await signOut(auth); mostrarTela('tela-boas-vindas'); });
+
+// Conecta os botões TESTE GRÁTIS à rotina de solicitação.
+// O listener é ligado diretamente aos botões existentes no HTML.
+document.querySelectorAll('.btn-teste-gratis').forEach(btn => {
+    btn.addEventListener('click', (event) => {
+        event.preventDefault();
+        const plano = btn.dataset.trialPlan || btn.closest('.card-plano')?.dataset.plano || '';
+        if (!NEO_PLANOS_TESTE.includes(plano)) {
+            alert('Não foi possível identificar o plano do teste grátis. Atualize a página e tente novamente.');
+            return;
+        }
+        neoSolicitarTesteGratis(plano);
+    });
+});
 
 document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     btn.addEventListener('click', (e) => {
