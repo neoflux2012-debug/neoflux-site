@@ -1294,3 +1294,522 @@ textarea {
         width: 100%;
     }
 }
+@media (max-width: 380px) {
+    .stats-grid,
+    #pedidos .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .module-heading > div:last-child {
+        flex-direction: column;
+    }
+
+    .module-heading > div:last-child button {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   NEO FOOD — PAINEL DO GERENTE
+========================================= */
+
+#painel-gerente {
+    width: 100%;
+    margin-top: 25px;
+    animation: aparecer .25s ease;
+}
+
+#painel-gerente .module-heading {
+    padding: 22px;
+    background: linear-gradient(110deg, #282044, #191727);
+    border: 1px solid #45336c;
+    border-radius: var(--radius);
+    margin-bottom: 22px;
+}
+
+#painel-gerente .module-heading h2 {
+    color: var(--text);
+}
+
+#painel-gerente .module-heading p {
+    color: var(--muted);
+}
+
+/* INDICADORES */
+
+#painel-gerente .stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 22px;
+}
+
+#painel-gerente .stat-card {
+    transition: .2s ease;
+}
+
+#painel-gerente .stat-card:hover {
+    transform: translateY(-3px);
+    border-color: #62518b;
+}
+
+/* PAINÉIS */
+
+#painel-gerente .panel {
+    margin-bottom: 20px;
+}
+
+#painel-gerente .panel-header {
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* FILTROS */
+
+#painel-gerente .cardapio-filtros {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.4fr) repeat(2, minmax(150px, 1fr)) auto;
+    gap: 12px;
+    align-items: center;
+    margin: 20px 0;
+}
+
+#painel-gerente .cardapio-filtros button {
+    min-height: 45px;
+}
+
+/* TABELAS */
+
+#painel-gerente .estoque-tabela-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+#painel-gerente .estoque-tabela {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+#painel-gerente .estoque-tabela th {
+    padding: 15px;
+    background: var(--surface-3);
+    color: #c9b9ff;
+    font-size: 11px;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    white-space: nowrap;
+}
+
+#painel-gerente .estoque-tabela td {
+    padding: 15px;
+    color: #e7e4f0;
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+}
+
+#painel-gerente .estoque-tabela tbody tr {
+    transition: background .2s ease;
+}
+
+#painel-gerente .estoque-tabela tbody tr:hover {
+    background: var(--surface-2);
+}
+
+#painel-gerente .estoque-vazio {
+    padding: 25px !important;
+    text-align: center;
+    color: var(--muted) !important;
+}
+
+/* ALERTAS */
+
+#gerente-alertas {
+    padding: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+#gerente-alertas p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* MODAL DE LOGIN DO GERENTE */
+
+#modal-login-gerente .modal-box {
+    border-color: #59418b;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+
+#modal-login-gerente .modal-header {
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border);
+}
+
+#modal-login-gerente .modal-header h3 {
+    color: #c4aaff;
+}
+
+#modal-login-gerente #senha-gerente {
+    margin-top: 5px;
+}
+
+#erro-login-gerente {
+    margin-top: 12px;
+    font-size: 12px;
+}
+
+/* RESPONSIVIDADE DO GERENTE */
+
+@media (max-width: 1000px) {
+    #painel-gerente .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #painel-gerente .cardapio-filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    #painel-gerente .module-heading {
+        padding: 18px;
+    }
+
+    #painel-gerente .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #painel-gerente .cardapio-filtros {
+        grid-template-columns: 1fr;
+    }
+
+    #painel-gerente .cardapio-filtros button {
+        width: 100%;
+    }
+
+    #painel-gerente .panel {
+        padding: 16px;
+    }
+
+    #painel-gerente .estoque-tabela {
+        min-width: 600px;
+    }
+}
+
+/* =========================================
+   NEO FOOD — ACABAMENTO VISUAL GERAL
+   Grupo Tralalá
+========================================= */
+
+/* FUNDO E TIPOGRAFIA */
+
+body {
+    background:
+        radial-gradient(
+            circle at 85% 0%,
+            rgba(137, 87, 245, .07),
+            transparent 30%
+        ),
+        var(--bg);
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: rgba(137, 87, 245, .35);
+    color: #fff;
+}
+
+/* MENU LATERAL */
+
+.sidebar {
+    background: linear-gradient(
+        180deg,
+        #12121e 0%,
+        #101019 100%
+    );
+    box-shadow: 8px 0 30px rgba(0, 0, 0, .12);
+}
+
+.brand h1 {
+    letter-spacing: -1.5px;
+}
+
+.brand h1 span {
+    text-shadow: 0 0 22px rgba(137, 87, 245, .3);
+}
+
+.menu-item {
+    position: relative;
+    overflow: hidden;
+}
+
+.menu-item i {
+    flex-shrink: 0;
+    transition: transform .2s ease;
+}
+
+.menu-item:hover i {
+    transform: translateX(2px);
+}
+
+.menu-item.active {
+    position: relative;
+}
+
+.menu-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    height: 56%;
+    width: 3px;
+    border-radius: 5px;
+    background: #fff;
+}
+
+/* CABEÇALHO */
+
+.topbar {
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, .055);
+}
+
+.topbar h2 {
+    font-weight: 800;
+    letter-spacing: -.8px;
+}
+
+.topbar p {
+    line-height: 1.5;
+}
+
+/* AVATAR */
+
+.user-avatar {
+    border: 1px solid rgba(137, 87, 245, .2);
+    background: linear-gradient(
+        145deg,
+        #29213f,
+        #191525
+    );
+}
+
+/* BOAS-VINDAS */
+
+.welcome {
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .13);
+}
+
+.welcome::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    right: 35px;
+    top: -100px;
+    border-radius: 50%;
+    background: rgba(137, 87, 245, .12);
+    filter: blur(4px);
+    pointer-events: none;
+}
+
+.welcome > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* CARDS */
+
+.stat-card,
+.panel,
+.produto-card,
+.pedido-coluna {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, .10);
+}
+
+.stat-card {
+    transition:
+        transform .22s ease,
+        border-color .22s ease,
+        box-shadow .22s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(137, 87, 245, .45);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .2);
+}
+
+.stat-icon {
+    transition: transform .2s ease;
+}
+
+.stat-card:hover .stat-icon {
+    transform: scale(1.06);
+}
+
+.panel {
+    transition: border-color .2s ease;
+}
+
+.panel:hover {
+    border-color: rgba(137, 87, 245, .22);
+}
+
+/* BOTÕES */
+
+.primary-button {
+    background: linear-gradient(
+        115deg,
+        #8957f5,
+        #7043d5
+    );
+    box-shadow: 0 5px 15px rgba(137, 87, 245, .15);
+}
+
+.primary-button:hover {
+    box-shadow: 0 7px 20px rgba(137, 87, 245, .28);
+}
+
+.secondary-button {
+    transition: .2s ease;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+/* CAMPOS */
+
+input,
+select,
+textarea {
+    transition:
+        border-color .2s ease,
+        background .2s ease,
+        box-shadow .2s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    background: #141320;
+    box-shadow: 0 0 0 3px rgba(137, 87, 245, .12);
+}
+
+/* PRODUTOS */
+
+.produto-card {
+    transition:
+        transform .2s ease,
+        border-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.produto-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(137, 87, 245, .5);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .22);
+}
+
+.produto-card img {
+    transition: transform .35s ease;
+}
+
+.produto-card:hover img {
+    transform: scale(1.025);
+}
+
+/* PEDIDOS */
+
+.pedido-card {
+    transition:
+        transform .2s ease,
+        border-color .2s ease;
+}
+
+.pedido-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(137, 87, 245, .4);
+}
+
+/* TABELAS */
+
+.estoque-tabela-wrapper {
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.estoque-tabela th {
+    background: var(--surface-3);
+    color: #c4adff;
+}
+
+.estoque-tabela tbody tr {
+    transition: background .18s ease;
+}
+
+.estoque-tabela tbody tr:hover {
+    background: rgba(137, 87, 245, .055);
+}
+
+/* MODAIS */
+
+.modal-overlay {
+    backdrop-filter: blur(7px);
+}
+
+.modal-box {
+    animation: modalEntrada .22s ease;
+}
+
+@keyframes modalEntrada {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* TRANSIÇÕES E ACABAMENTO */
+
+.menu-item,
+.primary-button,
+.secondary-button,
+.produto-acoes button,
+.pedido-card-acoes button {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+.menu-item:focus-visible {
+    outline: 2px solid #ad8aff;
+    outline-offset: 3px;
+}
+
+/* RESPEITA QUEM PREFERE MENOS ANIMAÇÕES */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
