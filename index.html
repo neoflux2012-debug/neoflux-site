@@ -945,7 +945,7 @@ body.logistica-open{overflow:hidden!important}
             <!-- DASHBOARD FESTAS: abre pelo cartão Dashboard -->
             <section id="festas-dashboard" hidden aria-label="Dashboard de locações" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.08),rgba(138,43,226,.09));border:1px solid #263743;border-radius:16px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px">
-                <div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">VISÃO GERAL</span><h2 style="color:#fff;margin:5px 0 0;font-size:1.55rem">Dashboard de Festas</h2><p style="color:#aaa;margin:6px 0 0;font-size:.88rem">Indicadores calculados com os dados cadastrados neste painel.</p></div>
+                <div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">VISÃO GERAL</span><h2 style="color:#fff;margin:5px 0 0;font-size:1.55rem">Dashboard de Festas</h2><div id="neo-dashboard-financeiro" style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="neo-fin-kpi"><small>Receitas registradas</small><strong id="neo-dash-receitas">R$ 0,00</strong></div><div class="neo-fin-kpi"><small>Despesas registradas</small><strong id="neo-dash-despesas">R$ 0,00</strong></div><div class="neo-fin-kpi"><small>Saldo financeiro</small><strong id="neo-dash-saldo">R$ 0,00</strong></div></div><p style="color:#aaa;margin:6px 0 0;font-size:.88rem">Indicadores calculados com os dados cadastrados neste painel.</p></div>
                 <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="festas-dashboard-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#30333b">← Voltar ao painel</button><button id="festas-dashboard-atualizar" type="button" class="botao-principal" style="width:auto;padding:10px 16px">↻ Atualizar indicadores</button></div>
               </div>
               <div id="festas-dashboard-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:20px"></div>
@@ -1058,6 +1058,16 @@ body.logistica-open{overflow:hidden!important}
                     <h3 style="color:white;margin:0 0 10px 0;">Contratos e Documentos</h3>
                     <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px;">Gere modelos de contrato, recibo, devolução e vistoria para copiar e colar.</p>
                     <button id="btn-abrir-contratos-documentos" type="button" class="botao-principal" style="width:100%;">Abrir documentos</button>
+                </div>
+                <div class="neo-category-card" id="card-financeiro">
+                  <i data-lucide="wallet" class="neo-category-icon"></i>
+                  <h3>Financeiro</h3><p>Contas a receber e pagar, fluxo de caixa, caixa e relatórios gerenciais.</p>
+                  <button id="btn-abrir-financeiro" type="button" class="botao-principal">Abrir Financeiro</button>
+                </div>
+                <div class="neo-category-card" id="card-marketing-crm">
+                  <i data-lucide="users" class="neo-category-icon"></i>
+                  <h3>Marketing e CRM</h3><p>Clientes, VIP, recorrência, campanhas, fidelidade e recuperação de orçamentos.</p>
+                  <button id="btn-abrir-marketing-crm" type="button" class="botao-principal">Abrir Marketing e CRM</button>
                 </div>
    <!-- CARD DE RELATÓRIOS -->
 <div id="card-relatorios" style="background: #121212; border: 1px solid #00d2ff; border-radius: 12px; padding: 25px;">
@@ -2998,6 +3008,22 @@ body.logistica-open{overflow:hidden!important}
 <script>window.addEventListener('load',function(){if(window.lucide&&typeof window.lucide.createIcons==='function')window.lucide.createIcons()});</script>
 
 
+<!-- MÓDULO FINANCEIRO -->
+<div id="neo-modal-financeiro" class="neo-module-overlay" hidden><div class="neo-module-panel"><header><h2>Financeiro avançado</h2><button type="button" data-neo-close="neo-modal-financeiro">Fechar</button></header>
+<p class="neo-module-hint">Registre receitas, despesas, recebimentos e movimentações. Os dados ficam salvos neste navegador.</p>
+<div class="neo-fin-summary"><div><small>Receitas</small><strong id="nf-receitas">R$ 0,00</strong></div><div><small>Despesas</small><strong id="nf-despesas">R$ 0,00</strong></div><div><small>Saldo</small><strong id="nf-saldo">R$ 0,00</strong></div><div><small>Em atraso</small><strong id="nf-atrasados">0</strong></div></div>
+<form id="nf-form" class="neo-module-form"><input type="hidden" id="nf-id"><label>Movimento<select id="nf-tipo" required><option value="receber">Conta a receber</option><option value="pagar">Conta a pagar</option></select></label><label>Categoria<select id="nf-categoria"><option>Locação</option><option>Sinal de reserva</option><option>Pagamento parcial</option><option>Multa</option><option>Taxa extra</option><option>Caução</option><option>Reembolso</option><option>Fornecedor</option><option>Funcionários</option><option>Combustível</option><option>Manutenção</option><option>Aluguel</option><option>Água e energia</option><option>Marketing</option><option>Impostos</option><option>Produtos</option><option>Outros</option></select></label><label>Descrição<input id="nf-descricao" required maxlength="160"></label><label>Cliente/Fornecedor<input id="nf-pessoa" maxlength="120"></label><label>Valor (R$)<input id="nf-valor" type="number" min="0.01" step="0.01" required></label><label>Vencimento<input id="nf-vencimento" type="date"></label><label>Status<select id="nf-status"><option value="pendente">Pendente</option><option value="pago">Pago/recebido</option><option value="cancelado">Cancelado</option></select></label><label>Centro de custos<input id="nf-centro" placeholder="Ex.: eventos, loja, marketing"></label><div class="neo-module-actions"><button type="submit">Salvar lançamento</button><button type="button" id="nf-limpar">Limpar</button><button type="button" id="nf-exportar">Exportar CSV/Excel</button><button type="button" id="nf-imprimir">Exportar PDF / imprimir</button></div></form>
+<div class="neo-table-wrap"><table><thead><tr><th>Tipo</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead><tbody id="nf-lista"></tbody></table></div>
+</div></div>
+<!-- MÓDULO MARKETING E CRM -->
+<div id="neo-modal-marketing-crm" class="neo-module-overlay" hidden><div class="neo-module-panel"><header><h2>Marketing e CRM</h2><button type="button" data-neo-close="neo-modal-marketing-crm">Fechar</button></header>
+<p class="neo-module-hint">Cadastro e segmentação de clientes, histórico, campanhas e fidelidade.</p>
+<div class="neo-fin-summary"><div><small>Clientes cadastrados</small><strong id="crm-total">0</strong></div><div><small>VIP</small><strong id="crm-vip">0</strong></div><div><small>Recorrentes</small><strong id="crm-recorrentes">0</strong></div><div><small>Aniversários este mês</small><strong id="crm-aniversarios">0</strong></div></div>
+<form id="crm-form" class="neo-module-form"><input type="hidden" id="crm-id"><label>Nome completo<input id="crm-nome" required maxlength="160"></label><label>Telefone<input id="crm-telefone" maxlength="30"></label><label>E-mail<input id="crm-email" type="email" maxlength="160"></label><label>Tipo de evento/cliente<input id="crm-tipo" placeholder="Ex.: casamento, aniversário"></label><label>Origem do cliente<select id="crm-origem"><option>Indicação</option><option>Instagram</option><option>Google</option><option>WhatsApp</option><option>Cliente recorrente</option><option>Outro</option></select></label><label>Aniversário<input id="crm-aniversario" type="date"></label><label class="neo-check"><input id="crm-vip" type="checkbox"> Cliente VIP</label><label class="neo-check"><input id="crm-recorrente" type="checkbox"> Cliente recorrente</label><label>Histórico / observações<textarea id="crm-historico" rows="2"></textarea></label><div class="neo-module-actions"><button type="submit">Salvar cliente</button><button type="button" id="crm-limpar">Limpar</button><button type="button" id="crm-exportar">Exportar CSV</button></div></form>
+<label class="neo-search-label">Buscar cliente<input id="crm-busca" placeholder="Nome, telefone, e-mail ou origem"></label><div id="crm-lista" class="neo-crm-list"></div>
+<hr><h3>Campanhas promocionais</h3><form id="crm-campanha-form" class="neo-module-form"><label>Nome da campanha<input id="crm-campanha" required maxlength="120"></label><label>Segmento<select id="crm-segmento"><option>Todos os clientes</option><option>VIP</option><option>Recorrentes</option><option>Indicação</option><option>Aniversariantes do mês</option></select></label><label>Mensagem / oferta<textarea id="crm-mensagem" rows="3" required></textarea></label><div class="neo-module-actions"><button type="submit">Salvar campanha</button></div></form><div id="crm-campanhas"></div>
+<p class="neo-module-hint">Mensagens automáticas e envio externo não são disparados neste módulo; as campanhas são salvas como modelos para copiar e usar.</p>
+</div></div>
 <!-- MÓDULO CONTRATOS E DOCUMENTOS - Neo Flux -->
 <div id="modal-contratos-documentos" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);overflow:auto;padding:24px 12px;">
   <div style="max-width:980px;margin:20px auto;background:#111;color:#fff;border:1px solid #00d2ff;border-radius:14px;padding:22px;">
@@ -3035,6 +3061,6 @@ body.logistica-open{overflow:hidden!important}
   </div>
 </div>
 
-<script src="./contratos-documentos.js"></script>
+<link rel="stylesheet" href="./financeiro-crm.css"><script src="./financeiro-crm.js"></script><script src="./contratos-documentos.js"></script>
 </body>
 </html>
