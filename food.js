@@ -57,12 +57,17 @@ let categorias = [];
 let pararProdutos = null;
 let pararCategorias = null;
 let pedidos = [];
+ingredientes = [];
+renderizarEstoque();
 let despesas = [];
 let vendas = [];
 
 let pararPedidos = null;
 let pararDespesas = null;
 let pararVendas = null;
+
+let ingredientes = [];
+let pararEstoque = null;
 const pageNames = {
     inicio: "Visão Geral",
     pedidos: "Ordem de Chegada",
@@ -1408,6 +1413,280 @@ function atualizarPedidosInicio() {
 }
 
 /* =========================================
+   MÓDULO DE ESTOQUE
+========================================= */
+
+function abrirModalIngrediente(ingrediente = null) {
+    const form = $("form-ingrediente");
+    if (!form) return;
+
+    form.reset();
+
+    $("ingrediente-id").value = ingrediente?.id || "";
+    $("ingrediente-nome").value = ingrediente?.nome || "";
+    $("ingrediente-unidade").value = ingrediente?.unidade || "";
+    $("ingrediente-quantidade").value =
+        ingrediente?.quantidade ?? "";
+    $("ingrediente-minimo").value =
+        ingrediente?.minimo ?? "";
+    $("ingrediente-custo").value =
+        ingrediente?.custo ?? "";
+
+    $("titulo-modal-ingrediente").textContent =
+        ingrediente ? "Editar ingrediente" : "Novo ingrediente";
+
+    abrirModal("modal-ingrediente");
+}
+
+async function salvarIngrediente(event) {
+    event.preventDefault();
+
+    if (!usuarioAtual) {
+        mensagem("Faça login para cadastrar ingredientes.");
+        return;
+    }
+
+    const id = $("ingrediente-id").value;
+
+    const ingrediente = {
+        nome: $("ingrediente-nome").value.trim(),
+        unidade: $("ingrediente-unidade").value,
+        quantidade: Number($("ingrediente-quantidade").value),
+        minimo: Number($("ingrediente-minimo").value),
+        custo: Number($("ingrediente-custo").value),
+        atualizadoEm: serverTimestamp()
+    };
+
+    if (
+        !ingrediente.nome ||
+        !ingrediente.unidade ||
+        !Number.isFinite(ingrediente.quantidade) ||
+        !Number.isFinite(ingrediente.minimo) ||
+        !Number.isFinite(ingrediente.custo) ||
+        ingrediente.quantidade < 0 ||
+        ingrediente.minimo < 0 ||
+        ingrediente.custo < 0
+    ) {
+        mensagem("Confira os dados informados. Os valores não podem ser negativos.");
+        return;
+    }
+
+    try {
+        if (id) {
+            await updateDoc(
+                caminhoDocumento("estoque", id),
+                ingrediente
+            );
+        } else {
+            ingrediente.criadoEm = serverTimestamp();
+
+            await addDoc(
+                caminhoColecao("estoque"),
+                ingrediente
+            );
+        }
+
+        fecharModal("modal-ingrediente");
+        $("form-ingrediente").reset();
+
+        mensagem(
+            id
+                ? "Ingrediente atualizado com sucesso!"
+                : "Ingrediente cadastrado com sucesso!"
+        );
+
+    } catch (erro) {
+        mostrarErro(erro);
+    }
+}
+
+function renderizarEstoque() {
+    const lista = $("lista-estoque");
+    if (!lista) return;
+
+    lista.innerHTML = "";
+
+    const busca = ($("buscar-ingrediente")?.value || "")
+        .trim()
+        .toLocaleLowerCase("pt-BR");
+
+    const filtro = $("filtro-estoque")?.value || "";
+
+    const filtrados = ingredientes.filter(item => {
+        const nome = (item.nome || "").toLocaleLowerCase("pt-BR");
+
+        const baixo = Number(item.quantidade || 0) <=
+            Number(item.minimo || 0);
+
+        const zerado = Number(item.quantidade || 0) <= 0;
+
+        const correspondeBusca = nome.includes(busca);
+
+        const correspondeFiltro =
+            !filtro ||
+            (filtro === "baixo" && baixo && !zerado) ||
+            (filtro === "zerado" && zerado) ||
+            (filtro === "adequado" && !baixo);
+
+        return correspondeBusca && correspondeFiltro;
+    });
+
+    if (filtrados.length === 0) {
+        const linha = criarElemento("tr");
+        const celula = criarElemento(
+            "td",
+            "estoque-vazio",
+            ingredientes.length
+                ? "Nenhum ingrediente encontrado."
+                : "Nenhum ingrediente cadastrado."
+        );
+
+        celula.colSpan = 6;
+        linha.appendChild(celula);
+        lista.appendChild(linha);
+    }
+
+    filtrados.forEach(item => {
+        const quantidade = Number(item.quantidade || 0);
+        const minimo = Number(item.minimo || 0);
+        const custo = Number(item.custo || 0);
+
+        const zerado = quantidade <= 0;
+        const baixo = quantidade <= minimo;
+
+        const situacao = zerado
+            ? "Zerado"
+            : baixo
+                ? "Estoque baixo"
+                : "Adequado";
+
+        const classeSituacao = zerado
+            ? "zerado"
+            : baixo
+                ? "baixo"
+                : "adequado";
+
+        const linha = criarElemento("tr");
+
+        const nome = criarElemento("td");
+        nome.appendChild(criarElemento("strong", "", item.nome || ""));
+        nome.appendChild(
+            criarElemento("small", "", item.unidade || "")
+        );
+
+        const quantidadeCelula = criarElemento(
+            "td",
+            "",
+            `${quantidade} ${item.unidade || ""}`
+        );
+
+        const minimoCelula = criarElemento(
+            "td",
+            "",
+            `${minimo} ${item.unidade || ""}`
+        );
+
+        const custoCelula = criarElemento(
+            "td",
+            "",
+            dinheiro(custo)
+        );
+
+        const situacaoCelula = criarElemento("td");
+        situacaoCelula.appendChild(
+            criarElemento(
+                "span",
+                `estoque-status ${classeSituacao}`,
+                situacao
+            )
+        );
+
+        const acoes = criarElemento("td", "estoque-acoes");
+
+        const editar = criarElemento("button", "secondary-button", "Editar");
+        editar.type = "button";
+        editar.dataset.acao = "editar";
+        editar.dataset.id = item.id;
+
+        const excluir = criarElemento("button", "secondary-button", "Excluir");
+        excluir.type = "button";
+        excluir.dataset.acao = "excluir";
+        excluir.dataset.id = item.id;
+
+        acoes.append(editar, excluir);
+
+        linha.append(
+            nome,
+            quantidadeCelula,
+            minimoCelula,
+            custoCelula,
+            situacaoCelula,
+            acoes
+        );
+
+        lista.appendChild(linha);
+    });
+
+    atualizarResumoEstoque();
+}
+
+function atualizarResumoEstoque() {
+    const total = ingredientes.length;
+
+    const adequados = ingredientes.filter(item =>
+        Number(item.quantidade || 0) > Number(item.minimo || 0)
+    ).length;
+
+    const baixos = ingredientes.filter(item => {
+        const quantidade = Number(item.quantidade || 0);
+        const minimo = Number(item.minimo || 0);
+
+        return quantidade > 0 && quantidade <= minimo;
+    }).length;
+
+    const valor = ingredientes.reduce((soma, item) => {
+        return soma +
+            Number(item.quantidade || 0) *
+            Number(item.custo || 0);
+    }, 0);
+
+    if ($("estoque-total")) {
+        $("estoque-total").textContent = total;
+    }
+
+    if ($("estoque-adequado")) {
+        $("estoque-adequado").textContent = adequados;
+    }
+
+    if ($("estoque-baixo")) {
+        $("estoque-baixo").textContent = baixos;
+    }
+
+    if ($("estoque-valor")) {
+        $("estoque-valor").textContent = dinheiro(valor);
+    }
+}
+
+async function excluirIngrediente(id) {
+    const ingrediente = ingredientes.find(item => item.id === id);
+    if (!ingrediente) return;
+
+    const confirmar = confirm(
+        `Deseja realmente excluir "${ingrediente.nome}" do estoque?`
+    );
+
+    if (!confirmar) return;
+
+    try {
+        await deleteDoc(caminhoDocumento("estoque", id));
+        mensagem("Ingrediente excluído com sucesso!");
+    } catch (erro) {
+        mostrarErro(erro);
+    }
+}
+
+
+/* =========================================
    14. CONEXÃO EM TEMPO REAL
 ========================================= */
 
@@ -1416,7 +1695,10 @@ function desconectarCardapio() {
         pararProdutos();
         pararProdutos = null;
     }
-
+if (pararEstoque) {
+    pararEstoque();
+    pararEstoque = null;
+}
     if (pararCategorias) {
         pararCategorias();
         pararCategorias = null;
@@ -1431,7 +1713,26 @@ function desconectarCardapio() {
 
 function conectarCardapio() {
     desconectarCardapio();
+/* ESTOQUE */
 
+pararEstoque = onSnapshot(
+    caminhoColecao("estoque"),
+
+    snapshot => {
+        ingredientes = snapshot.docs.map(item => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        ingredientes.sort((a, b) =>
+            (a.nome || "").localeCompare(b.nome || "")
+        );
+
+        renderizarEstoque();
+    },
+
+    mostrarErro
+);
     /* CATEGORIAS */
 
     pararCategorias = onSnapshot(
@@ -1499,6 +1800,39 @@ function conectarCardapio() {
 /* =========================================
    15. EVENTOS DOS BOTÕES
 ========================================= */
+
+/* ESTOQUE */
+
+$("btn-novo-ingrediente")?.addEventListener("click", () => {
+    abrirModalIngrediente();
+});
+
+$("form-ingrediente")?.addEventListener("submit", salvarIngrediente);
+
+$("buscar-ingrediente")?.addEventListener("input", () => {
+    renderizarEstoque();
+});
+
+$("filtro-estoque")?.addEventListener("change", () => {
+    renderizarEstoque();
+});
+
+$("lista-estoque")?.addEventListener("click", event => {
+    const botao = event.target.closest("button[data-acao]");
+    if (!botao) return;
+
+    const id = botao.dataset.id;
+    const acao = botao.dataset.acao;
+
+    if (acao === "editar") {
+        const ingrediente = ingredientes.find(item => item.id === id);
+        if (ingrediente) abrirModalIngrediente(ingrediente);
+    }
+
+    if (acao === "excluir") {
+        excluirIngrediente(id);
+    }
+});
 
 /* PEDIDOS */
 
@@ -1622,6 +1956,8 @@ onAuthStateChanged(auth, user => {
         produtos = [];
         categorias = [];
         pedidos = [];
+        ingredientes = [];
+        renderizarEstoque();
         renderizarPedidos();
         atualizarCategorias();
         renderizarProdutos();
