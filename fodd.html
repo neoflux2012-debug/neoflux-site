@@ -635,6 +635,15 @@
         </button>
     </div>
 
+<button
+    type="button"
+    class="secondary-button"
+    id="btn-abrir-gerente"
+>
+    <i data-lucide="shield-check"></i>
+    Aba Gerente
+</button>
+
     <div class="stats-grid">
 
         <div class="stat-card">
@@ -725,6 +734,174 @@
 
     </div>
 
+<!-- PAINEL DA ABA GERENTE -->
+<div id="painel-gerente" style="display: none;">
+
+    <div class="module-heading">
+        <div>
+            <h2>Painel do Gerente</h2>
+            <p>Indicadores e acompanhamento da equipe.</p>
+        </div>
+
+        <button type="button" class="secondary-button" id="btn-sair-gerente">
+            <i data-lucide="arrow-left"></i>
+            Voltar para funcionários
+        </button>
+    </div>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i data-lucide="user-check"></i>
+            </div>
+            <span>Presenças</span>
+            <h3 id="gerente-presencas">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i data-lucide="user-x"></i>
+            </div>
+            <span>Faltas</span>
+            <h3 id="gerente-faltas">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <i data-lucide="clock"></i>
+            </div>
+            <span>Horas registradas</span>
+            <h3 id="gerente-horas">0h</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i data-lucide="users"></i>
+            </div>
+            <span>Equipe ativa</span>
+            <h3 id="gerente-equipe">0</h3>
+        </div>
+
+    </div>
+
+    <!-- ALERTAS -->
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Alertas da equipe</h3>
+                <p>Avisos que precisam da atenção do gerente.</p>
+            </div>
+            <i data-lucide="bell"></i>
+        </div>
+
+        <div id="gerente-alertas">
+            <p class="estoque-vazio">
+                Nenhum alerta disponível.
+            </p>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h3>Frequência dos funcionários</h3>
+                <p>Consulte os registros por período e colaborador.</p>
+            </div>
+        </div>
+
+        <div class="cardapio-filtros">
+
+            <select id="gerente-filtro-funcionario">
+                <option value="">Todos os funcionários</option>
+            </select>
+
+            <input
+                type="date"
+                id="gerente-data-inicio"
+            >
+
+            <input
+                type="date"
+                id="gerente-data-fim"
+            >
+
+            <button
+                type="button"
+                class="primary-button"
+                id="btn-gerente-filtrar"
+            >
+                Filtrar
+            </button>
+
+        </div>
+
+        <div class="estoque-tabela-wrapper">
+
+            <table class="estoque-tabela">
+                <thead>
+                    <tr>
+                        <th>Funcionário</th>
+                        <th>Presenças</th>
+                        <th>Faltas</th>
+                        <th>Entradas</th>
+                        <th>Saídas</th>
+                        <th>Horas</th>
+                    </tr>
+                </thead>
+
+                <tbody id="gerente-lista-frequencia">
+                    <tr>
+                        <td colspan="6" class="estoque-vazio">
+                            Selecione um período para consultar.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h3>Histórico detalhado de ponto</h3>
+                <p>Entradas e saídas registradas pela equipe.</p>
+            </div>
+        </div>
+
+        <div class="estoque-tabela-wrapper">
+
+            <table class="estoque-tabela">
+                <thead>
+                    <tr>
+                        <th>Funcionário</th>
+                        <th>Data</th>
+                        <th>Tipo</th>
+                        <th>Horário</th>
+                    </tr>
+                </thead>
+
+                <tbody id="gerente-lista-historico">
+                    <tr>
+                        <td colspan="4" class="estoque-vazio">
+                            Nenhum registro encontrado.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
 </section>
 
 <!-- MODAL DE FUNCIONÁRIO -->
@@ -804,6 +981,62 @@
 
                 <button type="submit" class="primary-button">
                     Salvar funcionário
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- MODAL DE AUTENTICAÇÃO DO GERENTE -->
+<div class="modal-overlay" id="modal-login-gerente">
+
+    <div class="modal-box modal-small">
+
+        <div class="modal-header">
+            <div>
+                <h3>Acesso do gerente</h3>
+                <p>Confirme sua senha para continuar.</p>
+            </div>
+
+            <button
+                class="modal-close"
+                type="button"
+                data-fechar="modal-login-gerente"
+            >&times;</button>
+        </div>
+
+        <form id="form-login-gerente">
+
+            <label for="senha-gerente">Senha da sua conta</label>
+
+            <input
+                type="password"
+                id="senha-gerente"
+                required
+                autocomplete="current-password"
+                placeholder="Digite sua senha de login"
+            >
+
+            <p id="erro-login-gerente" style="display:none; color:#dc2626;">
+                Não foi possível confirmar sua senha.
+            </p>
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-fechar="modal-login-gerente"
+                >
+                    Cancelar
+                </button>
+
+                <button type="submit" class="primary-button">
+                    Entrar no painel
                 </button>
 
             </div>
