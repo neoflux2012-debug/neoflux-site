@@ -46,28 +46,24 @@ const db = getFirestore(app);
 /* =========================================
    2. ESTADO DO SISTEMA
 ========================================= */
-
 const $ = id => document.getElementById(id);
 
 let usuarioAtual = null;
 
 let produtos = [];
 let categorias = [];
+let pedidos = [];
+let despesas = [];
+let vendas = [];
+let ingredientes = [];
 
 let pararProdutos = null;
 let pararCategorias = null;
-let pedidos = [];
-ingredientes = [];
-renderizarEstoque();
-let despesas = [];
-let vendas = [];
-
 let pararPedidos = null;
 let pararDespesas = null;
 let pararVendas = null;
-
-let ingredientes = [];
 let pararEstoque = null;
+
 const pageNames = {
     inicio: "Visão Geral",
     pedidos: "Ordem de Chegada",
@@ -79,7 +75,6 @@ const pageNames = {
     funcionarios: "Funcionários",
     configuracoes: "Configurações"
 };
-
 /* =========================================
    3. CAMINHOS DO FIREBASE
 ========================================= */
