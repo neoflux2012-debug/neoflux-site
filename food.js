@@ -1805,42 +1805,13 @@ function conectarCardapio() {
         mostrarErro
     );
 
-/* FUNCIONÁRIOS */
+    // CONECTAR PONTO ELETRÔNICO
+    conectarPonto();
 
-$("btn-novo-funcionario")?.addEventListener("click", () => {
-    abrirModalFuncionario();
-});
+    // CONECTAR FUNCIONÁRIOS
+    conectarFuncionarios();
 
-$("form-funcionario")?.addEventListener(
-    "submit",
-    salvarFuncionario
-);
-
-$("buscar-funcionario")?.addEventListener(
-    "input",
-    renderizarFuncionarios
-);
-
-$("filtro-status-funcionario")?.addEventListener(
-    "change",
-    renderizarFuncionarios
-);
-
-$("lista-funcionarios")?.addEventListener("click", event => {
-    const botao = event.target.closest("button[data-acao]");
-
-    if (!botao) return;
-
-    if (botao.dataset.acao === "editar-funcionario") {
-        abrirModalFuncionario(botao.dataset.id);
-    }
-
-    if (botao.dataset.acao === "alternar-funcionario") {
-        alternarStatusFuncionario(botao.dataset.id);
-    }
-});
-
-conectarFuncionarios();
+}
 /* =========================================
    MÓDULO DE FUNCIONÁRIOS
 ========================================= */
