@@ -27,3 +27,20 @@
 .neo-crm-list{display:grid;gap:10px;margin-top:12px}.neo-crm-item{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;background:#101f33;border:1px solid #29435e;border-radius:10px;padding:14px}.neo-crm-item p{margin:7px 0;color:#b6c4d8;overflow-wrap:anywhere}.neo-crm-item small{color:#8fa5bf}.neo-vip{font-size:.72rem;background:#713ee8;padding:3px 6px;border-radius:5px;margin-left:4px}
 #neo-dashboard-financeiro{margin-bottom:14px}#neo-dashboard-financeiro .neo-fin-kpi{padding:12px}
 @media(max-width:600px){.neo-module-overlay{padding:7px}.neo-module-panel{padding:14px;margin:4px auto}.neo-crm-item{flex-direction:column}}
+
+/* Correção de cache e padronização para os dois novos cartões */
+#subsite-cards-grid #card-financeiro,
+#subsite-cards-grid #card-marketing-crm {
+  background: linear-gradient(135deg, rgba(0,210,255,.13), rgba(138,43,226,.18)) !important;
+  border: 1px solid #00d2ff !important; border-radius: 14px !important; padding: 25px !important;
+  color: #fff !important; box-sizing: border-box; min-width: 0;
+}
+#subsite-cards-grid #card-financeiro h3,
+#subsite-cards-grid #card-marketing-crm h3 { color:#fff !important; }
+#subsite-cards-grid #card-financeiro p,
+#subsite-cards-grid #card-marketing-crm p { color:#b7c4d4 !important; }
+#subsite-cards-grid #card-financeiro .botao-principal,
+#subsite-cards-grid #card-marketing-crm .botao-principal {
+  display:block; width:100%; color:#fff !important; background:linear-gradient(100deg,#00c8ef,#8237ef) !important; border:0 !important;
+}
+
