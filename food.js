@@ -6,7 +6,9 @@ import {
 
 import {
     getAuth,
-    onAuthStateChanged
+    onAuthStateChanged,
+    EmailAuthProvider,
+    reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -69,6 +71,7 @@ let pararDespesas = null;
 let pararVendas = null;
 let pararEstoque = null;
 let pararFuncionarios = null;
+
 const pageNames = {
     ponto: "Ponto Eletrônico",
     inicio: "Visão Geral",
@@ -2109,6 +2112,7 @@ function conectarFuncionarios() {
             }));
 
             renderizarFuncionarios();
+            if (gerenteAutenticado) renderizarPainelGerente();
         },
 
         mostrarErro
@@ -2494,6 +2498,7 @@ function conectarPonto() {
             }));
 
             renderizarHistoricoPonto();
+            if (gerenteAutenticado) renderizarPainelGerente();
         },
         mostrarErro
     );
@@ -2503,6 +2508,17 @@ function conectarPonto() {
 /* =========================================
    15. EVENTOS DOS BOTÕES
 ========================================= */
+/* FUNCIONÁRIOS E ABA GERENTE */
+
+$("btn-abrir-gerente")?.addEventListener("click", abrirAbaGerente);
+$("btn-sair-gerente")?.addEventListener("click", sairAbaGerente);
+$("form-login-gerente")?.addEventListener("submit", autenticarGerente);
+
+$("gerente-filtro-funcionario")?.addEventListener("change", renderizarPainelGerente);
+$("btn-gerente-filtrar")?.addEventListener("click", renderizarPainelGerente);
+$("gerente-data-inicio")?.addEventListener("change", renderizarPainelGerente);
+$("gerente-data-fim")?.addEventListener("change", renderizarPainelGerente);
+
 /* FUNCIONÁRIOS */
 
 $("btn-novo-funcionario")?.addEventListener("click", () => {
@@ -2720,7 +2736,11 @@ document.addEventListener("keydown", event => {
 
 onAuthStateChanged(auth, user => {
     usuarioAtual = user;
+gerenteAutenticado = false;
 
+if ($("painel-gerente")) {
+    $("painel-gerente").style.display = "none";
+}
    if (!user) {
     desconectarCardapio();
 
