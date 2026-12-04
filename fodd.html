@@ -360,17 +360,105 @@
             </div>
         </section>
 
-        <!-- ESTOQUE -->
-        <section class="page" id="estoque">
-            <div class="panel">
-                <h3>Estoque</h3>
-                <p>Controle de ingredientes e quantidades.</p>
-                <div class="empty-state">
-                    <i data-lucide="package"></i>
-                    <p>Módulo em desenvolvimento.</p>
-                </div>
+       
+<!-- ESTOQUE -->
+<section class="page" id="estoque">
+
+    <div class="module-heading">
+        <div>
+            <h2>Controle de Estoque</h2>
+            <p>Gerencie ingredientes, quantidades e custos do estabelecimento.</p>
+        </div>
+
+        <button type="button" class="primary-button" id="btn-novo-ingrediente">
+            <i data-lucide="plus"></i> Novo ingrediente
+        </button>
+    </div>
+
+    <div class="stats-grid estoque-stats">
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <i data-lucide="package"></i>
             </div>
-        </section>
+            <span>Ingredientes cadastrados</span>
+            <h3 id="estoque-total">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i data-lucide="check-circle"></i>
+            </div>
+            <span>Estoque adequado</span>
+            <h3 id="estoque-adequado">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i data-lucide="alert-triangle"></i>
+            </div>
+            <span>Estoque baixo</span>
+            <h3 id="estoque-baixo">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i data-lucide="wallet"></i>
+            </div>
+            <span>Valor em estoque</span>
+            <h3 id="estoque-valor">R$ 0,00</h3>
+        </div>
+    </div>
+
+    <div class="panel estoque-panel">
+
+        <div class="panel-header">
+            <div>
+                <h3>Ingredientes cadastrados</h3>
+                <p>Consulte e controle os produtos utilizados nas receitas.</p>
+            </div>
+        </div>
+
+        <div class="cardapio-filtros estoque-filtros">
+            <input
+                type="search"
+                id="buscar-ingrediente"
+                placeholder="Buscar ingrediente..."
+            >
+
+            <select id="filtro-estoque">
+                <option value="">Todos os ingredientes</option>
+                <option value="adequado">Estoque adequado</option>
+                <option value="baixo">Estoque baixo</option>
+                <option value="zerado">Estoque zerado</option>
+            </select>
+        </div>
+
+        <div class="estoque-tabela-wrapper">
+            <table class="estoque-tabela">
+                <thead>
+                    <tr>
+                        <th>Ingrediente</th>
+                        <th>Quantidade</th>
+                        <th>Estoque mínimo</th>
+                        <th>Custo unitário</th>
+                        <th>Situação</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody id="lista-estoque">
+                    <tr>
+                        <td colspan="6" class="estoque-vazio">
+                            Nenhum ingrediente cadastrado.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</section>
+
 
         <!-- FUNCIONÁRIOS -->
         <section class="page" id="funcionarios">
@@ -389,6 +477,93 @@
         </section>
 
     </main>
+</div>
+
+<!-- MODAL DE INGREDIENTE -->
+<div class="modal-overlay" id="modal-ingrediente">
+    <div class="modal-box">
+
+        <div class="modal-header">
+            <div>
+                <h3 id="titulo-modal-ingrediente">Novo ingrediente</h3>
+                <p>Informe os dados para controlar seu estoque.</p>
+            </div>
+
+            <button
+                class="modal-close"
+                type="button"
+                data-fechar="modal-ingrediente"
+            >&times;</button>
+        </div>
+
+        <form id="form-ingrediente">
+
+            <input type="hidden" id="ingrediente-id">
+
+            <label for="ingrediente-nome">Nome do ingrediente *</label>
+            <input
+                type="text"
+                id="ingrediente-nome"
+                maxlength="100"
+                required
+                placeholder="Ex.: Queijo mussarela"
+            >
+
+            <label for="ingrediente-unidade">Unidade de medida *</label>
+            <select id="ingrediente-unidade" required>
+                <option value="">Selecione</option>
+                <option value="kg">Quilograma (kg)</option>
+                <option value="g">Grama (g)</option>
+                <option value="l">Litro (L)</option>
+                <option value="ml">Mililitro (ml)</option>
+                <option value="un">Unidade</option>
+                <option value="pacote">Pacote</option>
+            </select>
+
+            <label for="ingrediente-quantidade">Quantidade atual *</label>
+            <input
+                type="number"
+                id="ingrediente-quantidade"
+                min="0"
+                step="0.001"
+                required
+                placeholder="Ex.: 10"
+            >
+
+            <label for="ingrediente-minimo">Estoque mínimo *</label>
+            <input
+                type="number"
+                id="ingrediente-minimo"
+                min="0"
+                step="0.001"
+                required
+                placeholder="Ex.: 2"
+            >
+
+            <label for="ingrediente-custo">Custo por unidade de medida (R$) *</label>
+            <input
+                type="number"
+                id="ingrediente-custo"
+                min="0"
+                step="0.01"
+                required
+                placeholder="Ex.: 35,00"
+            >
+
+            <div class="modal-actions">
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-fechar="modal-ingrediente"
+                >Cancelar</button>
+
+                <button type="submit" class="primary-button">
+                    Salvar ingrediente
+                </button>
+            </div>
+
+        </form>
+    </div>
 </div>
 
 <!-- MODAL DE PRODUTO -->
