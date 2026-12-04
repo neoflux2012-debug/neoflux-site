@@ -176,7 +176,6 @@ body.logistica-open{overflow:hidden!important}
 @media(max-width:560px){#neo-logistica .log-main-header{align-items:flex-start!important}#neo-logistica .log-main-header>div:first-child{max-width:calc(100% - 95px)}#neo-logistica .log-topic-grid{grid-template-columns:1fr}#neo-logistica .log-modal-dialog{max-height:94vh}}
 </style>
 
-<link rel="stylesheet" href="./financeiro-crm.css?v=20261203-2">
 </head>
 <body>
 
@@ -3021,7 +3020,7 @@ body.logistica-open{overflow:hidden!important}
 <div id="neo-modal-marketing-crm" class="neo-module-overlay" hidden><div class="neo-module-panel"><header><h2>Marketing e CRM</h2><button type="button" data-neo-close="neo-modal-marketing-crm">Fechar</button></header>
 <p class="neo-module-hint">Cadastro e segmentação de clientes, histórico, campanhas e fidelidade.</p>
 <div class="neo-fin-summary"><div><small>Clientes cadastrados</small><strong id="crm-total">0</strong></div><div><small>VIP</small><strong id="crm-vip">0</strong></div><div><small>Recorrentes</small><strong id="crm-recorrentes">0</strong></div><div><small>Aniversários este mês</small><strong id="crm-aniversarios">0</strong></div></div>
-<form id="crm-form" class="neo-module-form"><input type="hidden" id="crm-id"><label>Nome completo<input id="crm-nome" required maxlength="160"></label><label>Telefone<input id="crm-telefone" maxlength="30"></label><label>E-mail<input id="crm-email" type="email" maxlength="160"></label><label>Tipo de evento/cliente<input id="crm-tipo" placeholder="Ex.: casamento, aniversário"></label><label>Origem do cliente<select id="crm-origem"><option>Indicação</option><option>Instagram</option><option>Google</option><option>WhatsApp</option><option>Cliente recorrente</option><option>Outro</option></select></label><label>Aniversário<input id="crm-aniversario" type="date"></label><label class="neo-check"><input id="crm-vip" type="checkbox"> Cliente VIP</label><label class="neo-check"><input id="crm-recorrente" type="checkbox"> Cliente recorrente</label><label>Histórico / observações<textarea id="crm-historico" rows="2"></textarea></label><div class="neo-module-actions"><button type="submit">Salvar cliente</button><button type="button" id="crm-limpar">Limpar</button><button type="button" id="crm-exportar">Exportar CSV</button></div></form>
+<form id="crm-form" class="neo-module-form"><input type="hidden" id="crm-id"><label>Nome completo<input id="crm-nome" required maxlength="160"></label><label>Telefone<input id="crm-telefone" maxlength="30"></label><label>E-mail<input id="crm-email" type="email" maxlength="160"></label><label>Tipo de evento/cliente<input id="crm-tipo" placeholder="Ex.: casamento, aniversário"></label><label>Origem do cliente<select id="crm-origem"><option>Indicação</option><option>Instagram</option><option>Google</option><option>WhatsApp</option><option>Cliente recorrente</option><option>Outro</option></select></label><label>Aniversário<input id="crm-aniversario" type="date"></label><label class="neo-check"><input id="crm-vip-check" type="checkbox"> Cliente VIP</label><label class="neo-check"><input id="crm-recorrente" type="checkbox"> Cliente recorrente</label><label>Histórico / observações<textarea id="crm-historico" rows="2"></textarea></label><div class="neo-module-actions"><button type="submit">Salvar cliente</button><button type="button" id="crm-limpar">Limpar</button><button type="button" id="crm-exportar">Exportar CSV</button></div></form>
 <label class="neo-search-label">Buscar cliente<input id="crm-busca" placeholder="Nome, telefone, e-mail ou origem"></label><div id="crm-lista" class="neo-crm-list"></div>
 <hr><h3>Campanhas promocionais</h3><form id="crm-campanha-form" class="neo-module-form"><label>Nome da campanha<input id="crm-campanha" required maxlength="120"></label><label>Segmento<select id="crm-segmento"><option>Todos os clientes</option><option>VIP</option><option>Recorrentes</option><option>Indicação</option><option>Aniversariantes do mês</option></select></label><label>Mensagem / oferta<textarea id="crm-mensagem" rows="3" required></textarea></label><div class="neo-module-actions"><button type="submit">Salvar campanha</button></div></form><div id="crm-campanhas"></div>
 <p class="neo-module-hint">Mensagens automáticas e envio externo não são disparados neste módulo; as campanhas são salvas como modelos para copiar e usar.</p>
@@ -3063,6 +3062,7 @@ body.logistica-open{overflow:hidden!important}
   </div>
 </div><script src="./contratos-documentos.js"></script>
 
-<script src="./financeiro-crm.js?v=20261203-2" defer></script>
+<link rel="stylesheet" href="./financeiro-crm.css?v=20261204-3">
+<script src="./financeiro-crm.js?v=20261204-3" defer></script>
 </body>
 </html>
