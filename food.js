@@ -56,7 +56,11 @@ let pedidos = [];
 let despesas = [];
 let vendas = [];
 let ingredientes = [];
+let usuariosPonto = [];
+let registrosPonto = [];
 
+let pararUsuariosPonto = null;
+let pararRegistrosPonto = null;
 let pararProdutos = null;
 let pararCategorias = null;
 let pararPedidos = null;
@@ -65,6 +69,7 @@ let pararVendas = null;
 let pararEstoque = null;
 
 const pageNames = {
+    ponto: "Ponto Eletrônico",
     inicio: "Visão Geral",
     pedidos: "Ordem de Chegada",
     cardapio: "Cardápio",
@@ -1684,16 +1689,17 @@ async function excluirIngrediente(id) {
 /* =========================================
    14. CONEXÃO EM TEMPO REAL
 ========================================= */
-
 function desconectarCardapio() {
     if (pararProdutos) {
         pararProdutos();
         pararProdutos = null;
     }
-if (pararEstoque) {
-    pararEstoque();
-    pararEstoque = null;
-}
+
+    if (pararEstoque) {
+        pararEstoque();
+        pararEstoque = null;
+    }
+
     if (pararCategorias) {
         pararCategorias();
         pararCategorias = null;
@@ -1703,31 +1709,36 @@ if (pararEstoque) {
         pararPedidos();
         pararPedidos = null;
     }
+
+    desconectarPonto();
 }
 
 
 function conectarCardapio() {
     desconectarCardapio();
-/* ESTOQUE */
 
-pararEstoque = onSnapshot(
-    caminhoColecao("estoque"),
+    /* ESTOQUE */
 
-    snapshot => {
-        ingredientes = snapshot.docs.map(item => ({
-            id: item.id,
-            ...item.data()
-        }));
+    pararEstoque = onSnapshot(
+        caminhoColecao("estoque"),
 
-        ingredientes.sort((a, b) =>
-            (a.nome || "").localeCompare(b.nome || "")
-        );
+        snapshot => {
+            ingredientes = snapshot.docs.map(item => ({
+                id: item.id,
+                ...item.data()
+            }));
 
-        renderizarEstoque();
-    },
+            ingredientes.sort((a, b) =>
+                (a.nome || "").localeCompare(b.nome || "")
+            );
 
-    mostrarErro
-);
+            renderizarEstoque();
+        },
+
+        mostrarErro
+    );
+
+
     /* CATEGORIAS */
 
     pararCategorias = onSnapshot(
@@ -1751,6 +1762,7 @@ pararEstoque = onSnapshot(
         mostrarErro
     );
 
+
     /* PRODUTOS */
 
     pararProdutos = onSnapshot(
@@ -1773,6 +1785,7 @@ pararEstoque = onSnapshot(
         mostrarErro
     );
 
+
     /* PEDIDOS */
 
     pararPedidos = onSnapshot(
@@ -1789,12 +1802,435 @@ pararEstoque = onSnapshot(
 
         mostrarErro
     );
+
+
+    /* PONTO ELETRÔNICO */
+
+    conectarPonto();
 }
 
 
 /* =========================================
+   PONTO ELETRÔNICO — FIRESTORE
+========================================= */
+
+function dataHoraPonto() {
+    const agora = new Date();
+
+    const data = [
+        agora.getFullYear(),
+        String(agora.getMonth() + 1).padStart(2, "0"),
+        String(agora.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const hora = [
+        String(agora.getHours()).padStart(2, "0"),
+        String(agora.getMinutes()).padStart(2, "0"),
+        String(agora.getSeconds()).padStart(2, "0")
+    ].join(":");
+
+    return { data, hora };
+}
+
+async function salvarUsuarioPonto(event) {
+    event.preventDefault();
+
+    if (!usuarioAtual) {
+        mensagem("Entre na sua conta para cadastrar usuários.");
+        return;
+    }
+
+    const campo = $("nome-usuario-ponto");
+    const nome = campo.value.trim();
+
+    if (!nome) {
+        mensagem("Digite o nome do funcionário.");
+        campo.focus();
+        return;
+    }
+
+    const existe = usuariosPonto.some(usuario =>
+        usuario.nome.toLowerCase() === nome.toLowerCase()
+    );
+
+    if (existe) {
+        mensagem("Esse usuário já está cadastrado.");
+        campo.focus();
+        return;
+    }
+
+    try {
+        await addDoc(caminhoColecao("usuariosPonto"), {
+            nome,
+            ativo: true,
+            criadoEm: serverTimestamp()
+        });
+
+        $("form-usuario-ponto").reset();
+        mensagem("Usuário cadastrado com sucesso!");
+
+    } catch (erro) {
+        mostrarErro(erro);
+    }
+}
+
+function renderizarUsuariosPonto() {
+    const lista = $("lista-usuarios-ponto");
+    const filtro = $("filtro-usuario-ponto");
+
+    if (!lista) return;
+
+    lista.replaceChildren();
+
+    if (filtro) {
+        const valorAnterior = filtro.value;
+
+        filtro.replaceChildren();
+
+        const todos = criarElemento(
+            "option",
+            "",
+            "Todos os funcionários"
+        );
+
+        todos.value = "";
+        filtro.appendChild(todos);
+
+        usuariosPonto.forEach(usuario => {
+            const opcao = criarElemento(
+                "option",
+                "",
+                usuario.nome
+            );
+
+            opcao.value = usuario.id;
+            filtro.appendChild(opcao);
+        });
+
+        if ([...filtro.options].some(opcao => opcao.value === valorAnterior)) {
+            filtro.value = valorAnterior;
+        }
+    }
+
+    if ($("ponto-total-usuarios")) {
+        $("ponto-total-usuarios").textContent = usuariosPonto.length;
+    }
+
+    if (usuariosPonto.length === 0) {
+        const linha = criarElemento("tr");
+        const celula = criarElemento(
+            "td",
+            "estoque-vazio",
+            "Nenhum usuário cadastrado."
+        );
+
+        celula.colSpan = 3;
+        linha.appendChild(celula);
+        lista.appendChild(linha);
+        return;
+    }
+
+    usuariosPonto.forEach(usuario => {
+        const linha = criarElemento("tr");
+
+        const nome = criarElemento("td", "", usuario.nome);
+
+        const cadastro = criarElemento(
+            "td",
+            "",
+            usuario.criadoEm?.toDate
+                ? usuario.criadoEm.toDate().toLocaleDateString("pt-BR")
+                : "—"
+        );
+
+        const acoes = criarElemento("td");
+        const excluir = criarElemento(
+            "button",
+            "acao-excluir",
+            "Excluir"
+        );
+
+        excluir.type = "button";
+        excluir.dataset.acao = "excluir-usuario-ponto";
+        excluir.dataset.id = usuario.id;
+
+        acoes.appendChild(excluir);
+        linha.append(nome, cadastro, acoes);
+        lista.appendChild(linha);
+    });
+
+    atualizarIcones();
+}
+
+async function excluirUsuarioPonto(id) {
+    const usuario = usuariosPonto.find(item => item.id === id);
+    if (!usuario) return;
+
+    const confirmar = confirm(
+        `Deseja excluir o usuário "${usuario.nome}"? O histórico de ponto será mantido.`
+    );
+
+    if (!confirmar) return;
+
+    try {
+        await deleteDoc(caminhoDocumento("usuariosPonto", id));
+        mensagem("Usuário excluído com sucesso!");
+    } catch (erro) {
+        mostrarErro(erro);
+    }
+}
+
+async function registrarPonto(tipo) {
+    if (!usuarioAtual) {
+        mensagem("Entre na sua conta para registrar o ponto.");
+        return;
+    }
+
+    if (usuariosPonto.length === 0) {
+        mensagem("Cadastre um usuário antes de registrar o ponto.");
+        return;
+    }
+
+    const nomeDigitado = prompt("Digite seu nome:");
+
+    if (nomeDigitado === null) return;
+
+    const nome = nomeDigitado.trim();
+
+    if (!nome) {
+        mensagem("Digite seu nome.");
+        return;
+    }
+
+    const usuario = usuariosPonto.find(item =>
+        item.nome.toLowerCase() === nome.toLowerCase()
+    );
+
+    if (!usuario) {
+        mensagem("Usuário não encontrado. Confira o nome cadastrado.");
+        return;
+    }
+
+    const { data, hora } = dataHoraPonto();
+
+    const ultimoRegistro = registrosPonto
+        .filter(registro =>
+            registro.usuarioId === usuario.id &&
+            registro.data === data
+        )
+        .sort((a, b) =>
+            (b.hora || "").localeCompare(a.hora || "")
+        )[0];
+
+    if (ultimoRegistro && ultimoRegistro.tipo === tipo) {
+        mensagem(
+            tipo === "entrada"
+                ? "Esse funcionário já registrou uma entrada hoje. Registre a saída antes de outra entrada."
+                : "Não há uma entrada registrada para esse funcionário hoje."
+        );
+        return;
+    }
+
+    if (tipo === "saida" && (!ultimoRegistro || ultimoRegistro.tipo !== "entrada")) {
+        mensagem("Não encontramos uma entrada em aberto para esse funcionário hoje.");
+        return;
+    }
+
+    try {
+        await addDoc(caminhoColecao("registrosPonto"), {
+            usuarioId: usuario.id,
+            usuarioNome: usuario.nome,
+            tipo,
+            data,
+            hora,
+            criadoEm: serverTimestamp()
+        });
+
+        mensagem(
+            `${tipo === "entrada" ? "Entrada" : "Saída"} registrada com sucesso às ${hora}!`
+        );
+
+    } catch (erro) {
+        mostrarErro(erro);
+    }
+}
+
+function renderizarHistoricoPonto() {
+    const lista = $("lista-historico-ponto");
+    if (!lista) return;
+
+    lista.replaceChildren();
+
+    const usuarioFiltro = $("filtro-usuario-ponto")?.value || "";
+    const dataFiltro = $("filtro-data-ponto")?.value || "";
+
+    const filtrados = registrosPonto
+        .filter(registro =>
+            (!usuarioFiltro || registro.usuarioId === usuarioFiltro) &&
+            (!dataFiltro || registro.data === dataFiltro)
+        )
+        .sort((a, b) => {
+            const dataA = `${a.data || ""} ${a.hora || ""}`;
+            const dataB = `${b.data || ""} ${b.hora || ""}`;
+            return dataB.localeCompare(dataA);
+        });
+
+    if (filtrados.length === 0) {
+        const linha = criarElemento("tr");
+        const celula = criarElemento(
+            "td",
+            "estoque-vazio",
+            "Nenhum registro encontrado."
+        );
+
+        celula.colSpan = 4;
+        linha.appendChild(celula);
+        lista.appendChild(linha);
+    } else {
+        filtrados.forEach(registro => {
+            const linha = criarElemento("tr");
+
+            const nome = criarElemento(
+                "td",
+                "",
+                registro.usuarioNome || "Usuário"
+            );
+
+            const tipo = criarElemento(
+                "td",
+                "",
+                registro.tipo === "entrada" ? "Entrada" : "Saída"
+            );
+
+            const data = criarElemento(
+                "td",
+                "",
+                formatarData(registro.data)
+            );
+
+            const hora = criarElemento(
+                "td",
+                "",
+                registro.hora || "—"
+            );
+
+            linha.append(nome, tipo, data, hora);
+            lista.appendChild(linha);
+        });
+    }
+
+    atualizarResumoPonto();
+}
+
+function atualizarResumoPonto() {
+    const hoje = dataLocalHoje();
+
+    const registrosHoje = registrosPonto.filter(
+        registro => registro.data === hoje
+    );
+
+    const entradas = registrosHoje.filter(
+        registro => registro.tipo === "entrada"
+    ).length;
+
+    const saidas = registrosHoje.filter(
+        registro => registro.tipo === "saida"
+    ).length;
+
+    if ($("ponto-entradas-hoje")) {
+        $("ponto-entradas-hoje").textContent = entradas;
+    }
+
+    if ($("ponto-saidas-hoje")) {
+        $("ponto-saidas-hoje").textContent = saidas;
+    }
+}
+
+/* CONEXÃO EM TEMPO REAL DO PONTO */
+
+function desconectarPonto() {
+    if (pararUsuariosPonto) {
+        pararUsuariosPonto();
+        pararUsuariosPonto = null;
+    }
+
+    if (pararRegistrosPonto) {
+        pararRegistrosPonto();
+        pararRegistrosPonto = null;
+    }
+}
+
+function conectarPonto() {
+    desconectarPonto();
+
+    pararUsuariosPonto = onSnapshot(
+        caminhoColecao("usuariosPonto"),
+        snapshot => {
+            usuariosPonto = snapshot.docs.map(item => ({
+                id: item.id,
+                ...item.data()
+            }));
+
+            usuariosPonto.sort((a, b) =>
+                (a.nome || "").localeCompare(b.nome || "")
+            );
+
+            renderizarUsuariosPonto();
+            renderizarHistoricoPonto();
+        },
+        mostrarErro
+    );
+
+    pararRegistrosPonto = onSnapshot(
+        caminhoColecao("registrosPonto"),
+        snapshot => {
+            registrosPonto = snapshot.docs.map(item => ({
+                id: item.id,
+                ...item.data()
+            }));
+
+            renderizarHistoricoPonto();
+        },
+        mostrarErro
+    );
+}
+
+/* =========================================
    15. EVENTOS DOS BOTÕES
 ========================================= */
+
+/* PONTO ELETRÔNICO */
+
+$("form-usuario-ponto")?.addEventListener(
+    "submit",
+    salvarUsuarioPonto
+);
+
+$("btn-ponto-entrada")?.addEventListener("click", () => {
+    registrarPonto("entrada");
+});
+
+$("btn-ponto-saida")?.addEventListener("click", () => {
+    registrarPonto("saida");
+});
+
+$("filtro-usuario-ponto")?.addEventListener("change", () => {
+    renderizarHistoricoPonto();
+});
+
+$("filtro-data-ponto")?.addEventListener("change", () => {
+    renderizarHistoricoPonto();
+});
+
+$("lista-usuarios-ponto")?.addEventListener("click", event => {
+    const botao = event.target.closest(
+        'button[data-acao="excluir-usuario-ponto"]'
+    );
+
+    if (!botao) return;
+
+    excluirUsuarioPonto(botao.dataset.id);
+});
 
 /* ESTOQUE */
 
@@ -1945,23 +2381,31 @@ document.addEventListener("keydown", event => {
 onAuthStateChanged(auth, user => {
     usuarioAtual = user;
 
-    if (!user) {
-        desconectarCardapio();
+   if (!user) {
+    desconectarCardapio();
 
-        produtos = [];
-        categorias = [];
-        pedidos = [];
-        ingredientes = [];
-        renderizarEstoque();
-        renderizarPedidos();
-        atualizarCategorias();
-        renderizarProdutos();
-        atualizarEstatisticas();
+    produtos = [];
+    categorias = [];
+    pedidos = [];
+    ingredientes = [];
 
-        console.log("Neo Food aguardando autenticação.");
+    // PONTO ELETRÔNICO
+    usuariosPonto = [];
+    registrosPonto = [];
 
-        return;
-    }
+    renderizarEstoque();
+    renderizarPedidos();
+    atualizarCategorias();
+    renderizarProdutos();
+    atualizarEstatisticas();
+
+    renderizarUsuariosPonto();
+    renderizarHistoricoPonto();
+
+    console.log("Neo Food aguardando autenticação.");
+
+    return;
+}
 
     console.log(
         "Neo Food autenticado. UID:",
