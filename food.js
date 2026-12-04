@@ -71,7 +71,7 @@ let pararDespesas = null;
 let pararVendas = null;
 let pararEstoque = null;
 let pararFuncionarios = null;
-
+let gerenteAutenticado = false;
 const pageNames = {
     ponto: "Ponto Eletrônico",
     inicio: "Visão Geral",
@@ -2112,7 +2112,11 @@ function conectarFuncionarios() {
             }));
 
             renderizarFuncionarios();
-            if (gerenteAutenticado) renderizarPainelGerente();
+
+            // Atualiza o painel do gerente em tempo real
+            if (gerenteAutenticado) {
+                renderizarPainelGerente();
+            }
         },
 
         mostrarErro
@@ -2485,6 +2489,10 @@ function conectarPonto() {
 
             renderizarUsuariosPonto();
             renderizarHistoricoPonto();
+
+            if (gerenteAutenticado) {
+                renderizarPainelGerente();
+            }
         },
         mostrarErro
     );
@@ -2498,26 +2506,471 @@ function conectarPonto() {
             }));
 
             renderizarHistoricoPonto();
-            if (gerenteAutenticado) renderizarPainelGerente();
+
+            if (gerenteAutenticado) {
+                renderizarPainelGerente();
+            }
         },
         mostrarErro
     );
 }
+/* =========================================
+   ABA GERENTE — RELATÓRIOS E FREQUÊNCIA
+========================================= */
 
+function minutosEntreHorarios(entrada, saida) {
+    if (!entrada || !saida) return 0;
+
+    const [he, me] = entrada.split(":").map(Number);
+    const [hs, ms] = saida.split(":").map(Number);
+
+    let inicio = he * 60 + me;
+    let fim = hs * 60 + ms;
+
+    if (fim < inicio) fim += 24 * 60;
+
+    return fim - inicio;
+}
+
+function formatarHorasGerente(minutos) {
+    const horas = Math.floor(minutos / 60);
+    const restante = minutos % 60;
+
+    return `${horas}h ${String(restante).padStart(2, "0")}min`;
+}
+
+function obterPeriodoGerente() {
+    const inicio = $("gerente-data-inicio")?.value || "";
+    const fim = $("gerente-data-fim")?.value || "";
+
+    return { inicio, fim };
+}
+
+function obterRegistrosGerente() {
+    const { inicio, fim } = obterPeriodoGerente();
+    const funcionarioId = $("gerente-filtro-funcionario")?.value || "";
+
+    return registrosPonto
+        .filter(registro => {
+            const data = registro.data || "";
+
+            const dentroDoPeriodo =
+                (!inicio || data >= inicio) &&
+                (!fim || data <= fim);
+
+            const funcionarioCorreto =
+                !funcionarioId ||
+                registro.usuarioId === funcionarioId;
+
+            return dentroDoPeriodo && funcionarioCorreto;
+        })
+        .sort((a, b) => {
+            const dataA = `${a.data || ""} ${a.hora || ""}`;
+            const dataB = `${b.data || ""} ${b.hora || ""}`;
+
+            return dataB.localeCompare(dataA);
+        });
+}
+
+function atualizarFiltroFuncionariosGerente() {
+    const select = $("gerente-filtro-funcionario");
+    if (!select) return;
+
+    const valorAnterior = select.value;
+
+    select.replaceChildren();
+
+    const todos = document.createElement("option");
+    todos.value = "";
+    todos.textContent = "Todos os funcionários";
+
+    select.appendChild(todos);
+
+    usuariosPonto.forEach(usuario => {
+        const opcao = document.createElement("option");
+
+        opcao.value = usuario.id;
+        opcao.textContent = usuario.nome;
+
+        select.appendChild(opcao);
+    });
+
+    if ([...select.options].some(opcao => opcao.value === valorAnterior)) {
+        select.value = valorAnterior;
+    }
+}
+
+function calcularResumoGerente() {
+    const registros = obterRegistrosGerente();
+
+    const funcionariosAtivos = usuariosPonto.filter(
+        usuario => usuario.ativo !== false
+    );
+
+    const presencas = new Set(
+        registros
+            .filter(registro => registro.tipo === "entrada")
+            .map(registro => registro.usuarioId)
+    );
+
+    let totalMinutos = 0;
+    let entradas = 0;
+    let saidas = 0;
+
+    const agrupados = {};
+
+    registros.forEach(registro => {
+        const id = registro.usuarioId;
+
+        if (!agrupados[id]) {
+            agrupados[id] = {
+                nome: registro.usuarioNome || "Funcionário",
+                dias: {}
+            };
+        }
+
+        const data = registro.data;
+
+        if (!agrupados[id].dias[data]) {
+            agrupados[id].dias[data] = [];
+        }
+
+        agrupados[id].dias[data].push(registro);
+    });
+
+    Object.values(agrupados).forEach(funcionario => {
+        Object.values(funcionario.dias).forEach(dia => {
+            const ordenados = [...dia].sort((a, b) =>
+                (a.hora || "").localeCompare(b.hora || "")
+            );
+
+            let entradaAberta = null;
+
+            ordenados.forEach(registro => {
+                if (registro.tipo === "entrada") {
+                    entradas++;
+                    entradaAberta = registro.hora;
+                }
+
+                if (registro.tipo === "saida") {
+                    saidas++;
+
+                    if (entradaAberta) {
+                        totalMinutos += minutosEntreHorarios(
+                            entradaAberta,
+                            registro.hora
+                        );
+
+                        entradaAberta = null;
+                    }
+                }
+            });
+        });
+    });
+
+    return {
+        presencas: presencas.size,
+        totalMinutos,
+        entradas,
+        saidas,
+        equipe: funcionariosAtivos.length
+    };
+}
+
+function renderizarPainelGerente() {
+    if (!gerenteAutenticado) return;
+
+    atualizarFiltroFuncionariosGerente();
+
+    const resumo = calcularResumoGerente();
+
+    if ($("gerente-presencas")) {
+        $("gerente-presencas").textContent = resumo.presencas;
+    }
+
+    if ($("gerente-faltas")) {
+        $("gerente-faltas").textContent = "A configurar";
+    }
+
+    if ($("gerente-horas")) {
+        $("gerente-horas").textContent =
+            formatarHorasGerente(resumo.totalMinutos);
+    }
+
+    if ($("gerente-equipe")) {
+        $("gerente-equipe").textContent = resumo.equipe;
+    }
+
+    const listaFrequencia = $("gerente-lista-frequencia");
+
+    if (listaFrequencia) {
+        listaFrequencia.replaceChildren();
+
+        const registros = obterRegistrosGerente();
+        const agrupados = {};
+
+        registros.forEach(registro => {
+            const id = registro.usuarioId;
+
+            if (!agrupados[id]) {
+                agrupados[id] = {
+                    nome: registro.usuarioNome || "Funcionário",
+                    entradas: 0,
+                    saidas: 0,
+                    minutos: 0,
+                    aberto: null
+                };
+            }
+
+            const item = agrupados[id];
+
+            if (registro.tipo === "entrada") {
+                item.entradas++;
+                item.aberto = registro.hora;
+            } else if (registro.tipo === "saida") {
+                item.saidas++;
+
+                if (item.aberto) {
+                    item.minutos += minutosEntreHorarios(
+                        item.aberto,
+                        registro.hora
+                    );
+
+                    item.aberto = null;
+                }
+            }
+        });
+
+        const funcionariosRelatorio = Object.values(agrupados);
+
+        if (!funcionariosRelatorio.length) {
+            const linha = document.createElement("tr");
+            linha.innerHTML =
+                '<td colspan="6" class="estoque-vazio">Nenhum registro encontrado.</td>';
+
+            listaFrequencia.appendChild(linha);
+        } else {
+            funcionariosRelatorio.forEach(item => {
+                const linha = document.createElement("tr");
+
+                const valores = [
+                    item.nome,
+                    item.entradas,
+                    "A configurar",
+                    item.entradas,
+                    item.saidas,
+                    formatarHorasGerente(item.minutos)
+                ];
+
+                valores.forEach(valor => {
+                    const celula = document.createElement("td");
+                    celula.textContent = valor;
+                    linha.appendChild(celula);
+                });
+
+                listaFrequencia.appendChild(linha);
+            });
+        }
+    }
+
+    const historico = $("gerente-lista-historico");
+
+    if (historico) {
+        historico.replaceChildren();
+
+        const registros = obterRegistrosGerente();
+
+        if (!registros.length) {
+            const linha = document.createElement("tr");
+
+            linha.innerHTML =
+                '<td colspan="4" class="estoque-vazio">Nenhum registro encontrado.</td>';
+
+            historico.appendChild(linha);
+        } else {
+            registros.forEach(registro => {
+                const linha = document.createElement("tr");
+
+                const valores = [
+                    registro.usuarioNome || "Funcionário",
+                    formatarData(registro.data),
+                    registro.tipo === "entrada" ? "Entrada" : "Saída",
+                    registro.hora || "—"
+                ];
+
+                valores.forEach(valor => {
+                    const celula = document.createElement("td");
+                    celula.textContent = valor;
+                    linha.appendChild(celula);
+                });
+
+                historico.appendChild(linha);
+            });
+        }
+    }
+
+    const alertas = $("gerente-alertas");
+
+    if (alertas) {
+        alertas.replaceChildren();
+
+        const incompletos = registrosPonto.filter(
+            registro => registro.tipo === "entrada" &&
+                !registrosPonto.some(saida =>
+                    saida.usuarioId === registro.usuarioId &&
+                    saida.data === registro.data &&
+                    saida.tipo === "saida" &&
+                    saida.hora > registro.hora
+                )
+        );
+
+        const texto = incompletos.length
+            ? `${incompletos.length} entrada(s) sem saída correspondente.`
+            : "Nenhum registro incompleto encontrado.";
+
+        const paragrafo = document.createElement("p");
+        paragrafo.textContent = texto;
+
+        alertas.appendChild(paragrafo);
+    }
+
+    atualizarIcones();
+}
+
+function abrirAbaGerente() {
+    if (!usuarioAtual) {
+        mensagem("Faça login antes de acessar o painel.");
+        return;
+    }
+
+    if (gerenteAutenticado) {
+        mostrarPainelGerente();
+        return;
+    }
+
+    const erro = $("erro-login-gerente");
+
+    if (erro) {
+        erro.style.display = "none";
+    }
+
+    $("form-login-gerente")?.reset();
+
+    abrirModal("modal-login-gerente");
+}
+
+function mostrarPainelGerente() {
+    fecharModal("modal-login-gerente");
+
+    const painel = $("painel-gerente");
+
+    if (!painel) {
+        mensagem("O painel do gerente ainda não foi inserido no HTML.");
+        return;
+    }
+
+    gerenteAutenticado = true;
+    painel.style.display = "block";
+
+    renderizarPainelGerente();
+}
+
+function sairAbaGerente() {
+    gerenteAutenticado = false;
+
+    if ($("painel-gerente")) {
+        $("painel-gerente").style.display = "none";
+    }
+
+    fecharModal("modal-login-gerente");
+}
+
+async function autenticarGerente(event) {
+    event.preventDefault();
+
+    const senha = $("senha-gerente")?.value || "";
+    const erro = $("erro-login-gerente");
+
+    if (!usuarioAtual || !senha) return;
+
+    try {
+        const usaEmailSenha = (usuarioAtual.providerData || []).some(
+            provider => provider.providerId === "password"
+        );
+
+        if (!usaEmailSenha || !usuarioAtual.email) {
+            throw new Error(
+                "A conta não utiliza autenticação por e-mail e senha."
+            );
+        }
+
+        const credencial = EmailAuthProvider.credential(
+            usuarioAtual.email,
+            senha
+        );
+
+        await reauthenticateWithCredential(
+            usuarioAtual,
+            credencial
+        );
+
+        if (erro) erro.style.display = "none";
+
+        mostrarPainelGerente();
+
+    } catch (erroAutenticacao) {
+        console.error("Falha no acesso do gerente:", erroAutenticacao);
+
+        if (erro) {
+            erro.textContent =
+                "Senha incorreta ou não foi possível confirmar sua conta.";
+
+            erro.style.display = "block";
+        }
+    }
+}
 
 /* =========================================
    15. EVENTOS DOS BOTÕES
 ========================================= */
-/* FUNCIONÁRIOS E ABA GERENTE */
 
-$("btn-abrir-gerente")?.addEventListener("click", abrirAbaGerente);
-$("btn-sair-gerente")?.addEventListener("click", sairAbaGerente);
-$("form-login-gerente")?.addEventListener("submit", autenticarGerente);
+/* ABA GERENTE */
 
-$("gerente-filtro-funcionario")?.addEventListener("change", renderizarPainelGerente);
-$("btn-gerente-filtrar")?.addEventListener("click", renderizarPainelGerente);
-$("gerente-data-inicio")?.addEventListener("change", renderizarPainelGerente);
-$("gerente-data-fim")?.addEventListener("change", renderizarPainelGerente);
+$("btn-abrir-gerente")?.addEventListener(
+    "click",
+    abrirAbaGerente
+);
+
+$("btn-sair-gerente")?.addEventListener(
+    "click",
+    sairAbaGerente
+);
+
+$("form-login-gerente")?.addEventListener(
+    "submit",
+    autenticarGerente
+);
+
+$("gerente-filtro-funcionario")?.addEventListener(
+    "change",
+    renderizarPainelGerente
+);
+
+$("btn-gerente-filtrar")?.addEventListener(
+    "click",
+    renderizarPainelGerente
+);
+
+$("gerente-data-inicio")?.addEventListener(
+    "change",
+    renderizarPainelGerente
+);
+
+$("gerente-data-fim")?.addEventListener(
+    "change",
+    renderizarPainelGerente
+);
+
 
 /* FUNCIONÁRIOS */
 
@@ -2553,7 +3006,8 @@ $("lista-funcionarios")?.addEventListener("click", event => {
         alternarStatusFuncionario(botao.dataset.id);
     }
 });
-    
+
+
 /* PONTO ELETRÔNICO */
 
 $("form-usuario-ponto")?.addEventListener(
@@ -2588,13 +3042,17 @@ $("lista-usuarios-ponto")?.addEventListener("click", event => {
     excluirUsuarioPonto(botao.dataset.id);
 });
 
+
 /* ESTOQUE */
 
 $("btn-novo-ingrediente")?.addEventListener("click", () => {
     abrirModalIngrediente();
 });
 
-$("form-ingrediente")?.addEventListener("submit", salvarIngrediente);
+$("form-ingrediente")?.addEventListener(
+    "submit",
+    salvarIngrediente
+);
 
 $("buscar-ingrediente")?.addEventListener("input", () => {
     renderizarEstoque();
@@ -2606,6 +3064,7 @@ $("filtro-estoque")?.addEventListener("change", () => {
 
 $("lista-estoque")?.addEventListener("click", event => {
     const botao = event.target.closest("button[data-acao]");
+
     if (!botao) return;
 
     const id = botao.dataset.id;
@@ -2613,13 +3072,17 @@ $("lista-estoque")?.addEventListener("click", event => {
 
     if (acao === "editar") {
         const ingrediente = ingredientes.find(item => item.id === id);
-        if (ingrediente) abrirModalIngrediente(ingrediente);
+
+        if (ingrediente) {
+            abrirModalIngrediente(ingrediente);
+        }
     }
 
     if (acao === "excluir") {
         excluirIngrediente(id);
     }
 });
+
 
 /* PEDIDOS */
 
@@ -2631,7 +3094,10 @@ $("btn-adicionar-item")?.addEventListener("click", () => {
     adicionarItemPedido();
 });
 
-$("form-pedido")?.addEventListener("submit", salvarPedido);
+$("form-pedido")?.addEventListener(
+    "submit",
+    salvarPedido
+);
 
 $("pedido-itens")?.addEventListener("change", event => {
     if (
@@ -2674,6 +3140,9 @@ $("filtro-pedidos")?.addEventListener("change", () => {
     renderizarPedidos();
 });
 
+
+/* PRODUTOS E CATEGORIAS */
+
 $("btn-novo-produto")?.addEventListener("click", () => {
     abrirModalProduto();
 });
@@ -2682,21 +3151,30 @@ $("btn-nova-categoria")?.addEventListener("click", () => {
     abrirModalCategoria();
 });
 
-$("form-produto")?.addEventListener("submit", salvarProduto);
+$("form-produto")?.addEventListener(
+    "submit",
+    salvarProduto
+);
 
-$("form-categoria")?.addEventListener("submit", salvarCategoria);
+$("form-categoria")?.addEventListener(
+    "submit",
+    salvarCategoria
+);
 
-/* BUSCA */
+
+/* BUSCA DE PRODUTOS */
 
 $("buscar-produto")?.addEventListener("input", () => {
     renderizarProdutos();
 });
+
 
 /* FILTRO DE CATEGORIA */
 
 $("filtro-categoria")?.addEventListener("change", () => {
     renderizarProdutos();
 });
+
 
 /* FILTRO DE DISPONIBILIDADE */
 
@@ -2736,36 +3214,39 @@ document.addEventListener("keydown", event => {
 
 onAuthStateChanged(auth, user => {
     usuarioAtual = user;
-gerenteAutenticado = false;
 
-if ($("painel-gerente")) {
-    $("painel-gerente").style.display = "none";
-}
-   if (!user) {
-    desconectarCardapio();
+    gerenteAutenticado = false;
 
-    produtos = [];
-    categorias = [];
-    pedidos = [];
-    ingredientes = [];
-    funcionarios = [];
-    // PONTO ELETRÔNICO
-    usuariosPonto = [];
-    registrosPonto = [];
+    if ($("painel-gerente")) {
+        $("painel-gerente").style.display = "none";
+    }
 
-    renderizarEstoque();
-    renderizarPedidos();
-    atualizarCategorias();
-    renderizarProdutos();
-    atualizarEstatisticas();
+    if (!user) {
+        desconectarCardapio();
 
-    renderizarUsuariosPonto();
-    renderizarHistoricoPonto();
+        produtos = [];
+        categorias = [];
+        pedidos = [];
+        ingredientes = [];
+        funcionarios = [];
 
-    console.log("Neo Food aguardando autenticação.");
+        // PONTO ELETRÔNICO
+        usuariosPonto = [];
+        registrosPonto = [];
 
-    return;
-}
+        renderizarEstoque();
+        renderizarPedidos();
+        atualizarCategorias();
+        renderizarProdutos();
+        atualizarEstatisticas();
+
+        renderizarUsuariosPonto();
+        renderizarHistoricoPonto();
+
+        console.log("Neo Food aguardando autenticação.");
+
+        return;
+    }
 
     console.log(
         "Neo Food autenticado. UID:",
