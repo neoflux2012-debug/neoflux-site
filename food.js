@@ -18,7 +18,9 @@ import {
     deleteDoc,
     onSnapshot,
     serverTimestamp,
-    runTransaction
+    runTransaction,
+    getDoc,
+    setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* =========================================
@@ -833,6 +835,579 @@ function atualizarEstatisticas() {
 }
 
 /* =========================================
+   14. CADASTRO E CÁLCULO DE PEDIDOS
+========================================= */
+
+function criarLinhaItemPedido() {
+    const linha = criarElemento("div", "pedido-item-linha");
+
+    const select = criarElemento("select", "pedido-item-produto");
+    select.required = true;
+
+    const opcaoInicial = criarElemento(
+        "option",
+        "",
+        "Selecione um produto"
+    );
+    opcaoInicial.value = "";
+    select.appendChild(opcaoInicial);
+
+    produtos
+        .filter(produto => produto.disponivel !== false)
+        .forEach(produto => {
+            const opcao = criarElemento(
+                "option",
+                "",
+                `${produto.nome} — ${dinheiro(produto.preco)}`
+            );
+
+            opcao.value = produto.id;
+            select.appendChild(opcao);
+        });
+
+    const quantidade = criarElemento(
+        "input",
+        "pedido-item-quantidade"
+    );
+    quantidade.type = "number";
+    quantidade.min = "1";
+    quantidade.step = "1";
+    quantidade.value = "1";
+    quantidade.required = true;
+
+    const remover = criarElemento(
+        "button",
+        "remover-item",
+        "×"
+    );
+    remover.type = "button";
+    remover.title = "Remover item";
+
+    linha.append(select, quantidade, remover);
+
+    return linha;
+}
+
+function atualizarItensDoPedido() {
+    const area = $("pedido-itens");
+
+    if (!area) return;
+
+    area.replaceChildren(criarLinhaItemPedido());
+
+    atualizarTotalPedido();
+}
+
+function abrirModalPedido() {
+    if (!usuarioAtual) {
+        mensagem("Entre na sua conta para registrar pedidos.");
+        return;
+    }
+
+    const disponiveis = produtos.filter(
+        produto => produto.disponivel !== false
+    );
+
+    if (disponiveis.length === 0) {
+        mensagem("Cadastre pelo menos um produto disponível no Cardápio.");
+        abrirPagina("cardapio");
+        return;
+    }
+
+    $("form-pedido")?.reset();
+
+    atualizarItensDoPedido();
+
+    abrirModal("modal-pedido");
+}
+
+function adicionarItemPedido() {
+    const area = $("pedido-itens");
+
+    if (!area) return;
+
+    area.appendChild(criarLinhaItemPedido());
+
+    atualizarTotalPedido();
+}
+
+function atualizarTotalPedido() {
+    const area = $("pedido-itens");
+
+    if (!area) return;
+
+    let total = 0;
+
+    area.querySelectorAll(".pedido-item-linha").forEach(linha => {
+        const produtoId = linha.querySelector(
+            ".pedido-item-produto"
+        )?.value;
+
+        const quantidade = Number(
+            linha.querySelector(".pedido-item-quantidade")?.value
+        );
+
+        const produto = produtos.find(
+            item => item.id === produtoId
+        );
+
+        if (
+            produto &&
+            Number.isInteger(quantidade) &&
+            quantidade > 0
+        ) {
+            total += Number(produto.preco) * quantidade;
+        }
+    });
+
+    const campoTotal = $("pedido-total-preview");
+
+    if (campoTotal) {
+        campoTotal.textContent = dinheiro(total);
+    }
+
+    return total;
+}
+
+function coletarItensPedido() {
+    const area = $("pedido-itens");
+
+    if (!area) return [];
+
+    const itens = [];
+
+    area.querySelectorAll(".pedido-item-linha").forEach(linha => {
+        const produtoId = linha.querySelector(
+            ".pedido-item-produto"
+        )?.value;
+
+        const quantidade = Number(
+            linha.querySelector(".pedido-item-quantidade")?.value
+        );
+
+        const produto = produtos.find(
+            item => item.id === produtoId
+        );
+
+        if (
+            !produto ||
+            produto.disponivel === false ||
+            !Number.isInteger(quantidade) ||
+            quantidade < 1
+        ) {
+            return;
+        }
+
+        itens.push({
+            produtoId: produto.id,
+            nome: produto.nome,
+            quantidade,
+            preco: Number(produto.preco),
+            subtotal: Number(produto.preco) * quantidade
+        });
+    });
+
+    return itens;
+}
+
+async function salvarPedido(event) {
+    event.preventDefault();
+
+    if (!usuarioAtual) {
+        mensagem("Entre na sua conta para registrar pedidos.");
+        return;
+    }
+
+    const itens = coletarItensPedido();
+
+    if (itens.length === 0) {
+        mensagem("Adicione pelo menos um produto válido ao pedido.");
+        return;
+    }
+
+    const total = itens.reduce(
+        (soma, item) => soma + item.subtotal,
+        0
+    );
+
+    const data = dataLocalHoje();
+
+    const dadosPedido = {
+        cliente: $("pedido-cliente").value.trim(),
+        origem: $("pedido-origem").value,
+        modalidade: $("pedido-modalidade").value,
+        itens,
+        total,
+        observacao: $("pedido-observacao").value.trim(),
+        status: "recebido",
+        data,
+        criadoEm: serverTimestamp(),
+        atualizadoEm: serverTimestamp()
+    };
+
+    const botaoSalvar = $("form-pedido").querySelector(
+        'button[type="submit"]'
+    );
+
+    if (botaoSalvar) {
+        botaoSalvar.disabled = true;
+        botaoSalvar.textContent = "Salvando...";
+    }
+
+    try {
+        const contadorId = `contador-pedidos-${data}`;
+        const contadorRef = caminhoDocumento(
+            "configuracoes",
+            contadorId
+        );
+
+        const pedidoRef = doc(caminhoColecao("pedidos"));
+
+        const senha = await runTransaction(db, async transaction => {
+            const contadorSnapshot = await transaction.get(contadorRef);
+
+            const ultimoNumero = contadorSnapshot.exists()
+                ? Number(contadorSnapshot.data().ultimoNumero || 0)
+                : 0;
+
+            const proximaSenha = ultimoNumero + 1;
+
+            transaction.set(contadorRef, {
+                data,
+                ultimoNumero: proximaSenha,
+                atualizadoEm: serverTimestamp()
+            });
+
+            transaction.set(pedidoRef, {
+                ...dadosPedido,
+                senha: proximaSenha
+            });
+
+            return proximaSenha;
+        });
+
+        $("form-pedido").reset();
+        fecharModal("modal-pedido");
+
+        mensagem(`Pedido número ${senha} registrado com sucesso!`);
+
+    } catch (erro) {
+        mostrarErro(erro);
+
+    } finally {
+        if (botaoSalvar) {
+            botaoSalvar.disabled = false;
+            botaoSalvar.textContent = "Criar pedido";
+        }
+    }
+}
+
+/* =========================================
+   RENDERIZAÇÃO E ANDAMENTO DOS PEDIDOS
+========================================= */
+
+function alterarStatusPedido(id, novoStatus) {
+    const pedido = pedidos.find(item => item.id === id);
+
+    if (!pedido || !usuarioAtual) return;
+
+    const statusPermitidos = {
+        recebido: "preparo",
+        preparo: "feito"
+    };
+
+    if (statusPermitidos[pedido.status] !== novoStatus) {
+        return;
+    }
+
+    updateDoc(caminhoDocumento("pedidos", id), {
+        status: novoStatus,
+        atualizadoEm: serverTimestamp()
+    }).catch(mostrarErro);
+}
+
+function criarCardPedido(pedido) {
+    const card = criarElemento("article", "pedido-card");
+
+    const topo = criarElemento("div", "pedido-card-topo");
+
+    const senha = criarElemento(
+        "strong",
+        "pedido-senha",
+        `Senha ${pedido.senha ?? "—"}`
+    );
+
+    const cliente = criarElemento(
+        "span",
+        "pedido-cliente",
+        pedido.cliente || "Cliente não informado"
+    );
+
+    topo.append(senha, cliente);
+
+    const detalhes = criarElemento("div", "pedido-detalhes");
+
+    const origem = {
+        balcao: "Balcão",
+        telefone: "Telefone",
+        marketplace: "Marketplace"
+    };
+
+    const modalidade = {
+        retirada: "Retirada",
+        entrega: "Entrega"
+    };
+
+    detalhes.appendChild(
+        criarElemento(
+            "small",
+            "",
+            `${origem[pedido.origem] || pedido.origem || "Origem não informada"} • ${modalidade[pedido.modalidade] || pedido.modalidade || ""}`
+        )
+    );
+
+    const listaItens = criarElemento("div", "pedido-card-itens");
+
+    (pedido.itens || []).forEach(item => {
+        listaItens.appendChild(
+            criarElemento(
+                "p",
+                "",
+                `${item.quantidade}x ${item.nome}`
+            )
+        );
+    });
+
+    const observacao = pedido.observacao
+        ? criarElemento(
+            "p",
+            "pedido-observacao",
+            `Obs.: ${pedido.observacao}`
+        )
+        : null;
+
+    const rodape = criarElemento("div", "pedido-card-rodape");
+
+    rodape.appendChild(
+        criarElemento(
+            "strong",
+            "",
+            dinheiro(pedido.total)
+        )
+    );
+
+    if (pedido.status === "recebido") {
+        const botao = criarElemento(
+            "button",
+            "primary-button",
+            "Iniciar preparo"
+        );
+
+        botao.type = "button";
+        botao.addEventListener("click", () => {
+            alterarStatusPedido(pedido.id, "preparo");
+        });
+
+        rodape.appendChild(botao);
+    }
+
+    if (pedido.status === "preparo") {
+        const botao = criarElemento(
+            "button",
+            "primary-button",
+            "Marcar como feito"
+        );
+
+        botao.type = "button";
+        botao.addEventListener("click", () => {
+            alterarStatusPedido(pedido.id, "feito");
+        });
+
+        rodape.appendChild(botao);
+    }
+
+    card.append(topo, detalhes, listaItens);
+
+    if (observacao) {
+        card.appendChild(observacao);
+    }
+
+    card.appendChild(rodape);
+
+    return card;
+}
+
+function renderizarPedidos() {
+    const colunas = {
+        recebido: $("lista-recebidos"),
+        preparo: $("lista-preparo"),
+        feito: $("lista-feitos")
+    };
+
+    Object.values(colunas).forEach(coluna => {
+        coluna?.replaceChildren();
+    });
+
+    const busca = $("buscar-pedido")?.value
+        .trim()
+        .toLowerCase() || "";
+
+    const filtro = $("filtro-pedidos")?.value || "";
+
+    const contagens = {
+        recebido: 0,
+        preparo: 0,
+        feito: 0
+    };
+
+    pedidos.forEach(pedido => {
+        if (contagens[pedido.status] !== undefined) {
+            contagens[pedido.status]++;
+        }
+    });
+
+    if ($("pedidos-recebidos")) {
+        $("pedidos-recebidos").textContent = contagens.recebido;
+    }
+
+    if ($("pedidos-preparo")) {
+        $("pedidos-preparo").textContent = contagens.preparo;
+    }
+
+    if ($("pedidos-feitos")) {
+        $("pedidos-feitos").textContent = contagens.feito;
+    }
+
+    if ($("contador-recebidos")) {
+        $("contador-recebidos").textContent = contagens.recebido;
+    }
+
+    if ($("contador-preparo")) {
+        $("contador-preparo").textContent = contagens.preparo;
+    }
+
+    if ($("contador-feitos")) {
+        $("contador-feitos").textContent = contagens.feito;
+    }
+
+    const filtrados = [...pedidos]
+        .filter(pedido => {
+            const texto = [
+                pedido.senha,
+                pedido.cliente,
+                ...(pedido.itens || []).map(item => item.nome)
+            ].join(" ").toLowerCase();
+
+            return (
+                texto.includes(busca) &&
+                (!filtro || pedido.status === filtro)
+            );
+        })
+        .sort((a, b) => Number(b.senha || 0) - Number(a.senha || 0));
+
+    filtrados.forEach(pedido => {
+        const coluna = colunas[pedido.status];
+
+        if (coluna) {
+            coluna.appendChild(criarCardPedido(pedido));
+        }
+    });
+
+    Object.entries(colunas).forEach(([status, coluna]) => {
+        if (coluna && coluna.children.length === 0) {
+            coluna.appendChild(
+                criarElemento(
+                    "p",
+                    "pedido-vazio",
+                    filtro && filtro !== status
+                        ? "Pedidos ocultos pelo filtro."
+                        : "Nenhum pedido nesta etapa."
+                )
+            );
+        }
+    });
+
+    atualizarPedidosInicio();
+}
+
+function atualizarPedidosInicio() {
+    const hoje = dataLocalHoje();
+
+    const pedidosHoje = pedidos.filter(
+        pedido => pedido.data === hoje
+    );
+
+    const emPreparacao = pedidosHoje.filter(
+        pedido => pedido.status === "preparo"
+    );
+
+    const feitosHoje = pedidosHoje.filter(
+        pedido => pedido.status === "feito"
+    );
+
+    const faturamentoHoje = feitosHoje.reduce(
+        (total, pedido) => total + Number(pedido.total || 0),
+        0
+    );
+
+    if ($("inicio-pedidos")) {
+        $("inicio-pedidos").textContent = pedidosHoje.length;
+    }
+
+    if ($("inicio-preparacao")) {
+        $("inicio-preparacao").textContent = emPreparacao.length;
+    }
+
+    if ($("inicio-faturamento")) {
+        $("inicio-faturamento").textContent = dinheiro(faturamentoHoje);
+    }
+
+    const recentes = $("inicio-pedidos-recentes");
+
+    if (!recentes) return;
+
+    recentes.replaceChildren();
+
+    pedidosHoje
+        .slice()
+        .sort((a, b) => Number(b.senha || 0) - Number(a.senha || 0))
+        .slice(0, 5)
+        .forEach(pedido => {
+            const linha = criarElemento("div", "pedido-recente");
+
+            linha.append(
+                criarElemento("strong", "", `Senha ${pedido.senha}`),
+                criarElemento(
+                    "span",
+                    "",
+                    pedido.cliente || "Cliente não informado"
+                ),
+                criarElemento(
+                    "small",
+                    "",
+                    pedido.status === "preparo"
+                        ? "Em preparo"
+                        : pedido.status === "feito"
+                            ? "Feito"
+                            : "Recebido"
+                )
+            );
+
+            recentes.appendChild(linha);
+        });
+
+    if (pedidosHoje.length === 0) {
+        recentes.appendChild(
+            criarElemento(
+                "p",
+                "pedido-vazio",
+                "Nenhum pedido registrado hoje."
+            )
+        );
+    }
+}
+
+/* =========================================
    14. CONEXÃO EM TEMPO REAL
 ========================================= */
 
@@ -846,7 +1421,13 @@ function desconectarCardapio() {
         pararCategorias();
         pararCategorias = null;
     }
+
+    if (pararPedidos) {
+        pararPedidos();
+        pararPedidos = null;
+    }
 }
+
 
 function conectarCardapio() {
     desconectarCardapio();
@@ -895,11 +1476,82 @@ function conectarCardapio() {
 
         mostrarErro
     );
+
+    /* PEDIDOS */
+
+    pararPedidos = onSnapshot(
+        caminhoColecao("pedidos"),
+
+        snapshot => {
+            pedidos = snapshot.docs.map(item => ({
+                id: item.id,
+                ...item.data()
+            }));
+
+            renderizarPedidos();
+        },
+
+        mostrarErro
+    );
 }
+
 
 /* =========================================
    15. EVENTOS DOS BOTÕES
 ========================================= */
+
+/* PEDIDOS */
+
+$("btn-novo-pedido")?.addEventListener("click", () => {
+    abrirModalPedido();
+});
+
+$("btn-adicionar-item")?.addEventListener("click", () => {
+    adicionarItemPedido();
+});
+
+$("form-pedido")?.addEventListener("submit", salvarPedido);
+
+$("pedido-itens")?.addEventListener("change", event => {
+    if (
+        event.target.matches(".pedido-item-produto") ||
+        event.target.matches(".pedido-item-quantidade")
+    ) {
+        atualizarTotalPedido();
+    }
+});
+
+$("pedido-itens")?.addEventListener("input", event => {
+    if (event.target.matches(".pedido-item-quantidade")) {
+        atualizarTotalPedido();
+    }
+});
+
+$("pedido-itens")?.addEventListener("click", event => {
+    const botao = event.target.closest(".remover-item");
+
+    if (!botao) return;
+
+    const area = $("pedido-itens");
+    const linhas = area.querySelectorAll(".pedido-item-linha");
+
+    if (linhas.length === 1) {
+        linhas[0].querySelector(".pedido-item-produto").value = "";
+        linhas[0].querySelector(".pedido-item-quantidade").value = "1";
+    } else {
+        botao.closest(".pedido-item-linha").remove();
+    }
+
+    atualizarTotalPedido();
+});
+
+$("buscar-pedido")?.addEventListener("input", () => {
+    renderizarPedidos();
+});
+
+$("filtro-pedidos")?.addEventListener("change", () => {
+    renderizarPedidos();
+});
 
 $("btn-novo-produto")?.addEventListener("click", () => {
     abrirModalProduto();
@@ -969,7 +1621,8 @@ onAuthStateChanged(auth, user => {
 
         produtos = [];
         categorias = [];
-
+        pedidos = [];
+        renderizarPedidos();
         atualizarCategorias();
         renderizarProdutos();
         atualizarEstatisticas();
