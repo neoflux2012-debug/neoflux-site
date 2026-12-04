@@ -619,23 +619,199 @@
 
 </section>
 
-        <!-- FUNCIONÁRIOS -->
-        <section class="page" id="funcionarios">
-            <div class="panel">
-                <h3>Funcionários</h3>
-                <p>Equipe e permissões de acesso.</p>
-            </div>
-        </section>
+       
+<!-- FUNCIONÁRIOS -->
+<section class="page" id="funcionarios">
 
-        <!-- CONFIGURAÇÕES -->
-        <section class="page" id="configuracoes">
-            <div class="panel">
-                <h3>Configurações</h3>
-                <p>Preferências do estabelecimento.</p>
-            </div>
-        </section>
+    <div class="module-heading">
+        <div>
+            <h2>Gestão de Funcionários</h2>
+            <p>Cadastre, acompanhe e gerencie sua equipe.</p>
+        </div>
 
-    </main>
+        <button type="button" class="primary-button" id="btn-novo-funcionario">
+            <i data-lucide="user-plus"></i>
+            Novo funcionário
+        </button>
+    </div>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <i data-lucide="users"></i>
+            </div>
+            <span>Total de funcionários</span>
+            <h3 id="funcionarios-total">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i data-lucide="user-check"></i>
+            </div>
+            <span>Funcionários ativos</span>
+            <h3 id="funcionarios-ativos">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i data-lucide="user-x"></i>
+            </div>
+            <span>Funcionários inativos</span>
+            <h3 id="funcionarios-inativos">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i data-lucide="wallet"></i>
+            </div>
+            <span>Folha salarial mensal</span>
+            <h3 id="funcionarios-folha">R$ 0,00</h3>
+        </div>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h3>Equipe cadastrada</h3>
+                <p>Consulte e gerencie os dados dos colaboradores.</p>
+            </div>
+        </div>
+
+        <div class="cardapio-filtros">
+
+            <input
+                type="search"
+                id="buscar-funcionario"
+                placeholder="Buscar funcionário..."
+            >
+
+            <select id="filtro-status-funcionario">
+                <option value="">Todos os funcionários</option>
+                <option value="ativo">Ativos</option>
+                <option value="inativo">Inativos</option>
+            </select>
+
+        </div>
+
+        <div class="estoque-tabela-wrapper">
+
+            <table class="estoque-tabela">
+
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Cargo</th>
+                        <th>Telefone</th>
+                        <th>Salário</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody id="lista-funcionarios">
+                    <tr>
+                        <td colspan="6" class="estoque-vazio">
+                            Nenhum funcionário cadastrado.
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- MODAL DE FUNCIONÁRIO -->
+<div class="modal-overlay" id="modal-funcionario">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+            <div>
+                <h3 id="titulo-modal-funcionario">Novo funcionário</h3>
+                <p>Informe os dados do colaborador.</p>
+            </div>
+
+            <button
+                class="modal-close"
+                type="button"
+                data-fechar="modal-funcionario"
+            >&times;</button>
+        </div>
+
+        <form id="form-funcionario">
+
+            <input type="hidden" id="funcionario-id">
+
+            <label for="funcionario-nome">Nome completo *</label>
+            <input
+                type="text"
+                id="funcionario-nome"
+                maxlength="100"
+                required
+                placeholder="Nome completo"
+            >
+
+            <label for="funcionario-telefone">Telefone</label>
+            <input
+                type="tel"
+                id="funcionario-telefone"
+                maxlength="20"
+                placeholder="(61) 99999-9999"
+            >
+
+            <label for="funcionario-cargo">Cargo *</label>
+            <input
+                type="text"
+                id="funcionario-cargo"
+                maxlength="80"
+                required
+                placeholder="Ex.: Atendente"
+            >
+
+            <label for="funcionario-salario">Salário mensal (R$)</label>
+            <input
+                type="number"
+                id="funcionario-salario"
+                min="0"
+                step="0.01"
+                value="0"
+                required
+            >
+
+            <label for="funcionario-admissao">Data de admissão *</label>
+            <input
+                type="date"
+                id="funcionario-admissao"
+                required
+            >
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-fechar="modal-funcionario"
+                >
+                    Cancelar
+                </button>
+
+                <button type="submit" class="primary-button">
+                    Salvar funcionário
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
 </div>
 
 <!-- MODAL DE INGREDIENTE -->
