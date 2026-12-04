@@ -1052,6 +1052,13 @@ body.logistica-open{overflow:hidden!important}
                     <h3 style="color: white; margin: 0 0 10px 0;" id="titulo-card-3">Kits</h3>
                     <button id="btn-abrir-kits" class="botao-principal" style="width: 100%;">Gerar Kit</button>
                 </div>
+
+                <div id="card-contratos-documentos" style="background:#121212;border:1px solid #00d2ff;border-radius:12px;padding:25px;">
+                    <i data-lucide="file-text" style="color:#00d2ff;width:28px;height:28px;margin-bottom:10px;"></i>
+                    <h3 style="color:white;margin:0 0 10px 0;">Contratos e Documentos</h3>
+                    <p style="color:#aaa;font-size:.86rem;line-height:1.5;margin:0 0 14px;">Gere modelos de contrato, recibo, devolução e vistoria para copiar e colar.</p>
+                    <button id="btn-abrir-contratos-documentos" type="button" class="botao-principal" style="width:100%;">Abrir documentos</button>
+                </div>
    <!-- CARD DE RELATÓRIOS -->
 <div id="card-relatorios" style="background: #121212; border: 1px solid #00d2ff; border-radius: 12px; padding: 25px;">
     <i data-lucide="chart-no-axes-combined" style="color: #00d2ff; width: 28px; height: 28px; margin-bottom: 10px;"></i>
@@ -2990,5 +2997,44 @@ body.logistica-open{overflow:hidden!important}
 <a id="neo-support-launcher" href="./suporte.html" aria-label="Abrir Central de Suporte Neo Flux"><i data-lucide="headset"></i><span>Central de Suporte<small>Precisa de ajuda?</small></span></a>
 <script>window.addEventListener('load',function(){if(window.lucide&&typeof window.lucide.createIcons==='function')window.lucide.createIcons()});</script>
 
+
+<!-- MÓDULO CONTRATOS E DOCUMENTOS - Neo Flux -->
+<div id="modal-contratos-documentos" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);overflow:auto;padding:24px 12px;">
+  <div style="max-width:980px;margin:20px auto;background:#111;color:#fff;border:1px solid #00d2ff;border-radius:14px;padding:22px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <h2 style="margin:0;color:#00d2ff">Contratos e Documentos</h2>
+      <button id="btn-fechar-contratos-documentos" type="button" class="botao-principal">Fechar</button>
+    </div>
+    <p style="color:#bbb">Preencha os dados, gere o modelo e copie o texto para colar onde desejar. Os documentos e o histórico ficam salvos neste navegador.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+      <label>Tipo de documento<select id="cd-tipo" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"><option value="contrato">Contrato de locação</option><option value="recibo">Recibo de pagamento</option><option value="devolucao">Nota de devolução</option><option value="vistoria">Termo de vistoria</option></select></label>
+      <label>Empresa / locadora<input id="cd-empresa" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>CPF/CNPJ da empresa<input id="cd-doc-empresa" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>Cliente<input id="cd-cliente" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>CPF/CNPJ do cliente<input id="cd-doc-cliente" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>Endereço do evento<input id="cd-endereco" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>Retirada<input id="cd-retirada" type="datetime-local" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>Devolução prevista<input id="cd-devolucao" type="datetime-local" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>Valor total (R$)<input id="cd-total" type="number" min="0" step="0.01" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>Caução (R$)<input id="cd-caucao" type="number" min="0" step="0.01" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px"></label>
+      <label>Multa por atraso (R$)<input id="cd-atraso" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px" placeholder="Ex.: R$ 50 por hora"></label>
+      <label>Regras para danos/perdas<input id="cd-danos" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px" placeholder="Descreva as condições"></label>
+      <label>Cancelamento<input id="cd-cancelamento" style="display:block;width:100%;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px" placeholder="Prazo e condições"></label>
+    </div>
+    <label style="display:block;margin-top:12px">Produtos / quantidades / valores<textarea id="cd-produtos" rows="4" style="display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:5px;background:#222;color:#fff;border:1px solid #444;border-radius:6px" placeholder="Ex.: 10 mesas — R$ 200,00"></textarea></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">
+      <button id="cd-gerar" type="button" class="botao-principal">Gerar documento</button>
+      <button id="cd-copiar" type="button" class="botao-principal">Copiar texto</button>
+      <button id="cd-salvar" type="button" class="botao-principal">Salvar no histórico</button>
+      <button id="cd-historico" type="button" class="botao-principal">Ver histórico</button>
+    </div>
+    <p id="cd-mensagem" style="color:#00d2ff"></p>
+    <label style="display:block">Documento gerado<textarea id="cd-resultado" rows="15" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:5px;background:#080808;color:#fff;border:1px solid #444;border-radius:6px"></textarea></label>
+    <div id="cd-lista-historico" style="margin-top:12px"></div>
+    <p style="color:#999;font-size:12px">Modelo editável para copiar e colar. Confira os dados e as condições antes de utilizar.</p>
+  </div>
+</div>
+
+<script src="./contratos-documentos.js"></script>
 </body>
 </html>
