@@ -56,6 +56,7 @@ let pedidos = [];
 let despesas = [];
 let vendas = [];
 let ingredientes = [];
+let funcionarios = [];
 let usuariosPonto = [];
 let registrosPonto = [];
 
@@ -67,7 +68,7 @@ let pararPedidos = null;
 let pararDespesas = null;
 let pararVendas = null;
 let pararEstoque = null;
-
+let pararFuncionarios = null;
 const pageNames = {
     ponto: "Ponto Eletrônico",
     inicio: "Visão Geral",
@@ -1711,6 +1712,7 @@ function desconectarCardapio() {
     }
 
     desconectarPonto();
+    desconectarFuncionarios();
 }
 
 
@@ -1803,13 +1805,344 @@ function conectarCardapio() {
         mostrarErro
     );
 
+/* FUNCIONÁRIOS */
 
-    /* PONTO ELETRÔNICO */
+$("btn-novo-funcionario")?.addEventListener("click", () => {
+    abrirModalFuncionario();
+});
 
-    conectarPonto();
+$("form-funcionario")?.addEventListener(
+    "submit",
+    salvarFuncionario
+);
+
+$("buscar-funcionario")?.addEventListener(
+    "input",
+    renderizarFuncionarios
+);
+
+$("filtro-status-funcionario")?.addEventListener(
+    "change",
+    renderizarFuncionarios
+);
+
+$("lista-funcionarios")?.addEventListener("click", event => {
+    const botao = event.target.closest("button[data-acao]");
+
+    if (!botao) return;
+
+    if (botao.dataset.acao === "editar-funcionario") {
+        abrirModalFuncionario(botao.dataset.id);
+    }
+
+    if (botao.dataset.acao === "alternar-funcionario") {
+        alternarStatusFuncionario(botao.dataset.id);
+    }
+});
+
+conectarFuncionarios();
+/* =========================================
+   MÓDULO DE FUNCIONÁRIOS
+========================================= */
+
+function abrirModalFuncionario(id = null) {
+    const form = $("form-funcionario");
+    if (!form) return;
+
+    form.reset();
+    $("funcionario-id").value = "";
+
+    const funcionario = id
+        ? funcionarios.find(item => item.id === id)
+        : null;
+
+    if (id && !funcionario) {
+        mensagem("Funcionário não encontrado.");
+        return;
+    }
+
+    if (funcionario) {
+        $("funcionario-id").value = funcionario.id;
+        $("funcionario-nome").value = funcionario.nome || "";
+        $("funcionario-telefone").value = funcionario.telefone || "";
+        $("funcionario-cargo").value = funcionario.cargo || "";
+        $("funcionario-salario").value = funcionario.salario ?? 0;
+        $("funcionario-admissao").value = funcionario.dataAdmissao || "";
+    }
+
+    $("titulo-modal-funcionario").textContent =
+        funcionario ? "Editar funcionário" : "Novo funcionário";
+
+    abrirModal("modal-funcionario");
 }
 
+async function salvarFuncionario(event) {
+    event.preventDefault();
 
+    if (!usuarioAtual) {
+        mensagem("Entre na sua conta para cadastrar funcionários.");
+        return;
+    }
+
+    const id = $("funcionario-id").value;
+    const nome = $("funcionario-nome").value.trim();
+    const telefone = $("funcionario-telefone").value.trim();
+    const cargo = $("funcionario-cargo").value.trim();
+    const salario = Number($("funcionario-salario").value);
+    const dataAdmissao = $("funcionario-admissao").value;
+
+    if (!nome || !cargo || !dataAdmissao) {
+        mensagem("Preencha nome, cargo e data de admissão.");
+        return;
+    }
+
+    if (!Number.isFinite(salario) || salario < 0) {
+        mensagem("Informe um salário válido.");
+        return;
+    }
+
+    const duplicado = funcionarios.some(item =>
+        item.id !== id &&
+        (item.nome || "").trim().toLowerCase() === nome.toLowerCase()
+    );
+
+    if (duplicado) {
+        mensagem("Já existe um funcionário cadastrado com esse nome.");
+        return;
+    }
+
+    const dados = {
+        nome,
+        telefone,
+        cargo,
+        salario,
+        dataAdmissao,
+        atualizadoEm: serverTimestamp()
+    };
+
+    try {
+        if (id) {
+            await updateDoc(
+                caminhoDocumento("funcionarios", id),
+                dados
+            );
+
+            mensagem("Funcionário atualizado com sucesso!");
+
+        } else {
+            await addDoc(caminhoColecao("funcionarios"), {
+                ...dados,
+                ativo: true,
+                criadoEm: serverTimestamp()
+            });
+
+            mensagem("Funcionário cadastrado com sucesso!");
+        }
+
+        $("form-funcionario").reset();
+        fecharModal("modal-funcionario");
+
+    } catch (erro) {
+        mostrarErro(erro);
+    }
+}
+
+function renderizarFuncionarios() {
+    const lista = $("lista-funcionarios");
+    if (!lista) return;
+
+    lista.replaceChildren();
+
+    const busca = $("buscar-funcionario")?.value
+        .trim().toLowerCase() || "";
+
+    const filtro = $("filtro-status-funcionario")?.value || "";
+
+    const filtrados = funcionarios
+        .filter(item => {
+            const texto = `${item.nome || ""} ${item.cargo || ""} ${item.telefone || ""}`.toLowerCase();
+
+            const ativo = item.ativo !== false;
+
+            const combinaStatus =
+                !filtro ||
+                (filtro === "ativo" && ativo) ||
+                (filtro === "inativo" && !ativo);
+
+            return texto.includes(busca) && combinaStatus;
+        })
+        .sort((a, b) =>
+            (a.nome || "").localeCompare(b.nome || "")
+        );
+
+    const ativos = funcionarios.filter(
+        item => item.ativo !== false
+    );
+
+    const folha = ativos.reduce(
+        (total, item) => total + Number(item.salario || 0),
+        0
+    );
+
+    if ($("funcionarios-total")) {
+        $("funcionarios-total").textContent = funcionarios.length;
+    }
+
+    if ($("funcionarios-ativos")) {
+        $("funcionarios-ativos").textContent = ativos.length;
+    }
+
+    if ($("funcionarios-inativos")) {
+        $("funcionarios-inativos").textContent =
+            funcionarios.length - ativos.length;
+    }
+
+    if ($("funcionarios-folha")) {
+        $("funcionarios-folha").textContent = dinheiro(folha);
+    }
+
+    if (filtrados.length === 0) {
+        const linha = criarElemento("tr");
+
+        const celula = criarElemento(
+            "td",
+            "estoque-vazio",
+            funcionarios.length
+                ? "Nenhum funcionário encontrado com esses filtros."
+                : "Nenhum funcionário cadastrado."
+        );
+
+        celula.colSpan = 6;
+        linha.appendChild(celula);
+        lista.appendChild(linha);
+        return;
+    }
+
+    filtrados.forEach(funcionario => {
+        const linha = criarElemento("tr");
+        const ativo = funcionario.ativo !== false;
+
+        const nome = criarElemento(
+            "td", "", funcionario.nome || "—"
+        );
+
+        const cargo = criarElemento(
+            "td", "", funcionario.cargo || "—"
+        );
+
+        const telefone = criarElemento(
+            "td", "", funcionario.telefone || "—"
+        );
+
+        const salario = criarElemento(
+            "td", "", dinheiro(funcionario.salario)
+        );
+
+        const status = criarElemento(
+            "td",
+            ativo ? "status-ativo" : "status-inativo",
+            ativo ? "Ativo" : "Inativo"
+        );
+
+        const acoes = criarElemento("td");
+
+        const editar = criarElemento(
+            "button", "acao-editar", "Editar"
+        );
+
+        editar.type = "button";
+        editar.dataset.acao = "editar-funcionario";
+        editar.dataset.id = funcionario.id;
+
+        const alternar = criarElemento(
+            "button",
+            ativo ? "acao-status" : "acao-editar",
+            ativo ? "Inativar" : "Reativar"
+        );
+
+        alternar.type = "button";
+        alternar.dataset.acao = "alternar-funcionario";
+        alternar.dataset.id = funcionario.id;
+
+        acoes.append(editar, alternar);
+
+        linha.append(
+            nome,
+            cargo,
+            telefone,
+            salario,
+            status,
+            acoes
+        );
+
+        lista.appendChild(linha);
+    });
+
+    atualizarIcones();
+}
+
+async function alternarStatusFuncionario(id) {
+    const funcionario = funcionarios.find(
+        item => item.id === id
+    );
+
+    if (!funcionario) return;
+
+    const vaiAtivar = funcionario.ativo === false;
+
+    const confirmar = confirm(
+        vaiAtivar
+            ? `Deseja reativar ${funcionario.nome}?`
+            : `Deseja inativar ${funcionario.nome}? O cadastro e o histórico serão mantidos.`
+    );
+
+    if (!confirmar) return;
+
+    try {
+        await updateDoc(
+            caminhoDocumento("funcionarios", id),
+            {
+                ativo: vaiAtivar,
+                atualizadoEm: serverTimestamp()
+            }
+        );
+
+        mensagem(
+            vaiAtivar
+                ? "Funcionário reativado com sucesso!"
+                : "Funcionário inativado com sucesso!"
+        );
+
+    } catch (erro) {
+        mostrarErro(erro);
+    }
+}
+
+function desconectarFuncionarios() {
+    if (pararFuncionarios) {
+        pararFuncionarios();
+        pararFuncionarios = null;
+    }
+}
+
+function conectarFuncionarios() {
+    desconectarFuncionarios();
+
+    pararFuncionarios = onSnapshot(
+        caminhoColecao("funcionarios"),
+
+        snapshot => {
+            funcionarios = snapshot.docs.map(item => ({
+                id: item.id,
+                ...item.data()
+            }));
+
+            renderizarFuncionarios();
+        },
+
+        mostrarErro
+    );
+}
 /* =========================================
    PONTO ELETRÔNICO — FIRESTORE
 ========================================= */
@@ -2196,9 +2529,70 @@ function conectarPonto() {
 }
 
 /* =========================================
-   15. EVENTOS DOS BOTÕES
+   CONEXÃO EM TEMPO REAL DOS FUNCIONÁRIOS
 ========================================= */
 
+function desconectarFuncionarios() {
+    if (pararFuncionarios) {
+        pararFuncionarios();
+        pararFuncionarios = null;
+    }
+}
+
+function conectarFuncionarios() {
+    desconectarFuncionarios();
+
+    pararFuncionarios = onSnapshot(
+        caminhoColecao("funcionarios"),
+        snapshot => {
+            funcionarios = snapshot.docs.map(item => ({
+                id: item.id,
+                ...item.data()
+            }));
+
+            renderizarFuncionarios();
+        },
+        mostrarErro
+    );
+}
+/* =========================================
+   15. EVENTOS DOS BOTÕES
+========================================= */
+/* FUNCIONÁRIOS */
+
+$("btn-novo-funcionario")?.addEventListener("click", () => {
+    abrirModalFuncionario();
+});
+
+$("form-funcionario")?.addEventListener(
+    "submit",
+    salvarFuncionario
+);
+
+$("buscar-funcionario")?.addEventListener(
+    "input",
+    renderizarFuncionarios
+);
+
+$("filtro-status-funcionario")?.addEventListener(
+    "change",
+    renderizarFuncionarios
+);
+
+$("lista-funcionarios")?.addEventListener("click", event => {
+    const botao = event.target.closest("button[data-acao]");
+
+    if (!botao) return;
+
+    if (botao.dataset.acao === "editar-funcionario") {
+        abrirModalFuncionario(botao.dataset.id);
+    }
+
+    if (botao.dataset.acao === "alternar-funcionario") {
+        alternarStatusFuncionario(botao.dataset.id);
+    }
+});
+    
 /* PONTO ELETRÔNICO */
 
 $("form-usuario-ponto")?.addEventListener(
@@ -2220,6 +2614,7 @@ $("filtro-usuario-ponto")?.addEventListener("change", () => {
 
 $("filtro-data-ponto")?.addEventListener("change", () => {
     renderizarHistoricoPonto();
+    renderizarFuncionarios();
 });
 
 $("lista-usuarios-ponto")?.addEventListener("click", event => {
@@ -2388,7 +2783,7 @@ onAuthStateChanged(auth, user => {
     categorias = [];
     pedidos = [];
     ingredientes = [];
-
+    funcionarios = [];
     // PONTO ELETRÔNICO
     usuariosPonto = [];
     registrosPonto = [];
