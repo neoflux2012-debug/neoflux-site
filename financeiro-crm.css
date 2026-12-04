@@ -44,3 +44,28 @@
   display:block; width:100%; color:#fff !important; background:linear-gradient(100deg,#00c8ef,#8237ef) !important; border:0 !important;
 }
 
+
+/* Reforço de compatibilidade: estilos dos cartões aplicados mesmo com estilos inline antigos. */
+html body #subsite-cards-grid > #card-financeiro,
+html body #subsite-cards-grid > #card-marketing-crm {
+  display:block !important;
+  background:linear-gradient(135deg,rgba(0,210,255,.16),rgba(138,43,226,.20)) !important;
+  border:1px solid #00d2ff !important;
+  border-radius:14px !important;
+  padding:25px !important;
+  color:#fff !important;
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  align-self:stretch;
+}
+html body #subsite-cards-grid > #card-financeiro h3,
+html body #subsite-cards-grid > #card-marketing-crm h3 {color:#fff !important;}
+html body #subsite-cards-grid > #card-financeiro p,
+html body #subsite-cards-grid > #card-marketing-crm p {color:#b7c4d4 !important;line-height:1.5;}
+html body #subsite-cards-grid > #card-financeiro > button,
+html body #subsite-cards-grid > #card-marketing-crm > button {
+  display:block !important;width:100% !important;color:#fff !important;
+  background:linear-gradient(100deg,#00c8ef,#8237ef) !important;
+  border:0 !important;border-radius:8px !important;padding:13px !important;
+  cursor:pointer !important;
+}
