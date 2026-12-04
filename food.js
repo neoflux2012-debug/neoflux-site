@@ -2499,33 +2499,7 @@ function conectarPonto() {
     );
 }
 
-/* =========================================
-   CONEXÃO EM TEMPO REAL DOS FUNCIONÁRIOS
-========================================= */
 
-function desconectarFuncionarios() {
-    if (pararFuncionarios) {
-        pararFuncionarios();
-        pararFuncionarios = null;
-    }
-}
-
-function conectarFuncionarios() {
-    desconectarFuncionarios();
-
-    pararFuncionarios = onSnapshot(
-        caminhoColecao("funcionarios"),
-        snapshot => {
-            funcionarios = snapshot.docs.map(item => ({
-                id: item.id,
-                ...item.data()
-            }));
-
-            renderizarFuncionarios();
-        },
-        mostrarErro
-    );
-}
 /* =========================================
    15. EVENTOS DOS BOTÕES
 ========================================= */
