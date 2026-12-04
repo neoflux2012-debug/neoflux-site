@@ -24,6 +24,7 @@
             <a href="#" class="menu-item" data-page="cardapio"><i data-lucide="book-open"></i><span>Cardápio</span></a>
             <a href="#" class="menu-item" data-page="financeiro"><i data-lucide="wallet"></i><span>Financeiro</span></a>
             <a href="#" class="menu-item" data-page="estoque"><i data-lucide="package"></i><span>Estoque</span></a>
+            <a href="#" class="menu-item" data-page="ponto"><i data-lucide="clock"></i><span>Ponto Eletrônico</span></a>
             <a href="#" class="menu-item" data-page="funcionarios"><i data-lucide="contact-round"></i><span>Funcionários</span></a>
             <a href="#" class="menu-item" data-page="configuracoes"><i data-lucide="settings"></i><span>Configurações</span></a>
         </nav>
@@ -459,6 +460,164 @@
     </div>
 </section>
 
+
+<!-- PONTO ELETRÔNICO -->
+<section class="page" id="ponto">
+
+    <div class="module-heading">
+        <div>
+            <h2>Ponto Eletrônico</h2>
+            <p>Gerencie os usuários e registre entradas e saídas.</p>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i data-lucide="users"></i>
+            </div>
+            <span>Usuários cadastrados</span>
+            <h3 id="ponto-total-usuarios">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i data-lucide="log-in"></i>
+            </div>
+            <span>Entradas de hoje</span>
+            <h3 id="ponto-entradas-hoje">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i data-lucide="log-out"></i>
+            </div>
+            <span>Saídas de hoje</span>
+            <h3 id="ponto-saidas-hoje">0</h3>
+        </div>
+    </div>
+
+    <div class="content-grid">
+
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Registrar ponto</h3>
+                    <p>Selecione a ação e informe seu nome.</p>
+                </div>
+                <i data-lucide="clock"></i>
+            </div>
+
+            <div class="ponto-acoes">
+                <button type="button" class="primary-button" id="btn-ponto-entrada">
+                    <i data-lucide="log-in"></i>
+                    Registrar entrada
+                </button>
+
+                <button type="button" class="secondary-button" id="btn-ponto-saida">
+                    <i data-lucide="log-out"></i>
+                    Registrar saída
+                </button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Novo usuário</h3>
+                    <p>Cadastre os nomes dos funcionários.</p>
+                </div>
+                <i data-lucide="user-plus"></i>
+            </div>
+
+            <form id="form-usuario-ponto">
+                <label for="nome-usuario-ponto">Nome do funcionário</label>
+
+                <input
+                    type="text"
+                    id="nome-usuario-ponto"
+                    maxlength="80"
+                    placeholder="Digite o nome completo"
+                    required
+                >
+
+                <button type="submit" class="primary-button">
+                    <i data-lucide="plus"></i>
+                    Novo usuário
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Usuários cadastrados</h3>
+                <p>Funcionários autorizados a registrar o ponto.</p>
+            </div>
+        </div>
+
+        <div class="estoque-tabela-wrapper">
+            <table class="estoque-tabela">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Cadastro</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody id="lista-usuarios-ponto">
+                    <tr>
+                        <td colspan="3" class="estoque-vazio">
+                            Nenhum usuário cadastrado.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Histórico de ponto</h3>
+                <p>Consulte os registros de entrada e saída.</p>
+            </div>
+        </div>
+
+        <div class="cardapio-filtros">
+            <select id="filtro-usuario-ponto">
+                <option value="">Todos os funcionários</option>
+            </select>
+
+            <input type="date" id="filtro-data-ponto">
+        </div>
+
+        <div class="estoque-tabela-wrapper">
+            <table class="estoque-tabela">
+                <thead>
+                    <tr>
+                        <th>Funcionário</th>
+                        <th>Tipo</th>
+                        <th>Data</th>
+                        <th>Horário</th>
+                    </tr>
+                </thead>
+
+                <tbody id="lista-historico-ponto">
+                    <tr>
+                        <td colspan="4" class="estoque-vazio">
+                            Nenhum registro encontrado.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
 
         <!-- FUNCIONÁRIOS -->
         <section class="page" id="funcionarios">
