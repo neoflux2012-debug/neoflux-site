@@ -3324,8 +3324,11 @@ onAuthStateChanged(auth, async (user) => {
         try { sessaoFuncionario = JSON.parse(sessionStorage.getItem('neoFluxEmployeeSession') || 'null'); } catch (_) {}
         if (sessaoFuncionario && sessaoFuncionario.uid === user.uid) {
             const equipeSnap = await getDocs(query(collection(db, 'funcionarios'), where('uid', '==', user.uid)));
+            // O vínculo confiável é o registro retornado pelo Firestore para o UID
+            // autenticado do funcionário. Não compare com ownerUid salvo no sessionStorage,
+            // pois esse valor pode estar desatualizado após alterações no cadastro.
             const cadastroFuncionario = equipeSnap.docs.map(d => ({ id: d.id, ...d.data() }))
-                .find(f => f.ownerUid && f.ownerUid === sessaoFuncionario.ownerUid);
+                .find(f => f.ownerUid && f.bloqueado !== true);
             if (!cadastroFuncionario || cadastroFuncionario.bloqueado === true) {
                 sessionStorage.removeItem('neoFluxEmployeeSession');
                 await signOut(auth);
