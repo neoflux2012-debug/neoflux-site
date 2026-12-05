@@ -176,6 +176,30 @@ body.logistica-open{overflow:hidden!important}
 @media(max-width:560px){#neo-logistica .log-main-header{align-items:flex-start!important}#neo-logistica .log-main-header>div:first-child{max-width:calc(100% - 95px)}#neo-logistica .log-topic-grid{grid-template-columns:1fr}#neo-logistica .log-modal-dialog{max-height:94vh}}
 </style>
 
+
+<style id="nf-equipe-overlay-fix">
+/* Funcionários: painel modal fixo, isolado do conteúdo das outras páginas */
+#nf-equipe.nf-equipe-overlay[hidden]{display:none!important}
+#nf-equipe.nf-equipe-overlay:not([hidden]){
+  display:block!important; position:fixed!important; inset:0!important;
+  z-index:200000!important; width:100vw!important; height:100vh!important;
+  height:100dvh!important; max-height:100dvh!important; overflow-y:auto!important;
+  overflow-x:hidden!important; box-sizing:border-box!important; margin:0!important;
+  padding:clamp(12px,2.5vw,30px)!important; border:0!important; border-radius:0!important;
+  color:#f4f7ff!important; background:
+    radial-gradient(ellipse at top left,rgba(0,210,255,.13),transparent 42%),
+    radial-gradient(ellipse at bottom right,rgba(138,43,226,.15),transparent 45%),#090b12!important;
+}
+#nf-equipe.nf-equipe-overlay>div:first-child{max-width:1400px;margin:0 auto 18px;padding:14px 0 18px;border-bottom:1px solid #2b3442}
+#nf-equipe.nf-equipe-overlay form,#nf-equipe.nf-equipe-overlay>div:not(:first-child){background:rgba(17,20,29,.94)!important;border-color:#30394a!important;border-radius:15px!important;box-shadow:0 12px 35px rgba(0,0,0,.18)}
+#nf-equipe.nf-equipe-overlay input:not([type=checkbox]),#nf-equipe.nf-equipe-overlay select{box-sizing:border-box;max-width:100%;background:#090c13!important;color:#fff!important;border:1px solid #394354!important;border-radius:8px!important;padding:11px!important}
+#nf-equipe.nf-equipe-overlay label{color:#cbd3e1}
+#nf-equipe.nf-equipe-overlay .nf-equipe-close{background:#252c39!important;border:1px solid #465267!important;border-radius:9px!important;padding:11px 16px!important}
+#nf-equipe.nf-equipe-overlay button{cursor:pointer;transition:filter .18s,transform .18s}
+#nf-equipe.nf-equipe-overlay button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+body.nf-equipe-open{overflow:hidden!important}
+@media(max-width:600px){#nf-equipe.nf-equipe-overlay{padding:12px!important}#nf-equipe.nf-equipe-overlay>div:nth-child(2){grid-template-columns:1fr!important}#nf-equipe.nf-equipe-overlay>div:first-child{align-items:flex-start!important}}
+</style>
 </head>
 <body>
 
@@ -2657,10 +2681,10 @@ body.logistica-open{overflow:hidden!important}
 </section>
 
     
-<section id="nf-equipe" hidden style="margin:20px 0;padding:22px;background:#101216;border:1px solid #30333b;border-radius:16px;color:#fff">
+<section id="nf-equipe" class="nf-equipe-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="nf-equipe-titulo">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-  <div><h2 style="margin:0;color:#00d2ff">Funcionários e permissões</h2><p style="color:#aaa">Gerencie acessos individuais, permissões por módulo e auditoria da equipe.</p></div>
-  <button id="nf-equipe-voltar" class="botao-principal" type="button" style="width:auto">Voltar ao PDV</button>
+  <div><h2 id="nf-equipe-titulo" style="margin:0;color:#00d2ff">Funcionários e permissões</h2><p style="color:#aaa">Gerencie acessos individuais, permissões por módulo e auditoria da equipe.</p></div>
+  <button id="nf-equipe-voltar" class="botao-principal nf-equipe-close" type="button" style="width:auto">✕ Fechar painel</button>
  </div>
  <div id="nf-equipe-alerta" role="status" style="margin:12px 0;color:#00d2ff"></div>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
@@ -2727,7 +2751,8 @@ body.logistica-open{overflow:hidden!important}
       }, true);
     })();
     </script>
-<script type="module" src="./neo.js?v=modulo9-separacao-20261203-1"></script>\n    <script type="module" src="./funcionarios-permissoes.js?v=1"></script>
+<script type="module" src="./neo.js?v=modulo9-separacao-20261203-1"></script>
+    <script type="module" src="./funcionarios-permissoes.js?v=2"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
