@@ -245,6 +245,7 @@ setPersistence(auth, browserLocalPersistence).catch((error) => {
 });
 
 let subsiteAtualId = "";
+Object.defineProperty(window, 'neoFluxStoreSubsiteId', { configurable:true, get:()=>subsiteAtualId });
 let planoAtual = "";
 const NEO_PLANO_STORAGE_KEY = 'neo_plano_selecionado';
 function neoPlanoValido(valor) {
@@ -1792,6 +1793,7 @@ document.getElementById('btn-criar-subsite')?.addEventListener('click', async ()
 
 async function abrirSubsite(id) {
     subsiteAtualId = id;
+    window.dispatchEvent(new Event('neo:subsite-change'));
     const snap = await getDoc(doc(db, "subsites", id));
     if (!snap.exists()) throw new Error('Espaço de trabalho não encontrado.');
     const dadosSubsite = snap.data() || {};
