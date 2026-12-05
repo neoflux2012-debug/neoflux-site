@@ -3248,7 +3248,6 @@ onAuthStateChanged(auth, user => {
 
     conectarFuncionarios();
 });
-});
 
 /* =========================================
    18. INICIALIZAÇÃO
