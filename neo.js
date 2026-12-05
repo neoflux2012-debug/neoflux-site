@@ -39,10 +39,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 const precosPublicosNeo = {};
 
 const precosPadraoNeo = {
-    start: 49.99,
-    pro: 79.99,
-    elite: 99.99,
-    elite_premium: 149.99,
+    start: 9.99,
+    pro: 29.90,
+    elite: 59.90,
+    elite_premium: 99.90,
     fvm_start: 49.99,
     fvm_pro: 79.99,
     fvm_elite: 99.99,
@@ -393,6 +393,65 @@ function getRecursos(plano) {
         maxKits: 999
     };
 }
+
+// ==========================================
+// ACESSO AOS MÓDULOS DO NEOFLUX FESTAS POR ASSINATURA
+// O controle é por aba/módulo, sem limitar funções internas dos módulos.
+// ==========================================
+const modulosFestasPorPlano = {
+    start: new Set(['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamento']),
+    pro: new Set(['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamento','logistica','separacao','contratos','financeiro','crm','reunioes','campanhas','funcionarios','planilhas']),
+    elite: new Set(['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamento','logistica','separacao','contratos','financeiro','crm','reunioes','campanhas','funcionarios','planilhas','analista']),
+    elite_premium: new Set(['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamento','logistica','separacao','contratos','financeiro','crm','reunioes','campanhas','funcionarios','planilhas','analista','multiunidades'])
+};
+
+const botoesModuloFestas = {
+    'btn-abrir-dashboard-festas':'dashboard', 'btn-abrir-pdv-festas':'pdv',
+    'btn-abrir-estoque':'estoque', 'btn-abrir-logistica':'logistica',
+    'btn-abrir-separacao':'separacao', 'btn-abrir-kits':'kits',
+    'btn-abrir-contratos-documentos':'contratos', 'btn-abrir-financeiro':'financeiro',
+    'btn-abrir-marketing-crm':'crm', 'btn-relatorios':'relatorios',
+    'btn-abrir-analista':'analista', 'btn-planilhas-pro':'planilhas',
+    'btn-abrir-marketplace':'marketplace', 'btn-market-explorar':'marketplace',
+    'btn-abrir-reuniao':'reunioes', 'btn-abrir-orcamento-inteligente':'orcamento',
+    'btn-abrir-historico-orcamento':'orcamento', 'btn-abrir-clientes-campanhas':'campanhas',
+    'btn-abrir-funcionarios':'funcionarios'
+};
+
+function neoModuloPermitidoFestas(modulo) {
+    const email = String(auth.currentUser?.email || '').toLowerCase();
+    if (email === 'neoflux2012@gmail.com') return true;
+    const plano = String(planoAtual || '').toLowerCase();
+    const base = plano.startsWith('fvm_') ? plano.slice(4) : plano;
+    return Boolean(modulosFestasPorPlano[base]?.has(modulo));
+}
+
+function neoAplicarAcessosFestas() {
+    const cards = {
+        'dashboard':'btn-abrir-dashboard-festas','pdv':'btn-abrir-pdv-festas','estoque':'btn-abrir-estoque',
+        'logistica':'btn-abrir-logistica','separacao':'btn-abrir-separacao','kits':'btn-abrir-kits',
+        'contratos':'btn-abrir-contratos-documentos','financeiro':'btn-abrir-financeiro','crm':'btn-abrir-marketing-crm',
+        'relatorios':'btn-relatorios','analista':'btn-abrir-analista','planilhas':'btn-planilhas-pro',
+        'marketplace':'btn-abrir-marketplace','reunioes':'btn-abrir-reuniao','orcamento':'btn-abrir-orcamento-inteligente',
+        'campanhas':'btn-abrir-clientes-campanhas','funcionarios':'btn-abrir-funcionarios'
+    };
+    Object.entries(cards).forEach(([modulo, botaoId]) => {
+        const botao = document.getElementById(botaoId);
+        const card = botao?.closest('[id^="card-"]') || botao?.parentElement?.parentElement;
+        if (card) card.hidden = !neoModuloPermitidoFestas(modulo);
+    });
+}
+
+document.addEventListener('click', function(event) {
+    const botao = event.target.closest('button[id]');
+    if (!botao) return;
+    const modulo = botoesModuloFestas[botao.id];
+    if (!modulo || neoModuloPermitidoFestas(modulo)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const nomes = {logistica:'Entregas e Logística',separacao:'Separação e Devolução',contratos:'Contratos e Documentos',financeiro:'Financeiro',crm:'Marketing e CRM',analista:'Neo Wave Analista',reunioes:'Reuniões',campanhas:'Clientes e Campanhas',funcionarios:'Funcionários e Permissões',planilhas:'Planilhas Inteligentes'};
+    alert(`${nomes[modulo] || 'Este módulo'} não está disponível no plano ${nomesPlanos[planoAtual] || planoAtual}. Faça upgrade para liberar o acesso.`);
+}, true);
 
 // ==========================================
 // LIMITE DE SUBSITES POR PLANO
@@ -1177,6 +1236,7 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
         planoTestePagamento = '';
         const card = e.target.closest('.card-plano');
         planoAtual = neoSalvarPlanoSelecionado(card.getAttribute('data-plano'));
+        neoAplicarAcessosFestas();
         const nomePlano = card.querySelector('h3')?.textContent || nomesPlanos[planoAtual] || planoAtual;
         const tituloTermos = document.getElementById('titulo-termos');
         if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
@@ -1612,6 +1672,7 @@ planoAtual = String(dados.planoPreferido || "")
     .toLowerCase();
 
             window.planoAtualNeoWave = planoAtual;
+            neoAplicarAcessosFestas();
             document.getElementById('cliente-nome').textContent = dados.nome;
             document.getElementById('cliente-plano').textContent = (nomesPlanos[planoAtual] || planoAtual).toUpperCase();
             document.getElementById('cliente-status').textContent = dados.statusPagamento === 'trial' ? 'Teste grátis ativo' : dados.statusPagamento;
