@@ -960,7 +960,7 @@ body.logistica-open{overflow:hidden!important}
 
 <!-- PDV INTELIGENTE DE FESTAS -->
 <section id="festas-pdv" hidden aria-label="PDV Inteligente de Festas" style="margin:0 0 32px;padding:22px;background:linear-gradient(135deg,rgba(0,210,255,.07),rgba(138,43,226,.09));border:1px solid #293746;border-radius:16px;color:#fff">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px"><div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">LOCAÇÃO RÁPIDA</span><h2 style="margin:5px 0;color:#fff">PDV Inteligente</h2><p style="margin:0;color:#aaa;font-size:.88rem">Monte o carrinho, confira a disponibilidade e finalize a locação.</p></div><button id="festas-pdv-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#30333b">← Voltar ao painel</button></div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px"><div><span style="color:#00d2ff;font-size:.75rem;font-weight:800;letter-spacing:.12em">LOCAÇÃO RÁPIDA</span><h2 style="margin:5px 0;color:#fff">PDV Inteligente</h2><p style="margin:0;color:#aaa;font-size:.88rem">Monte o carrinho, confira a disponibilidade e finalize a locação.</p></div><button id="nf-equipe-abrir" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#164e63">👥 Funcionários e permissões</button><button id="festas-pdv-voltar" type="button" class="botao-principal" style="width:auto;padding:10px 16px;background:#30333b">← Voltar ao painel</button></div>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
   <div style="background:#101216;border:1px solid #30333b;border-radius:12px;padding:16px">
    <h3 style="margin:0 0 12px">1. Cliente e período</h3>
@@ -2656,7 +2656,34 @@ body.logistica-open{overflow:hidden!important}
   </div>
 </section>
 
-    </main>
+    
+<section id="nf-equipe" hidden style="margin:20px 0;padding:22px;background:#101216;border:1px solid #30333b;border-radius:16px;color:#fff">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <div><h2 style="margin:0;color:#00d2ff">Funcionários e permissões</h2><p style="color:#aaa">Gerencie acessos individuais, permissões por módulo e auditoria da equipe.</p></div>
+  <button id="nf-equipe-voltar" class="botao-principal" type="button" style="width:auto">Voltar ao PDV</button>
+ </div>
+ <div id="nf-equipe-alerta" role="status" style="margin:12px 0;color:#00d2ff"></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+  <form id="nf-equipe-form" style="padding:16px;border:1px solid #30333b;border-radius:12px">
+   <h3 id="nf-equipe-form-titulo">Adicionar funcionário</h3>
+   <input type="hidden" id="nf-equipe-id">
+   <label>Nome completo</label><input id="nf-equipe-nome" required maxlength="100" class="pdv-input" style="width:100%;margin:6px 0 12px">
+   <label>E-mail individual</label><input id="nf-equipe-email" type="email" required class="pdv-input" style="width:100%;margin:6px 0 12px">
+   <label>Perfil</label><select id="nf-equipe-perfil" class="pdv-input" style="width:100%;margin:6px 0 12px"><option>Administrador</option><option>Gerente</option><option>Vendedor</option><option>Financeiro</option><option>Estoquista</option><option>Motorista</option><option>Decorador</option><option>Atendente</option></select>
+   <label>Permissões por módulo</label><div id="nf-equipe-permissoes" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"></div>
+   <label>Limite de desconto (%)</label><input id="nf-equipe-desconto" type="number" min="0" max="100" value="0" class="pdv-input" style="width:100%;margin:6px 0 12px">
+   <label style="display:flex;gap:8px;align-items:center"><input id="nf-equipe-aprovar-cancelamento" type="checkbox"> Pode aprovar cancelamentos</label>
+   <button class="botao-principal" type="submit" style="margin-top:14px">Salvar funcionário</button>
+   <button id="nf-equipe-limpar" type="button" class="botao-principal" style="margin-top:8px;background:#30333b">Limpar</button>
+  </form>
+  <div style="padding:16px;border:1px solid #30333b;border-radius:12px;overflow:auto">
+   <h3>Equipe cadastrada</h3><div id="nf-equipe-lista">Carregando...</div>
+  </div>
+ </div>
+ <div style="margin-top:18px;padding:16px;border:1px solid #30333b;border-radius:12px"><h3>Registro de atividades e auditoria</h3><div id="nf-equipe-auditoria">Nenhuma atividade carregada.</div></div>
+ <p style="font-size:12px;color:#999">Importante: bloqueio e permissões são aplicados pelo módulo de equipe. Para segurança completa, as mesmas regras devem ser validadas nas regras do Firestore e em cada operação sensível; ocultar controles na interface, isoladamente, não substitui autorização no servidor.</p>
+</section>
+</main>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -2700,7 +2727,7 @@ body.logistica-open{overflow:hidden!important}
       }, true);
     })();
     </script>
-<script type="module" src="./neo.js?v=modulo9-separacao-20261203-1"></script>
+<script type="module" src="./neo.js?v=modulo9-separacao-20261203-1"></script>\n    <script type="module" src="./funcionarios-permissoes.js?v=1"></script>
     <script type="module" src="./neoplanilhas.js"></script>
     <!-- Carrega o cérebro do chat (Neo Wave) -->
     <script type="module" src="./neowave.js?v=2"></script>
