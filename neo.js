@@ -1792,7 +1792,7 @@ document.getElementById('btn-criar-subsite')?.addEventListener('click', async ()
 });
 
 async function abrirSubsite(id) {
-    subsiteAtualId = id;
+    subsiteAtualId = String(id || '');
     window.dispatchEvent(new Event('neo:subsite-change'));
     const snap = await getDoc(doc(db, "subsites", id));
     if (!snap.exists()) throw new Error('Espaço de trabalho não encontrado.');
@@ -1801,6 +1801,7 @@ async function abrirSubsite(id) {
         alert('Você não tem permissão para acessar este espaço de trabalho.');
         return;
     }
+    window.dispatchEvent(new Event('neo:subsite-ready'));
     document.getElementById('nome-do-subsite').textContent = dadosSubsite.titulo;
     
     if (planoAtual.startsWith('fvm_')) {
