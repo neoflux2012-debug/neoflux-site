@@ -40,6 +40,7 @@ function limpar() {
   $("nf-equipe-email").disabled=false; $("nf-equipe-form-titulo").textContent="Adicionar funcionário"; renderPermissoes();
 }
 async function abrirEquipe() {
+  if (typeof window.neoFestasTemAba === "function" && !window.neoFestasTemAba("funcionarios")) { alertar("O módulo Funcionários e Permissões está disponível a partir do plano Pro."); return; }
   if (!section) { console.error("Elemento #nf-equipe não encontrado no index.html"); alert("A tela de funcionários não foi encontrada. Publique o index.html atualizado."); return; }
   if (!auth.currentUser) { alertar("Faça login para gerenciar a equipe."); return; }
   ownerUid = auth.currentUser.uid;
@@ -77,6 +78,10 @@ $("nf-equipe-form")?.addEventListener("submit",async e=>{
    await updateDoc(doc(db,"funcionarios",id),dados);
    await audit("Funcionário atualizado",`${nome} (${email}); permissões: ${permissoes.join(", ")}`);
   } else {
+   const limiteFuncionarios = typeof window.neoFestasLimite === "function" ? window.neoFestasLimite("funcionarios") : 0;
+   if (limiteFuncionarios <= 0) throw new Error("O cadastro de funcionários não está disponível no seu plano.");
+   const existentes = await getDocs(query(collection(db,"funcionarios"),where("ownerUid","==",ownerUid)));
+   if (existentes.size >= limiteFuncionarios) throw new Error(`Você atingiu o limite de ${limiteFuncionarios} funcionário(s) do seu plano.`);
    // Conta criada numa instância secundária para não encerrar a sessão do proprietário.
    const secundario=initializeApp(app.options,`nf-equipe-${Date.now()}`);
    const authSec=getAuth(secundario);
