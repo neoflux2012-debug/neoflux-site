@@ -652,6 +652,11 @@ body.nf-equipe-open{overflow:hidden!important}
             <strong id="neo-valor-implantacao">Calculando...</strong>
         </div>
 
+        <div class="neo-linha" id="neo-linha-store-addon" hidden>
+            <span>NeoFlux Store — 30 dias</span>
+            <strong>R$ 99,99</strong>
+        </div>
+
         <div class="neo-total">
             <span id="neo-total-label">Total a transferir</span>
             <strong id="neo-valor-total">R$ 0,00</strong>
@@ -3149,5 +3154,24 @@ body.nf-equipe-open{overflow:hidden!important}
 <link rel="stylesheet" href="./financeiro-crm.css?v=20261204-3">
 <script src="./financeiro-crm.js?v=20261204-3" defer></script>
 <script type="module" src="./neoflux-store-admin.js?v=5"></script>
+
+<div id="neoflux-store-assinatura-modal" hidden style="position:fixed;inset:0;z-index:12000;background:#000d;overflow:auto;padding:20px;">
+ <div style="max-width:760px;margin:5vh auto;background:#111;color:#fff;border:1px solid #555;border-radius:18px;padding:clamp(20px,4vw,34px);">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">NeoFlux Store</h2><button id="neoflux-store-fechar" type="button" class="botao-principal" style="width:auto;background:#444">Fechar</button></div>
+  <p style="color:#bbb;line-height:1.7">Tenha um site próprio para apresentar e vender seus produtos e serviços, com identidade visual personalizada e gestão integrada ao ecossistema NeoFlux.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px 0">
+   <div style="background:#1c1c1c;padding:15px;border-radius:12px"><strong>Identidade visual</strong><p style="color:#aaa">Personalize cores, logotipo, banners e aparência.</p></div>
+   <div style="background:#1c1c1c;padding:15px;border-radius:12px"><strong>Catálogo próprio</strong><p style="color:#aaa">Organize produtos, categorias e informações.</p></div>
+   <div style="background:#1c1c1c;padding:15px;border-radius:12px"><strong>Gestão integrada</strong><p style="color:#aaa">Administre sua loja pelo ambiente NeoFlux Store.</p></div>
+  </div>
+  <div id="neoflux-store-assinatura-info" style="padding:14px;background:#1c1c1c;border-radius:10px;color:#ccc;margin-bottom:16px">Assinatura mensal: <strong style="color:#fff">R$ 99,99 / 30 dias</strong></div>
+  <button id="neoflux-store-assinar" class="botao-principal" type="button" style="background:#fff;color:#111">Assinar por R$ 99,99</button>
+  <button id="neoflux-store-personalizar" class="botao-principal" type="button" hidden style="background:#444;color:#fff;margin-top:10px">Personalizar meu site</button>
+  <button id="neoflux-store-abrir-site" class="botao-principal" type="button" hidden style="background:#fff;color:#111;margin-top:10px">Abrir meu site</button>
+  <p id="neoflux-store-assinatura-feedback" role="status" style="color:#bbb"></p>
+ </div>
+</div>
+
+<script type="module" src="./neoflux-store-subscription.js?v=1"></script>
 </body>
 </html>
