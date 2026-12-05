@@ -40,6 +40,7 @@ function limpar() {
   $("nf-equipe-email").disabled=false; $("nf-equipe-form-titulo").textContent="Adicionar funcionário"; renderPermissoes();
 }
 async function abrirEquipe() {
+  if (!section) { console.error("Elemento #nf-equipe não encontrado no index.html"); alert("A tela de funcionários não foi encontrada. Publique o index.html atualizado."); return; }
   if (!auth.currentUser) { alertar("Faça login para gerenciar a equipe."); return; }
   ownerUid = auth.currentUser.uid;
   section.hidden = false;
@@ -49,8 +50,18 @@ async function abrirEquipe() {
   try { await carregar(); alertar("Equipe carregada."); } catch(e) { alertar("Falha ao carregar. Verifique as regras do Firestore: "+e.message); }
   section.scrollIntoView({behavior:"smooth",block:"start"});
 }
-btnAbrir?.addEventListener("click", abrirEquipe);
-btnAbrirDashboard?.addEventListener("click", abrirEquipe);
+// Delegação no documento: funciona mesmo se o dashboard renderizar/recriar o card.
+document.addEventListener("click", (event) => {
+  const botaoCard = event.target.closest("#btn-abrir-funcionarios");
+  const botaoDashboard = event.target.closest("#nf-equipe-abrir");
+  if (!botaoCard && !botaoDashboard) return;
+  event.preventDefault();
+  abrirEquipe().catch((err) => {
+    console.error("Falha ao abrir Funcionários e permissões:", err);
+    const aviso = $("nf-equipe-alerta");
+    if (aviso) aviso.textContent = "Não foi possível abrir o módulo. Confira se o arquivo funcionarios-permissoes.js foi publicado e se você está conectado.";
+  });
+});
 $("nf-equipe-voltar")?.addEventListener("click",()=>{section.hidden=true; const dash=$("festas-dashboard"); if(dash) dash.hidden=false; $("festas-pdv").hidden=true; (dash||$("festas-pdv")).scrollIntoView({behavior:"smooth",block:"start"});});
 $("nf-equipe-limpar")?.addEventListener("click",limpar);
 $("nf-equipe-form")?.addEventListener("submit",async e=>{
