@@ -314,12 +314,305 @@
             </section>
 
             <section id="modulo-gerencia" class="modulo-tela" hidden>
-                <div id="neo-food-gerencia"></div>
+              
+<div id="neo-food-gerencia" class="painel-gerencia">
+
+    <div class="cabecalho-modulo">
+        <div>
+            <span class="etiqueta-modulo">ADMINISTRAÇÃO</span>
+            <h2>Central da Gerência</h2>
+            <p>Acompanhe os dados e a operação do seu estabelecimento.</p>
+        </div>
+        <span class="status-atualizacao">
+            <span class="status-ponto"></span>
+            Monitoramento em tempo real
+        </span>
+    </div>
+
+    <div class="grade-indicadores">
+
+        <article class="card-indicador">
+            <span class="indicador-icone">📦</span>
+            <div>
+                <p>Produtos cadastrados</p>
+                <strong id="gerencia-total-produtos">—</strong>
+            </div>
+        </article>
+
+        <article class="card-indicador">
+            <span class="indicador-icone">🥕</span>
+            <div>
+                <p>Ingredientes</p>
+                <strong id="gerencia-total-ingredientes">—</strong>
+            </div>
+        </article>
+
+        <article class="card-indicador">
+            <span class="indicador-icone">👥</span>
+            <div>
+                <p>Funcionários ativos</p>
+                <strong id="gerencia-total-funcionarios">—</strong>
+            </div>
+        </article>
+
+        <article class="card-indicador">
+            <span class="indicador-icone">🧾</span>
+            <div>
+                <p>Pedidos registrados</p>
+                <strong id="gerencia-total-pedidos">—</strong>
+            </div>
+        </article>
+
+        <article class="card-indicador">
+            <span class="indicador-icone">⚠️</span>
+            <div>
+                <p>Avisos pendentes</p>
+                <strong id="gerencia-avisos-pendentes">—</strong>
+            </div>
+        </article>
+
+    </div>
+
+    <div class="painel-conteudo-gerencia">
+        <div class="cabecalho-secao">
+            <div>
+                <h3>Visão geral</h3>
+                <p>Resumo das informações do estabelecimento.</p>
+            </div>
+        </div>
+
+        <div id="gerencia-resumo-status" class="mensagem-vazia">
+            Aguardando carregamento dos dados...
+        </div>
+    </div>
+
+</div>
+
             </section>
 
-            <section id="modulo-caixa" class="modulo-tela" hidden>
-                <div id="neo-food-caixa"></div>
-            </section>
+            
+<!-- ==============================
+     MÓDULO CAIXA
+============================== -->
+<section id="modulo-caixa" class="modulo-tela" hidden>
+
+    <div class="cabecalho-modulo">
+        <div>
+            <span class="etiqueta-modulo">FINANCEIRO</span>
+            <h2>Controle de Caixa</h2>
+            <p>Acompanhe as movimentações financeiras do restaurante.</p>
+        </div>
+    </div>
+
+    <div class="grade-indicadores">
+        <article class="card-indicador">
+            <i data-lucide="wallet" class="indicador-icone"></i>
+            <div><p>Saldo atual</p><strong id="caixa-saldo">R$ 0,00</strong></div>
+        </article>
+        <article class="card-indicador">
+            <i data-lucide="trending-up" class="indicador-icone"></i>
+            <div><p>Entradas</p><strong id="caixa-entradas">R$ 0,00</strong></div>
+        </article>
+        <article class="card-indicador">
+            <i data-lucide="trending-down" class="indicador-icone"></i>
+            <div><p>Saídas</p><strong id="caixa-saidas">R$ 0,00</strong></div>
+        </article>
+    </div>
+
+    <div id="neo-food-caixa" class="painel-conteudo">
+        <div class="mensagem-vazia">
+            <i data-lucide="receipt"></i>
+            <h3>Movimentações do caixa</h3>
+            <p>As movimentações e os fechamentos aparecerão nesta área.</p>
+        </div>
+    </div>
+
+</section>
+
+
+<!-- ==============================
+     MÓDULO ESTOQUE
+============================== -->
+<section id="modulo-estoque" class="modulo-tela" hidden>
+
+    <div class="cabecalho-modulo">
+        <div>
+            <span class="etiqueta-modulo">CONTROLE DE MATERIAIS</span>
+            <h2>Estoque</h2>
+            <p>Gerencie produtos, ingredientes e necessidades de reposição.</p>
+        </div>
+    </div>
+
+    <div class="grade-indicadores">
+        <article class="card-indicador">
+            <i data-lucide="package" class="indicador-icone"></i>
+            <div><p>Produtos cadastrados</p><strong id="estoque-produtos">—</strong></div>
+        </article>
+        <article class="card-indicador">
+            <i data-lucide="carrot" class="indicador-icone"></i>
+            <div><p>Ingredientes</p><strong id="estoque-ingredientes">—</strong></div>
+        </article>
+        <article class="card-indicador">
+            <i data-lucide="alert-triangle" class="indicador-icone"></i>
+            <div><p>Alertas de estoque</p><strong id="estoque-alertas">—</strong></div>
+        </article>
+    </div>
+
+    <div id="neo-food-estoque" class="painel-conteudo">
+        <div class="mensagem-vazia">
+            <i data-lucide="boxes"></i>
+            <h3>Controle de estoque</h3>
+            <p>Produtos, ingredientes e alertas serão apresentados aqui.</p>
+        </div>
+    </div>
+
+</section>
+
+
+<!-- ==============================
+     MÓDULO QR CODE
+============================== -->
+<section id="modulo-qrcode" class="modulo-tela" hidden>
+
+    <div class="cabecalho-modulo">
+        <div>
+            <span class="etiqueta-modulo">CARDÁPIO DIGITAL</span>
+            <h2>QR Code</h2>
+            <p>Gerencie os códigos dos produtos e o acesso ao cardápio.</p>
+        </div>
+    </div>
+
+    <div class="painel-conteudo">
+        <div id="nf-gerencia-qrcode"></div>
+        <div id="nf-resultado-qrcode"></div>
+    </div>
+
+</section>
+
+
+<!-- ==============================
+     MÓDULO RELATÓRIOS
+============================== -->
+<section id="modulo-relatorios" class="modulo-tela" hidden>
+
+    <div class="cabecalho-modulo">
+        <div>
+            <span class="etiqueta-modulo">INTELIGÊNCIA DO NEGÓCIO</span>
+            <h2>Relatórios</h2>
+            <p>Acompanhe os resultados e o desempenho do estabelecimento.</p>
+        </div>
+    </div>
+
+    <div class="grade-indicadores">
+        <article class="card-indicador">
+            <i data-lucide="receipt" class="indicador-icone"></i>
+            <div><p>Total de pedidos</p><strong id="relatorio-pedidos">—</strong></div>
+        </article>
+        <article class="card-indicador">
+            <i data-lucide="banknote" class="indicador-icone"></i>
+            <div><p>Faturamento</p><strong id="relatorio-faturamento">—</strong></div>
+        </article>
+        <article class="card-indicador">
+            <i data-lucide="trophy" class="indicador-icone"></i>
+            <div><p>Produtos vendidos</p><strong id="relatorio-mais-vendidos">—</strong></div>
+        </article>
+    </div>
+
+    <div id="neo-food-relatorios" class="painel-conteudo">
+        <div class="mensagem-vazia">
+            <i data-lucide="chart-no-axes-combined"></i>
+            <h3>Desempenho do restaurante</h3>
+            <p>Os relatórios e indicadores serão exibidos nesta área.</p>
+        </div>
+    </div>
+
+</section>
+
+
+<!-- ==============================
+     MÓDULO FUNCIONÁRIOS
+============================== -->
+<section id="modulo-funcionarios" class="modulo-tela" hidden>
+
+    <div class="cabecalho-modulo">
+        <div>
+            <span class="etiqueta-modulo">GESTÃO DE EQUIPE</span>
+            <h2>Funcionários</h2>
+            <p>Organize sua equipe e gerencie os acessos ao sistema.</p>
+        </div>
+    </div>
+
+    <div class="grade-indicadores">
+        <article class="card-indicador">
+            <i data-lucide="users" class="indicador-icone"></i>
+            <div><p>Funcionários ativos</p><strong id="funcionarios-ativos">—</strong></div>
+        </article>
+    </div>
+
+    <div id="neo-food-funcionarios" class="painel-conteudo">
+        <div class="mensagem-vazia">
+            <i data-lucide="user-round-cog"></i>
+            <h3>Equipe do estabelecimento</h3>
+            <p>Os funcionários e suas informações serão apresentados aqui.</p>
+        </div>
+    </div>
+
+</section>
+
+
+<!-- ==============================
+     MÓDULO CONFIGURAÇÕES
+============================== -->
+<section id="modulo-configuracoes" class="modulo-tela" hidden>
+
+    <div class="cabecalho-modulo">
+        <div>
+            <span class="etiqueta-modulo">PERSONALIZAÇÃO</span>
+            <h2>Configurações</h2>
+            <p>Gerencie as informações e preferências do seu restaurante.</p>
+        </div>
+    </div>
+
+    <div class="grade-configuracoes">
+
+        <article class="bloco-configuracao">
+            <i data-lucide="store" class="indicador-icone"></i>
+            <div>
+                <h3>Estabelecimento</h3>
+                <p>Informações e dados do restaurante.</p>
+            </div>
+        </article>
+
+        <article class="bloco-configuracao">
+            <i data-lucide="shield-check" class="indicador-icone"></i>
+            <div>
+                <h3>Usuários e permissões</h3>
+                <p>Controle os acessos de cada funcionário.</p>
+            </div>
+        </article>
+
+        <article class="bloco-configuracao">
+            <i data-lucide="crown" class="indicador-icone"></i>
+            <div>
+                <h3>Plano e assinatura</h3>
+                <p>Consulte seu plano Start, Pro ou Elite.</p>
+            </div>
+        </article>
+
+        <article class="bloco-configuracao">
+            <i data-lucide="settings" class="indicador-icone"></i>
+            <div>
+                <h3>Preferências do sistema</h3>
+                <p>Personalização e ajustes do Neo Food.</p>
+            </div>
+        </article>
+
+    </div>
+
+    <div id="neo-food-configuracoes" class="painel-conteudo"></div>
+
+</section>
+
 
             <section id="modulo-estoque" class="modulo-tela" hidden>
                 <div id="neo-food-estoque"></div>
@@ -349,6 +642,11 @@
 
     <!-- JAVASCRIPT PRINCIPAL -->
     <script type="module" src="food.js"></script>
+    <!--LUCIDE BIBLIOTECA-->
+    <script src="https://unpkg.com/lucide@latest"></script>
+<script>
+    lucide.createIcons();
+</script>
 
 </body>
 </html>
