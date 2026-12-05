@@ -290,12 +290,7 @@ const termosPlanos = {
     fvm_elite_premium: `<h3>Plano FVM Elite Premium</h3><p><strong>Faça Você Mesmo</strong> — avançado. Tudo do Elite, sem contratos.</p>`
 };
 
-const limitesPlanosBase = {
-    start: 1,
-    pro: 1,
-    elite: 999,
-    elite_premium: 9999
-};
+// Limites de subsites definidos mais abaixo em limitesPlanosBase.
 
 // ==========================================
 // PERMISSÕES E LIMITES DOS PLANOS NEOFLUX FESTAS
