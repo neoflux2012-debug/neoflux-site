@@ -43,11 +43,13 @@ btnAbrir?.addEventListener("click", async () => {
   ownerUid = auth.currentUser.uid;
   section.hidden=false;
   $("festas-pdv").hidden=true;
+  const dash = $("festas-dashboard");
+  if (dash) dash.hidden=true;
   renderPermissoes();
   try { await carregar(); alertar("Equipe carregada."); } catch(e) { alertar("Falha ao carregar. Verifique as regras do Firestore: "+e.message); }
   section.scrollIntoView({behavior:"smooth",block:"start"});
 });
-$("nf-equipe-voltar")?.addEventListener("click",()=>{section.hidden=true;$("festas-pdv").hidden=false;$("festas-pdv").scrollIntoView({behavior:"smooth",block:"start"});});
+$("nf-equipe-voltar")?.addEventListener("click",()=>{section.hidden=true; const dash=$("festas-dashboard"); if(dash) dash.hidden=false; $("festas-pdv").hidden=true; (dash||$("festas-pdv")).scrollIntoView({behavior:"smooth",block:"start"});});
 $("nf-equipe-limpar")?.addEventListener("click",limpar);
 $("nf-equipe-form")?.addEventListener("submit",async e=>{
  e.preventDefault();
