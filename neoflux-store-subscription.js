@@ -3,7 +3,7 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/f
 import { doc, getDoc, setDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
-const card = $('nfs-card');
+const getCard = () => $('nfs-card');
 const modal = $('neoflux-store-assinatura-modal');
 let perfil = {}, assinatura = null, sid = '';
 const dinheiro = v => Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -12,6 +12,7 @@ function abrirModal(){ if(modal)modal.hidden=false; atualizarAcoesModal(); }
 function fecharModal(){ if(modal)modal.hidden=true; }
 function dataFim(){ const v=assinatura?.venceEm; if(!v)return null; const d=v?.toDate?v.toDate():new Date(v); return Number.isNaN(d.getTime())?null:d; }
 function atualizarCard(){
+ const card=getCard();
  if(!card)return;
  const btn=$('nfs-open');
  const planoAtivo=perfil.statusPagamento==='ativo'||perfil.planoAtivo===true||perfil.assinaturaAtiva===true;
@@ -63,4 +64,13 @@ $('neoflux-store-assinar')?.addEventListener('click',async()=>{
   fecharModal(); await window.neoStoreAbrirTelaPagamento();
  }catch(e){feedback(e.message||'Não foi possível iniciar a contratação.');}
 });
-onAuthStateChanged(auth, user=>{ if(user)carregar(user).catch(e=>console.error('NeoFlux Store assinatura:',e)); else {perfil={};assinatura=null;if(card)card.hidden=true;} });
+// O cartão é criado dinamicamente por neoflux-store-admin.js. Observamos sua
+// inserção para não guardar uma referência nula durante a inicialização.
+const cardObserver = new MutationObserver(() => {
+ if(getCard()) atualizarCard();
+});
+cardObserver.observe(document.documentElement,{childList:true,subtree:true});
+onAuthStateChanged(auth, user=>{
+ if(user)carregar(user).catch(e=>{console.error('NeoFlux Store assinatura:',e);feedback('Não foi possível carregar a assinatura: '+(e.code||e.message||'erro'));});
+ else {perfil={};assinatura=null;const c=getCard();if(c)c.hidden=true;}
+});
