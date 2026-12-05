@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo Flux | Acesso de funcionários</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--card:#141821;--line:#2b3240;--cyan:#00d2ff;--muted:#aab4c4}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at top,#152337 0,#0b0d12 58%);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#f5f7fb}
+main{width:min(100%,440px);padding:30px;border:1px solid var(--line);border-radius:22px;background:rgba(20,24,33,.96);box-shadow:0 24px 80px #0008} .brand{font-size:13px;letter-spacing:.16em;color:var(--cyan);font-weight:800}h1{margin:8px 0;font-size:28px}p{color:var(--muted)}label{display:block;margin:16px 0 7px;font-weight:650}input{width:100%;padding:13px 14px;border-radius:11px;border:1px solid var(--line);background:#0c1017;color:white;font:inherit;outline:none}input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #00d2ff20}button{width:100%;padding:13px 16px;border:0;border-radius:11px;background:var(--cyan);color:#061018;font:inherit;font-weight:800;cursor:pointer;margin-top:18px}button:disabled{opacity:.6;cursor:wait}.link{display:block;margin-top:15px;text-align:center;color:var(--cyan);background:none;border:0;padding:4px;cursor:pointer}.status{min-height:24px;margin-top:14px;font-size:13px;color:#ffb7b7;overflow-wrap:anywhere}.back{display:block;text-align:center;margin-top:18px;color:var(--muted);text-decoration:none;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">NEO FLUX · PDV FESTAS</div>
+<h1>Acesso da equipe</h1>
+<p>Entre com o e-mail e a senha cadastrados pelo proprietário do sistema.</p>
+<form id="login-form">
+<label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
+<label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required minlength="6">
+<button id="entrar" type="submit">Entrar no sistema</button>
+</form>
+<button class="link" id="recuperar" type="button">Esqueci minha senha</button>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<a class="back" href="./index.html">Voltar ao site principal</a>
+</main>
+<script type="module">
+import {auth, db} from './firebase-config.js';
+import {signInWithEmailAndPassword, sendPasswordResetEmail, signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {collection, query, where, getDocs, limit} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const form=document.getElementById('login-form'), emailEl=document.getElementById('email'), senhaEl=document.getElementById('senha'), statusEl=document.getElementById('status'), entrar=document.getElementById('entrar');
+const msg=t=>statusEl.textContent=t;
+form.addEventListener('submit',async e=>{e.preventDefault();entrar.disabled=true;msg('Verificando acesso…');let user=null;try{const credential=await signInWithEmailAndPassword(auth,emailEl.value.trim().toLowerCase(),senhaEl.value);user=credential.user;const snap=await getDocs(query(collection(db,'funcionarios'),where('uid','==',user.uid),limit(1)));if(snap.empty)throw new Error('Este usuário não está associado a um cadastro de funcionário.');const staff=snap.docs[0].data();if(staff.bloqueado)throw new Error('Acesso bloqueado. Fale com o proprietário.');if(!Array.isArray(staff.permissoes)||staff.permissoes.length===0)throw new Error('Seu cadastro não possui permissões liberadas.');sessionStorage.setItem('neoFluxEmployeeSession',JSON.stringify({uid:user.uid,permissoes:staff.permissoes,perfil:staff.perfil||'Atendente'}));location.href='./index.html';}catch(err){if(user){try{await signOut(auth)}catch{}}console.error(err);msg(err.code==='auth/invalid-credential'?'E-mail ou senha inválidos.':err.code==='permission-denied'?'O Firestore negou a consulta. É necessário configurar regras seguras para o funcionário consultar apenas seu próprio cadastro.':(err.message||'Não foi possível entrar.'));}finally{entrar.disabled=false;}});
+document.getElementById('recuperar').addEventListener('click',async()=>{const email=emailEl.value.trim().toLowerCase();if(!email){msg('Informe seu e-mail primeiro.');emailEl.focus();return;}try{await sendPasswordResetEmail(auth,email);msg('Se o endereço estiver cadastrado, você receberá instruções para redefinir a senha.');}catch(err){console.error(err);msg(err.code==='auth/invalid-email'?'Informe um e-mail válido.':'Não foi possível solicitar a redefinição. Confira a configuração do Firebase Authentication.');}});
+</script>
+</body>
+</html>
