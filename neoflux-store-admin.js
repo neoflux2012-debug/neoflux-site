@@ -19,6 +19,9 @@ function activate(show){
  panel.scrollIntoView({behavior:'smooth',block:'start'});loadAll().catch(e=>{console.error('[NeoFlux Store] loadAll:',e);status('Falha ao carregar: '+(e.code||'')+' '+e.message,true);});
 }
 window.neoFluxStoreAbrirPainel=()=>activate(true);
+// Disponibiliza a abertura do editor para o modal de assinatura.
+window.neoFluxStoreAbrirPainel = () => activate(true);
+
 async function loadAll(){
  if(!auth.currentUser)throw new Error('Sua sessão expirou. Entre novamente no NeoFlux.');
  sid=getSid();if(!sid)throw new Error('Empresa ativa não identificada. Abra a empresa pelo botão Acessar antes de abrir o Store.');
