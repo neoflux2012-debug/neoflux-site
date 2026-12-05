@@ -5787,9 +5787,861 @@ console.log("Neo Food - Controle de caixa carregado.");
 
 
 // ======================================================
-// NEO FOOD - PARTE 5
-// ESTOQUE AUTOMATICO INTEGRADO AOS PEDIDOS
+// NEO FOOD - INTERFACE FUNCIONAL DO CAIXA
 // ======================================================
+
+let historicoCaixaTela = [];
+let movimentacoesCaixaTela = [];
+let processandoCaixaTela = false;
+
+function escaparHTMLCaixa(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[caractere]);
+}
+
+function dataCaixaTela(valor) {
+    if (!valor) return "Data não informada";
+
+    const data = valor.toDate
+        ? valor.toDate()
+        : new Date(valor);
+
+    if (Number.isNaN(data.getTime())) {
+        return "Data não informada";
+    }
+
+    return data.toLocaleString("pt-BR");
+}
+
+async function atualizarPainelCaixaNeoFood() {
+    const area = document.getElementById("neo-food-caixa");
+
+    if (!area) return;
+
+    area.innerHTML = `
+        <div class="mensagem-vazia">
+            <i data-lucide="loader-circle"></i>
+            <p>Carregando informações do caixa...</p>
+        </div>
+    `;
+
+    lucide?.createIcons?.();
+
+    try {
+        const [caixa, historico, movimentacoes] = await Promise.all([
+            consultarCaixaGerencia(),
+            carregarHistoricoCaixaGerencia(),
+            carregarMovimentacoesCaixaGerencia()
+        ]);
+
+        historicoCaixaTela = historico || [];
+        movimentacoesCaixaTela = movimentacoes || [];
+
+        renderizarPainelCaixaNeoFood(caixa);
+
+    } catch (erro) {
+        console.error("Erro ao carregar caixa:", erro);
+
+        area.innerHTML = `
+            <div class="mensagem-vazia">
+                <i data-lucide="alert-circle"></i>
+                <h3>Não foi possível carregar o caixa</h3>
+                <p>${escaparHTMLCaixa(erro.message)}</p>
+                <button type="button" data-caixa-acao="atualizar">
+                    Tentar novamente
+                </button>
+            </div>
+        `;
+
+        lucide?.createIcons?.();
+    }
+}
+
+
+function renderizarPainelCaixaNeoFood(caixa) {
+    const area = document.getElementById("neo-food-caixa");
+
+    if (!area) return;
+
+    const aberto = caixa?.status === "aberto";
+
+    const inicial = Number(caixa?.valorInicial || 0);
+    const entradas = Number(caixa?.totalEntradas || 0);
+    const saidas = Number(caixa?.totalSaidas || 0);
+    const saldo = inicial + entradas - saidas;
+
+    const formatar = valor => moedaGerencia(valor);
+
+    const movimentosHTML = movimentacoesCaixaTela.length
+        ? movimentacoesCaixaTela.map(item => `
+            <tr>
+                <td>${escaparHTMLCaixa(dataCaixaTela(item.criadoEm))}</td>
+                <td>${escaparHTMLCaixa(item.tipo)}</td>
+                <td>${escaparHTMLCaixa(item.descricao)}</td>
+                <td>${escaparHTMLCaixa(item.funcionarioNome)}</td>
+                <td>${formatar(item.valor)}</td>
+            </tr>
+        `).join("")
+        : `
+            <tr>
+                <td colspan="5">Nenhuma movimentação registrada.</td>
+            </tr>
+        `;
+
+    const historicoHTML = historicoCaixaTela.length
+        ? historicoCaixaTela.map(item => `
+            <tr>
+                <td>${escaparHTMLCaixa(dataCaixaTela(item.fechadoEm))}</td>
+                <td>${formatar(item.valorInicial)}</td>
+                <td>${formatar(item.valorEsperado)}</td>
+                <td>${formatar(item.valorContado)}</td>
+                <td>${formatar(item.diferenca)}</td>
+            </tr>
+        `).join("")
+        : `
+            <tr>
+                <td colspan="5">Nenhum fechamento registrado.</td>
+            </tr>
+        `;
+
+    area.innerHTML = `
+        <div class="caixa-painel">
+
+            <div class="caixa-status">
+                <div>
+                    <span class="etiqueta-modulo">SITUAÇÃO DO CAIXA</span>
+                    <h3>
+                        ${aberto ? "Caixa aberto" : "Caixa fechado"}
+                    </h3>
+                </div>
+
+                <span class="caixa-badge ${aberto ? "aberto" : "fechado"}">
+                    <i data-lucide="${aberto ? "check-circle" : "lock"}"></i>
+                    ${aberto ? "Em operação" : "Encerrado"}
+                </span>
+            </div>
+
+            <div class="grade-indicadores">
+
+                <article class="card-indicador">
+                    <i data-lucide="wallet" class="indicador-icone"></i>
+                    <div>
+                        <p>Saldo disponível</p>
+                        <strong>${formatar(saldo)}</strong>
+                    </div>
+                </article>
+
+                <article class="card-indicador">
+                    <i data-lucide="trending-up" class="indicador-icone"></i>
+                    <div>
+                        <p>Total de entradas</p>
+                        <strong>${formatar(entradas)}</strong>
+                    </div>
+                </article>
+
+                <article class="card-indicador">
+                    <i data-lucide="trending-down" class="indicador-icone"></i>
+                    <div>
+                        <p>Total de saídas</p>
+                        <strong>${formatar(saidas)}</strong>
+                    </div>
+                </article>
+
+            </div>
+
+            ${
+                aberto
+                ? `
+                    <div class="caixa-formularios">
+
+                        <form id="form-caixa-movimento">
+                            <h3>
+                                <i data-lucide="arrow-left-right"></i>
+                                Nova movimentação
+                            </h3>
+
+                            <label for="caixa-tipo">Tipo de movimentação</label>
+                            <select id="caixa-tipo" required>
+                                <option value="suprimento">Suprimento (entrada)</option>
+                                <option value="sangria">Sangria (saída)</option>
+                            </select>
+
+                            <label for="caixa-valor">Valor (R$)</label>
+                            <input id="caixa-valor" type="number"
+                                min="0.01" step="0.01" required>
+
+                            <label for="caixa-descricao">Descrição</label>
+                            <input id="caixa-descricao" type="text"
+                                maxlength="200" required>
+
+                            <label for="caixa-forma-pagamento">Forma de pagamento</label>
+                            <select id="caixa-forma-pagamento">
+                                <option value="dinheiro">Dinheiro</option>
+                                <option value="pix">Pix</option>
+                                <option value="cartao">Cartão</option>
+                                <option value="outro">Outro</option>
+                            </select>
+
+                            <button type="submit">
+                                <i data-lucide="plus-circle"></i>
+                                Registrar movimentação
+                            </button>
+                        </form>
+
+                        <form id="form-caixa-fechamento">
+                            <h3>
+                                <i data-lucide="lock"></i>
+                                Fechar caixa
+                            </h3>
+
+                            <p>Saldo esperado: <strong>${formatar(saldo)}</strong></p>
+
+                            <label for="caixa-valor-contado">Valor contado (R$)</label>
+                            <input id="caixa-valor-contado" type="number"
+                                min="0" step="0.01" required>
+
+                            <label for="caixa-observacao-fechamento">Observação</label>
+                            <input id="caixa-observacao-fechamento"
+                                type="text" maxlength="300">
+
+                            <button type="submit" class="btn-caixa-fechar">
+                                <i data-lucide="lock-keyhole"></i>
+                                Confirmar fechamento
+                            </button>
+                        </form>
+
+                    </div>
+                `
+                : `
+                    <form id="form-caixa-abertura" class="caixa-abertura">
+                        <h3>
+                            <i data-lucide="unlock"></i>
+                            Abrir novo caixa
+                        </h3>
+
+                        <p>Informe o valor disponível no início da operação.</p>
+
+                        <label for="caixa-valor-inicial">Valor inicial (R$)</label>
+                        <input id="caixa-valor-inicial" type="number"
+                            min="0" step="0.01" required>
+
+                        <label for="caixa-observacao-abertura">Observação</label>
+                        <input id="caixa-observacao-abertura"
+                            type="text" maxlength="300">
+
+                        <button type="submit">
+                            <i data-lucide="unlock"></i>
+                            Abrir caixa
+                        </button>
+                    </form>
+                `
+            }
+
+            <div class="caixa-tabela">
+                <h3>
+                    <i data-lucide="history"></i>
+                    Movimentações recentes
+                </h3>
+
+                <div class="tabela-responsiva">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Tipo</th>
+                                <th>Descrição</th>
+                                <th>Responsável</th>
+                                <th>Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>${movimentosHTML}</tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="caixa-tabela">
+                <h3>
+                    <i data-lucide="archive"></i>
+                    Histórico de fechamentos
+                </h3>
+
+                <div class="tabela-responsiva">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Valor inicial</th>
+                                <th>Esperado</th>
+                                <th>Contado</th>
+                                <th>Diferença</th>
+                            </tr>
+                        </thead>
+                        <tbody>${historicoHTML}</tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    `;
+
+    const saldoTopo = document.getElementById("caixa-saldo");
+    const entradasTopo = document.getElementById("caixa-entradas");
+    const saidasTopo = document.getElementById("caixa-saidas");
+
+    if (saldoTopo) saldoTopo.textContent = formatar(saldo);
+    if (entradasTopo) entradasTopo.textContent = formatar(entradas);
+    if (saidasTopo) saidasTopo.textContent = formatar(saidas);
+
+    lucide?.createIcons?.();
+}
+
+
+// ======================================================
+// EVENTOS DOS FORMULÁRIOS DO CAIXA
+// ======================================================
+
+document.addEventListener("submit", async evento => {
+    const formulario = evento.target;
+
+    if (![
+        "form-caixa-abertura",
+        "form-caixa-movimento",
+        "form-caixa-fechamento"
+    ].includes(formulario.id)) return;
+
+    evento.preventDefault();
+
+    if (processandoCaixaTela) return;
+
+    processandoCaixaTela = true;
+
+    const botao = formulario.querySelector(
+        'button[type="submit"]'
+    );
+
+    if (botao) botao.disabled = true;
+
+    try {
+        if (formulario.id === "form-caixa-abertura") {
+            const valor = document.getElementById(
+                "caixa-valor-inicial"
+            ).value;
+
+            const observacao = document.getElementById(
+                "caixa-observacao-abertura"
+            ).value.trim();
+
+            await abrirCaixaGerencia(valor, observacao);
+
+            alert("Caixa aberto com sucesso!");
+        }
+
+        if (formulario.id === "form-caixa-movimento") {
+            const tipo = document.getElementById("caixa-tipo").value;
+            const valor = document.getElementById("caixa-valor").value;
+            const descricao = document.getElementById("caixa-descricao").value.trim();
+            const forma = document.getElementById("caixa-forma-pagamento").value;
+
+            await movimentarCaixaGerencia(
+                tipo,
+                valor,
+                descricao,
+                forma
+            );
+
+            alert("Movimentação registrada com sucesso!");
+        }
+
+        if (formulario.id === "form-caixa-fechamento") {
+            const valor = document.getElementById(
+                "caixa-valor-contado"
+            ).value;
+
+            const observacao = document.getElementById(
+                "caixa-observacao-fechamento"
+            ).value.trim();
+
+            if (!confirm("Confirma o fechamento deste caixa?")) {
+                return;
+            }
+
+            const resultado = await fecharCaixaGerencia(
+                valor,
+                observacao
+            );
+
+            alert(
+                "Caixa fechado!\n" +
+                "Valor esperado: " + moedaGerencia(resultado.valorEsperado) + "\n" +
+                "Valor contado: " + moedaGerencia(resultado.valorContado) + "\n" +
+                "Diferença: " + moedaGerencia(resultado.diferenca)
+            );
+        }
+
+        await atualizarPainelCaixaNeoFood();
+
+    } catch (erro) {
+        console.error("Erro na operação do caixa:", erro);
+        alert(erro.message || "Não foi possível concluir a operação.");
+
+    } finally {
+        processandoCaixaTela = false;
+    }
+});
+
+
+// Atualizar painel manualmente
+document.addEventListener("click", evento => {
+    const botao = evento.target.closest(
+        '[data-caixa-acao="atualizar"]'
+    );
+
+    if (botao) atualizarPainelCaixaNeoFood();
+});
+
+
+// Inicializar após autenticação
+document.addEventListener(
+    "neofood:autenticado",
+    atualizarPainelCaixaNeoFood
+);
+
+document.addEventListener(
+    "neofood:desconectado",
+    () => {
+        historicoCaixaTela = [];
+        movimentacoesCaixaTela = [];
+    }
+);
+
+console.log("Neo Food - Interface funcional do Caixa carregada.");
+
+
+/* =====================================================
+   NEO FOOD - MODULO ESTOQUE
+   CADASTRO, ENTRADAS, SAIDAS E ALERTAS
+===================================================== */
+
+let processandoEstoqueTela = false;
+
+function escaparHTMLEstoque(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caractere]);
+}
+
+function formatarQuantidadeEstoque(valor) {
+    return Number(valor || 0).toLocaleString("pt-BR", {
+        maximumFractionDigits: 3
+    });
+}
+
+function classificarEstoqueIngrediente(ingrediente) {
+    const quantidade = Number(ingrediente.quantidade || 0);
+    const minimo = Number(ingrediente.estoqueMinimo || 0);
+
+    if (quantidade <= 0) return "zerado";
+    if (quantidade <= minimo) return "baixo";
+    return "normal";
+}
+
+function atualizarPainelEstoqueNeoFood() {
+    const area = document.getElementById("neo-food-estoque");
+
+    if (!area) return;
+
+    renderizarPainelEstoqueNeoFood();
+}
+
+function renderizarPainelEstoqueNeoFood() {
+    const area = document.getElementById("neo-food-estoque");
+
+    if (!area) return;
+
+    const ingredientes = NeoFoodGerencia.ingredientes || [];
+    const produtos = NeoFoodGerencia.produtos || [];
+
+    const ativos = ingredientes.filter(item => item.ativo !== false);
+
+    const estoqueBaixo = ativos.filter(item =>
+        classificarEstoqueIngrediente(item) === "baixo"
+    );
+
+    const estoqueZerado = ativos.filter(item =>
+        classificarEstoqueIngrediente(item) === "zerado"
+    );
+
+    area.innerHTML = `
+        <div class="estoque-painel">
+
+            <div class="estoque-cabecalho">
+                <div>
+                    <h2>Controle de estoque</h2>
+                    <p>Acompanhe ingredientes, entradas e saídas.</p>
+                </div>
+
+                <button type="button"
+                    class="botao-secundario"
+                    data-estoque-acao="atualizar">
+                    <i data-lucide="refresh-cw"></i>
+                    Atualizar
+                </button>
+            </div>
+
+            <div class="estoque-indicadores">
+
+                <article class="estoque-indicador">
+                    <i data-lucide="package"></i>
+                    <span>Ingredientes cadastrados</span>
+                    <strong>${ativos.length}</strong>
+                </article>
+
+                <article class="estoque-indicador">
+                    <i data-lucide="alert-triangle"></i>
+                    <span>Estoque baixo</span>
+                    <strong>${estoqueBaixo.length}</strong>
+                </article>
+
+                <article class="estoque-indicador">
+                    <i data-lucide="package-x"></i>
+                    <span>Estoque zerado</span>
+                    <strong>${estoqueZerado.length}</strong>
+                </article>
+
+                <article class="estoque-indicador">
+                    <i data-lucide="utensils"></i>
+                    <span>Produtos cadastrados</span>
+                    <strong>${produtos.filter(item => item.ativo !== false).length}</strong>
+                </article>
+
+            </div>
+
+            <div class="estoque-bloco">
+
+                <div class="estoque-titulo">
+                    <div>
+                        <h3>Cadastrar ingrediente</h3>
+                        <p>Adicione um novo item ao estoque.</p>
+                    </div>
+                    <i data-lucide="plus-circle"></i>
+                </div>
+
+                <form id="form-cadastrar-ingrediente" class="estoque-formulario">
+
+                    <label>
+                        Nome do ingrediente
+                        <input name="nome" type="text"
+                            placeholder="Ex.: Carne bovina"
+                            required>
+                    </label>
+
+                    <label>
+                        Unidade
+                        <select name="unidade" required>
+                            <option value="kg">Quilograma (kg)</option>
+                            <option value="g">Grama (g)</option>
+                            <option value="l">Litro (l)</option>
+                            <option value="ml">Mililitro (ml)</option>
+                            <option value="un">Unidade (un)</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Quantidade inicial
+                        <input name="quantidade" type="number"
+                            min="0" step="0.001" value="0" required>
+                    </label>
+
+                    <label>
+                        Estoque mínimo
+                        <input name="estoqueMinimo" type="number"
+                            min="0" step="0.001" value="0" required>
+                    </label>
+
+                    <label>
+                        Custo unitário (R$)
+                        <input name="custoUnitario" type="number"
+                            min="0" step="0.01" value="0">
+                    </label>
+
+                    <button type="submit" class="botao-primario">
+                        <i data-lucide="save"></i>
+                        Cadastrar ingrediente
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="estoque-bloco">
+
+                <div class="estoque-titulo">
+                    <div>
+                        <h3>Ingredientes cadastrados</h3>
+                        <p>Consulte o saldo e faça movimentações.</p>
+                    </div>
+                    <i data-lucide="clipboard-list"></i>
+                </div>
+
+                ${
+                    ativos.length
+                    ? `
+                        <div class="estoque-lista">
+
+                            ${ativos.map(ingrediente => {
+                                const situacao = classificarEstoqueIngrediente(ingrediente);
+
+                                const status = situacao === "zerado"
+                                    ? "Sem estoque"
+                                    : situacao === "baixo"
+                                        ? "Estoque baixo"
+                                        : "Estoque normal";
+
+                                return `
+                                    <article class="estoque-item">
+
+                                        <div class="estoque-item-info">
+                                            <strong>${escaparHTMLEstoque(ingrediente.nome)}</strong>
+                                            <span>
+                                                Mínimo:
+                                                ${formatarQuantidadeEstoque(ingrediente.estoqueMinimo)}
+                                                ${escaparHTMLEstoque(ingrediente.unidade)}
+                                            </span>
+                                        </div>
+
+                                        <div class="estoque-item-saldo">
+                                            <strong>
+                                                ${formatarQuantidadeEstoque(ingrediente.quantidade)}
+                                                ${escaparHTMLEstoque(ingrediente.unidade)}
+                                            </strong>
+                                            <span class="estoque-status ${situacao}">
+                                                ${status}
+                                            </span>
+                                        </div>
+
+                                        <form class="estoque-movimento"
+                                            data-estoque-form="movimento"
+                                            data-ingrediente-id="${escaparHTMLEstoque(ingrediente.id)}">
+
+                                            <input name="quantidade"
+                                                type="number"
+                                                min="0.001"
+                                                step="0.001"
+                                                placeholder="Quantidade"
+                                                required>
+
+                                            <input name="motivo"
+                                                type="text"
+                                                placeholder="Motivo da movimentação"
+                                                required>
+
+                                            <button type="submit"
+                                                data-tipo="entrada"
+                                                title="Registrar entrada">
+                                                <i data-lucide="plus"></i>
+                                                Entrada
+                                            </button>
+
+                                            <button type="submit"
+                                                data-tipo="saida"
+                                                title="Registrar saída">
+                                                <i data-lucide="minus"></i>
+                                                Saída
+                                            </button>
+
+                                        </form>
+
+                                    </article>
+                                `;
+                            }).join("")}
+
+                        </div>
+                    `
+                    : `
+                        <div class="estoque-vazio">
+                            <i data-lucide="package-open"></i>
+                            <p>Nenhum ingrediente cadastrado ainda.</p>
+                        </div>
+                    `
+                }
+
+            </div>
+
+            <div class="estoque-bloco">
+                <div class="estoque-titulo">
+                    <div>
+                        <h3>Produtos com controle de estoque</h3>
+                        <p>Produtos que possuem ficha técnica cadastrada.</p>
+                    </div>
+                    <i data-lucide="chef-hat"></i>
+                </div>
+
+                ${
+                    produtos.filter(item =>
+                        item.ativo !== false && item.controlaEstoque
+                    ).length
+                    ? `
+                        <div class="estoque-produtos">
+                            ${produtos
+                                .filter(item => item.ativo !== false && item.controlaEstoque)
+                                .map(produto => `
+                                    <div class="estoque-produto">
+                                        <div>
+                                            <strong>${escaparHTMLEstoque(produto.nome)}</strong>
+                                            <span>
+                                                ${(produto.fichaTecnica || []).length}
+                                                ingrediente(s) na ficha técnica
+                                            </span>
+                                        </div>
+                                        <span class="estoque-status normal">Controlado</span>
+                                    </div>
+                                `).join("")}
+                        </div>
+                    `
+                    : `
+                        <div class="estoque-vazio">
+                            <i data-lucide="clipboard-list"></i>
+                            <p>Nenhum produto com controle de estoque configurado.</p>
+                        </div>
+                    `
+                }
+            </div>
+
+        </div>
+    `;
+
+    window.lucide?.createIcons?.();
+}
+
+
+// CADASTRO DE INGREDIENTE
+document.addEventListener("submit", async evento => {
+    const formulario = evento.target.closest("#form-cadastrar-ingrediente");
+
+    if (formulario) {
+        evento.preventDefault();
+
+        if (processandoEstoqueTela) return;
+
+        const dados = Object.fromEntries(new FormData(formulario));
+
+        try {
+            processandoEstoqueTela = true;
+
+            await cadastrarIngredienteGerencia(dados);
+
+            alert("Ingrediente cadastrado com sucesso!");
+            formulario.reset();
+
+            atualizarPainelEstoqueNeoFood();
+
+        } catch (erro) {
+            console.error("Erro ao cadastrar ingrediente:", erro);
+            alert(erro.message || "Não foi possível cadastrar o ingrediente.");
+
+        } finally {
+            processandoEstoqueTela = false;
+        }
+
+        return;
+    }
+
+    // ENTRADA OU SAÍDA DE ESTOQUE
+    const movimento = evento.target.closest(
+        '[data-estoque-form="movimento"]'
+    );
+
+    if (!movimento) return;
+
+    evento.preventDefault();
+
+    if (processandoEstoqueTela) return;
+
+    const botao = evento.submitter;
+    const tipo = botao?.dataset.tipo;
+
+    if (!["entrada", "saida"].includes(tipo)) return;
+
+    const ingredienteId = movimento.dataset.ingredienteId;
+    const dados = Object.fromEntries(new FormData(movimento));
+
+    try {
+        processandoEstoqueTela = true;
+
+        if (tipo === "entrada") {
+            await registrarEntradaEstoqueGerencia(
+                ingredienteId,
+                dados.quantidade,
+                dados.motivo
+            );
+        } else {
+            await registrarSaidaEstoqueGerencia(
+                ingredienteId,
+                dados.quantidade,
+                dados.motivo
+            );
+        }
+
+        alert(
+            tipo === "entrada"
+                ? "Entrada registrada com sucesso!"
+                : "Saída registrada com sucesso!"
+        );
+
+        atualizarPainelEstoqueNeoFood();
+
+    } catch (erro) {
+        console.error("Erro na movimentação do estoque:", erro);
+        alert(erro.message || "Não foi possível registrar a movimentação.");
+
+    } finally {
+        processandoEstoqueTela = false;
+    }
+});
+
+
+// BOTÃO ATUALIZAR
+document.addEventListener("click", evento => {
+    const botao = evento.target.closest(
+        '[data-estoque-acao="atualizar"]'
+    );
+
+    if (botao) {
+        atualizarPainelEstoqueNeoFood();
+    }
+});
+
+
+// ATUALIZAÇÃO AUTOMÁTICA QUANDO O FIREBASE MUDAR
+document.addEventListener("neofood:gerencia-atualizada", () => {
+    atualizarPainelEstoqueNeoFood();
+});
+
+document.addEventListener("neofood:autenticado", () => {
+    atualizarPainelEstoqueNeoFood();
+});
+
+document.addEventListener("neofood:desconectado", () => {
+    const area = document.getElementById("neo-food-estoque");
+
+    if (area) area.innerHTML = "";
+
+    processandoEstoqueTela = false;
+});
+
+console.log("Neo Food - módulo de Estoque carregado.");
+
+// ESTOQUE AUTOMATICO INTEGRADO AOS PEDIDOS
+
 
 
 // ======================================================
