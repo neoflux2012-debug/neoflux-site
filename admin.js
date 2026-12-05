@@ -9,6 +9,8 @@ import {
 import {
     getFirestore,
     collection,
+    query,
+    where,
     getDocs,
     doc,
     updateDoc,
@@ -1594,6 +1596,24 @@ async function carregarPagamentosPlanosAdmin() {
         if(!confirm(`Confirmar que recebeu ${valor} e ativar o plano ${p.plano}?`))return;
         approve.disabled=true;
         try{
+          if (p.tipo === 'neoflux_store') {
+            const userSnap=await getDoc(doc(db,'usuarios',p.uid));
+            if(!userSnap.exists()) throw new Error('Cadastro do cliente não encontrado.');
+            const userData=userSnap.data()||{};
+            let subsiteId=String(p.subsiteId||userData.subsiteId||userData.idSubsite||'');
+            if(!subsiteId){const subs=await getDocs(query(collection(db,'subsites'),where('idDono','==',p.uid)));if(!subs.empty)subsiteId=subs.docs[0].id;}
+            let slug='';
+            if(subsiteId){const cfg=await getDoc(doc(db,'neofluxStoreConfig',subsiteId));if(cfg.exists())slug=String(cfg.data().slug||'');if(!slug)slug='loja-'+subsiteId;}
+            const inicio=new Date();
+            const vence=new Date(inicio.getTime()+30*24*60*60*1000);
+            await setDoc(doc(db,'neoflux_store_assinaturas',p.uid),{uid:p.uid,email:p.email||userData.email||'',nomeCliente:p.nomeCliente||userData.nome||'Cliente',status:'ativo',bloqueadoPermanentemente:false,subsiteId,slug,siteUrl:slug?`./store.html?loja=${encodeURIComponent(slug)}`:'',inicioEm:inicio.toISOString(),venceEm:vence.toISOString(),diasContratados:30,valor:99.99,pagamentoId:p.id,aprovadoEm:inicio.toISOString(),aprovadoPor:auth.currentUser?.email||''},{merge:true});
+            if(subsiteId){await setDoc(doc(db,'neofluxStoreConfig',subsiteId),{assinaturaStoreAtiva:true,assinaturaStoreVenceEm:vence.toISOString(),bloqueadoPermanentemente:false},{merge:true});}
+            await updateDoc(doc(db,'pagamentos_planos',p.id),{status:'aprovado',aprovadoEm:inicio.toISOString(),aprovadoPor:auth.currentUser?.email||''});
+            alert('Pagamento do NeoFlux Store aprovado. O site foi ativado por 30 dias.');
+            await carregarPagamentosPlanosAdmin();
+            await carregarGestaoNeoFluxStoreAdmin();
+            return;
+          }
           const hoje=new Date(); hoje.setHours(0,0,0,0);
           const atualSnap=await getDoc(doc(db,'usuarios',p.uid));
           if(!atualSnap.exists()) throw new Error('Não foi encontrado o cadastro do cliente.');
@@ -1605,6 +1625,15 @@ async function carregarPagamentosPlanosAdmin() {
           }
           const [ano,mes,dia]=vencimento.split('-').map(Number);
           await updateDoc(doc(db,'usuarios',p.uid),{statusPagamento:'ativo',assinaturaJaAtivada:true,primeiraAssinaturaAtivaEm:new Date(),planoPreferido:String(p.plano||'start'),vencimento,vencimentoEm:new Date(ano,mes-1,dia,23,59,59,999)});
+          if (p.adicionalNeoFluxStore === true) {
+            const inicioStore=new Date(), venceStore=new Date(inicioStore.getTime()+30*24*60*60*1000);
+            let sidStore=String(p.subsiteId||atual.subsiteId||atual.idSubsite||'');
+            if(!sidStore){const subsStore=await getDocs(query(collection(db,'subsites'),where('idDono','==',p.uid)));if(!subsStore.empty)sidStore=subsStore.docs[0].id;}
+            let slugStore='';
+            if(sidStore){const cfgStore=await getDoc(doc(db,'neofluxStoreConfig',sidStore));if(cfgStore.exists())slugStore=String(cfgStore.data().slug||'');if(!slugStore)slugStore='loja-'+sidStore;}
+            await setDoc(doc(db,'neoflux_store_assinaturas',p.uid),{uid:p.uid,email:p.email||atual.email||'',nomeCliente:p.nomeCliente||atual.nome||'Cliente',status:'ativo',bloqueadoPermanentemente:false,subsiteId:sidStore,slug:slugStore,siteUrl:slugStore?`./store.html?loja=${encodeURIComponent(slugStore)}`:'',inicioEm:inicioStore.toISOString(),venceEm:venceStore.toISOString(),diasContratados:30,valor:99.99,pagamentoId:p.id,aprovadoEm:inicioStore.toISOString(),aprovadoPor:auth.currentUser?.email||''},{merge:true});
+            if(sidStore){await setDoc(doc(db,'neofluxStoreConfig',sidStore),{assinaturaStoreAtiva:true,assinaturaStoreVenceEm:venceStore.toISOString(),bloqueadoPermanentemente:false},{merge:true});}
+          }
           await updateDoc(doc(db,'pagamentos_planos',p.id),{status:'aprovado',aprovadoEm:new Date().toISOString(),aprovadoPor:auth.currentUser?.email||''});
           alert('Pagamento aprovado e plano ativado.'); await carregarPagamentosPlanosAdmin();
         }catch(e){console.error(e);alert('Não foi possível aprovar: '+e.message);approve.disabled=false;}
@@ -1625,6 +1654,37 @@ async function carregarPagamentosPlanosAdmin() {
   }
 }
 document.getElementById('neo-admin-atualizar-pagamentos')?.addEventListener('click',carregarPagamentosPlanosAdmin);
+document.getElementById('neo-store-admin-atualizar')?.addEventListener('click',carregarGestaoNeoFluxStoreAdmin);
+
+// Gestão administrativa das assinaturas NeoFlux Store.
+async function carregarGestaoNeoFluxStoreAdmin(){
+ const box=document.getElementById('neo-store-admin-lista'); if(!box)return;
+ box.textContent='Carregando sites...';
+ try{
+  const snap=await getDocs(collection(db,'neoflux_store_assinaturas'));
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const paySnap=await getDocs(collection(db,'pagamentos_planos'));
+  const pendentes=paySnap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.tipo==='neoflux_store'&&p.status==='pendente').map(p=>({...p,status:'pendente',uid:p.uid}));
+  pendentes.forEach(p=>{const idx=rows.findIndex(x=>(x.uid||x.id)===p.uid);if(idx>=0)rows[idx]={...rows[idx],status:'pendente',pendingPaymentId:p.id};else rows.push(p);});
+  rows.sort((a,b)=>String(a.nomeCliente||'').localeCompare(String(b.nomeCliente||''),'pt-BR'));
+  box.replaceChildren();
+  if(!rows.length){box.textContent='Nenhum site contratado até o momento.';return;}
+  for(const item of rows){
+   const card=document.createElement('article');card.style.cssText='padding:16px;margin:12px 0;border:1px solid #343b4b;border-radius:12px;background:#171a23;color:#fff';
+   const fim=item.venceEm?new Date(item.venceEm):null;const restante=fim&&!Number.isNaN(fim.getTime())?Math.max(0,Math.ceil((fim-Date.now())/86400000)):null;
+   const estado=item.bloqueadoPermanentemente?'BLOQUEADO PERMANENTEMENTE':item.status==='ativo'&&restante>0?'ATIVO':item.status==='pendente'?'PENDENTE':'VENCIDO / INATIVO';
+   const info=document.createElement('div');info.style.lineHeight='1.8';info.textContent=`Cliente: ${item.nomeCliente||'—'} | E-mail: ${item.email||'—'} | UID: ${item.uid||item.id} | Status: ${estado} | Vencimento: ${fim&&!Number.isNaN(fim.getTime())?fim.toLocaleString('pt-BR'):'—'} | Tempo restante: ${restante===null?'—':restante+' dia(s)'} | Subsite: ${item.subsiteId||'—'}`;
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
+   if(item.status==='pendente'){const pending=document.createElement('strong');pending.textContent='Pagamento pendente de aprovação — confira em Pagamentos de planos';pending.style.color='#ffc66d';actions.append(pending);}
+   if(item.slug||item.siteUrl){const open=document.createElement('button');open.className='botao-principal';open.textContent='Abrir site';open.addEventListener('click',()=>window.open(item.siteUrl||`./store.html?loja=${encodeURIComponent(item.slug)}`,'_blank','noopener'));actions.append(open);}
+   if(item.status!=='pendente' && !item.bloqueadoPermanentemente){const block=document.createElement('button');block.className='botao-principal';block.style.background='#8b2635';block.textContent='Bloquear permanentemente';block.addEventListener('click',async()=>{const motivo=prompt('Motivo do bloqueio permanente (obrigatório):');if(!motivo||!motivo.trim())return alert('Informe o motivo do bloqueio.');if(!confirm(`Bloquear permanentemente o site de ${item.nomeCliente||item.email}? O site ficará fora do ar.`))return;try{await updateDoc(doc(db,'neoflux_store_assinaturas',item.id),{status:'bloqueado',bloqueadoPermanentemente:true,motivoBloqueio:motivo.trim(),bloqueadoEm:new Date().toISOString(),bloqueadoPor:auth.currentUser?.email||''});if(item.subsiteId){await setDoc(doc(db,'neofluxStoreConfig',item.subsiteId),{assinaturaStoreAtiva:false,bloqueadoPermanentemente:true,publicada:false},{merge:true});}await carregarGestaoNeoFluxStoreAdmin();}catch(e){alert('Não foi possível bloquear: '+e.message);}});actions.append(block);}
+   else {const tag=document.createElement('strong');tag.textContent='Bloqueio permanente aplicado';tag.style.color='#ff8b8b';actions.append(tag);}
+   card.append(info,actions);box.append(card);
+  }
+ }catch(e){console.error(e);box.textContent='Não foi possível carregar a gestão do NeoFlux Store. Verifique as regras do Firestore.';}
+}
+
+
 
 
 // ==========================================
@@ -1757,6 +1817,7 @@ onAuthStateChanged(auth, user => {
         if (pixSection) pixSection.hidden = false;
         carregarClientes();
         carregarPagamentosPlanosAdmin();
+        carregarGestaoNeoFluxStoreAdmin();
         carregarMarketplaceAdmin();
         carregarPrecosAdmin();
         foodAdminListar();
