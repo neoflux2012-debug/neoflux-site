@@ -3322,17 +3322,22 @@ onAuthStateChanged(auth, async (user) => {
         // sem exigir uma segunda assinatura. A autorização é revalidada no Firestore.
         let sessaoFuncionario = null;
         try { sessaoFuncionario = JSON.parse(sessionStorage.getItem('neoFluxEmployeeSession') || 'null'); } catch (_) {}
-        if (sessaoFuncionario && sessaoFuncionario.uid === user.uid) {
+
+        // Detecta funcionário pelo UID autenticado, mesmo se a sessão temporária
+        // do navegador não estiver disponível ao abrir o index.html.
+        let cadastroFuncionario = null;
+        try {
             const equipeSnap = await getDocs(query(collection(db, 'funcionarios'), where('uid', '==', user.uid)));
-            // O vínculo confiável é o registro retornado pelo Firestore para o UID
-            // autenticado do funcionário. Não compare com ownerUid salvo no sessionStorage,
-            // pois esse valor pode estar desatualizado após alterações no cadastro.
-            const cadastroFuncionario = equipeSnap.docs.map(d => ({ id: d.id, ...d.data() }))
-                .find(f => f.ownerUid && f.bloqueado !== true);
-            if (!cadastroFuncionario || cadastroFuncionario.bloqueado === true) {
+            cadastroFuncionario = equipeSnap.docs.map(d => ({ id: d.id, ...d.data() })).find(f => Boolean(f.ownerUid));
+        } catch (erroConsultaEquipe) {
+            console.warn('Não foi possível verificar o vínculo de funcionário:', erroConsultaEquipe);
+        }
+
+        if (cadastroFuncionario) {
+            if (cadastroFuncionario.bloqueado === true) {
                 sessionStorage.removeItem('neoFluxEmployeeSession');
                 await signOut(auth);
-                alert('O acesso de funcionário não está ativo ou não está vinculado à conta correta. Peça ao proprietário para revisar seu cadastro.');
+                alert('O acesso deste funcionário está bloqueado. Peça ao proprietário para revisar o cadastro.');
                 mostrarTela('tela-login');
                 return;
             }
@@ -3345,7 +3350,9 @@ onAuthStateChanged(auth, async (user) => {
             }
             const perfilDonoSnap = await getDoc(doc(db, 'usuarios', cadastroFuncionario.ownerUid));
             const perfilDono = perfilDonoSnap.exists() ? (perfilDonoSnap.data() || {}) : {};
-            const planoDonoAtivo = perfilDono.statusPagamento === 'ativo' || perfilDono.planoAtivo === true || perfilDono.assinaturaAtiva === true;
+            const fimTrialDono = neoTrialDataComoDate(perfilDono.trialEndsAt);
+            const trialDonoAtivo = perfilDono.statusPagamento === 'trial' && fimTrialDono && fimTrialDono.getTime() > Date.now();
+            const planoDonoAtivo = perfilDono.statusPagamento === 'ativo' || perfilDono.planoAtivo === true || perfilDono.assinaturaAtiva === true || trialDonoAtivo;
             if (!planoDonoAtivo) {
                 sessionStorage.removeItem('neoFluxEmployeeSession');
                 await signOut(auth);
