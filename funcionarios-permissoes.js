@@ -8,7 +8,8 @@ const modulos = ["PDV","Clientes","Financeiro","Estoque","Entregas/retiradas","M
 const perfis = ["Proprietário","Administrador","Gerente","Vendedor","Financeiro","Estoquista","Motorista","Decorador","Atendente"];
 let ownerUid = null, membros = [];
 const section = $("nf-equipe");
-const btnAbrir = $("nf-equipe-abrir");
+const btnAbrir = $("btn-abrir-funcionarios");
+const btnAbrirDashboard = $("nf-equipe-abrir");
 const alertar = msg => { $("nf-equipe-alerta").textContent = msg; };
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderPermissoes(selected = []) {
@@ -38,17 +39,18 @@ function limpar() {
   $("nf-equipe-form").reset(); $("nf-equipe-id").value=""; $("nf-equipe-desconto").value="0";
   $("nf-equipe-email").disabled=false; $("nf-equipe-form-titulo").textContent="Adicionar funcionário"; renderPermissoes();
 }
-btnAbrir?.addEventListener("click", async () => {
+async function abrirEquipe() {
   if (!auth.currentUser) { alertar("Faça login para gerenciar a equipe."); return; }
   ownerUid = auth.currentUser.uid;
-  section.hidden=false;
-  $("festas-pdv").hidden=true;
-  const dash = $("festas-dashboard");
-  if (dash) dash.hidden=true;
+  section.hidden = false;
+  const pdv = $("festas-pdv"); if (pdv) pdv.hidden = true;
+  const dash = $("festas-dashboard"); if (dash) dash.hidden = true;
   renderPermissoes();
   try { await carregar(); alertar("Equipe carregada."); } catch(e) { alertar("Falha ao carregar. Verifique as regras do Firestore: "+e.message); }
   section.scrollIntoView({behavior:"smooth",block:"start"});
-});
+}
+btnAbrir?.addEventListener("click", abrirEquipe);
+btnAbrirDashboard?.addEventListener("click", abrirEquipe);
 $("nf-equipe-voltar")?.addEventListener("click",()=>{section.hidden=true; const dash=$("festas-dashboard"); if(dash) dash.hidden=false; $("festas-pdv").hidden=true; (dash||$("festas-pdv")).scrollIntoView({behavior:"smooth",block:"start"});});
 $("nf-equipe-limpar")?.addEventListener("click",limpar);
 $("nf-equipe-form")?.addEventListener("submit",async e=>{
