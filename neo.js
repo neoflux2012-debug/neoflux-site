@@ -3318,7 +3318,47 @@ onAuthStateChanged(auth, async (user) => {
 
     carregar(true);
     try {
-      
+        // Funcionário entra usando a conta do proprietário vinculada ao cadastro,
+        // sem exigir uma segunda assinatura. A autorização é revalidada no Firestore.
+        let sessaoFuncionario = null;
+        try { sessaoFuncionario = JSON.parse(sessionStorage.getItem('neoFluxEmployeeSession') || 'null'); } catch (_) {}
+        if (sessaoFuncionario && sessaoFuncionario.uid === user.uid) {
+            const equipeSnap = await getDocs(query(collection(db, 'funcionarios'), where('uid', '==', user.uid)));
+            const cadastroFuncionario = equipeSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .find(f => f.ownerUid && f.ownerUid === sessaoFuncionario.ownerUid);
+            if (!cadastroFuncionario || cadastroFuncionario.bloqueado === true) {
+                sessionStorage.removeItem('neoFluxEmployeeSession');
+                await signOut(auth);
+                alert('O acesso de funcionário não está ativo ou não está vinculado à conta correta. Peça ao proprietário para revisar seu cadastro.');
+                mostrarTela('tela-login');
+                return;
+            }
+            if (!Array.isArray(cadastroFuncionario.permissoes) || cadastroFuncionario.permissoes.length === 0) {
+                sessionStorage.removeItem('neoFluxEmployeeSession');
+                await signOut(auth);
+                alert('Seu cadastro não possui permissões liberadas. Fale com o proprietário.');
+                mostrarTela('tela-login');
+                return;
+            }
+            const perfilDonoSnap = await getDoc(doc(db, 'usuarios', cadastroFuncionario.ownerUid));
+            const perfilDono = perfilDonoSnap.exists() ? (perfilDonoSnap.data() || {}) : {};
+            const planoDonoAtivo = perfilDono.statusPagamento === 'ativo' || perfilDono.planoAtivo === true || perfilDono.assinaturaAtiva === true;
+            if (!planoDonoAtivo) {
+                sessionStorage.removeItem('neoFluxEmployeeSession');
+                await signOut(auth);
+                alert('A conta do proprietário não está ativa. O funcionário não precisa pagar um plano; peça ao proprietário para verificar a assinatura.');
+                mostrarTela('tela-login');
+                return;
+            }
+            // Atualiza as permissões a partir do registro confiável, não apenas do storage.
+            sessaoFuncionario = { uid: user.uid, ownerUid: cadastroFuncionario.ownerUid,
+                permissoes: cadastroFuncionario.permissoes, perfil: cadastroFuncionario.perfil || 'Atendente' };
+            sessionStorage.setItem('neoFluxEmployeeSession', JSON.stringify(sessaoFuncionario));
+            window.neoFluxEmployeeSession = sessaoFuncionario;
+            await carregarDadosCliente(cadastroFuncionario.ownerUid);
+            mostrarTela('tela-cliente');
+            return;
+        }
 
         const emailUsuario = String(user.email || '').trim().toLowerCase();
         const isAdmin = emailUsuario === 'neoflux2012@gmail.com';
