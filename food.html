@@ -1,0 +1,354 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Neo Food | Gestão Inteligente</title>
+
+    <meta name="description" content="Neo Food - Sistema inteligente de gestão para restaurantes.">
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- TELA DE LOGIN -->
+    <main id="tela-login" class="tela-login">
+
+        <section class="login-apresentacao">
+            <div class="login-marca">
+                <div class="marca-icone">
+                    <i class="fa-solid fa-utensils"></i>
+                </div>
+
+                <span>NEO <strong>FOOD</strong></span>
+            </div>
+
+            <div class="login-texto">
+                <span class="login-etiqueta">GESTÃO INTELIGENTE</span>
+
+                <h1>Seu restaurante.<br>
+                    Sob seu controle.</h1>
+
+                <p>
+                    Simplifique sua operação, acompanhe seus resultados
+                    e tenha tudo em um só lugar.
+                </p>
+            </div>
+
+            <div class="login-rodape">
+                Gestão inteligente para quem serve qualidade.
+            </div>
+        </section>
+
+        <section class="login-formulario-area">
+
+            <form id="form-login" class="login-formulario">
+
+                <div class="login-marca-mobile">
+                    <i class="fa-solid fa-utensils"></i>
+                    <span>NEO <strong>FOOD</strong></span>
+                </div>
+
+                <span class="form-etiqueta">BEM-VINDO DE VOLTA</span>
+
+                <h2>Acesse sua conta</h2>
+
+                <p>Entre com seus dados para continuar.</p>
+
+                <label for="login-email">E-mail</label>
+
+                <div class="campo-login">
+                    <i class="fa-regular fa-envelope"></i>
+
+                    <input
+                        type="email"
+                        id="login-email"
+                        placeholder="seuemail@exemplo.com"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+
+                <label for="login-senha">Senha</label>
+
+                <div class="campo-login">
+                    <i class="fa-solid fa-lock"></i>
+
+                    <input
+                        type="password"
+                        id="login-senha"
+                        placeholder="Digite sua senha"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <div id="login-erro" class="login-erro"></div>
+
+                <button type="submit" id="btn-login" class="btn-login">
+                    Entrar no Neo Food
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
+                <div class="login-seguranca">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    Ambiente seguro e protegido
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+
+    <!-- SISTEMA PRINCIPAL -->
+    <div id="neofood-app" class="neofood-app" hidden>
+
+        <!-- MENU LATERAL -->
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-marca">
+                <div class="marca-icone">
+                    <i class="fa-solid fa-utensils"></i>
+                </div>
+
+                <div>
+                    <strong>NEO FOOD</strong>
+                    <small>GESTÃO INTELIGENTE</small>
+                </div>
+            </div>
+
+            <div class="sidebar-estabelecimento">
+                <span>ESTABELECIMENTO</span>
+                <strong id="nome-estabelecimento">Meu restaurante</strong>
+            </div>
+
+            <nav class="menu-principal">
+
+                <span class="menu-titulo">PRINCIPAL</span>
+
+                <button type="button" class="menu-item ativo" data-modulo="inicio">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Visão geral</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="atendente">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Atendimento</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="cozinha">
+                    <i class="fa-solid fa-fire-burner"></i>
+                    <span>Cozinha</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="garcom">
+                    <i class="fa-solid fa-bell-concierge"></i>
+                    <span>Garçom</span>
+                </button>
+
+                <span class="menu-titulo">ADMINISTRAÇÃO</span>
+
+                <button type="button" class="menu-item" data-modulo="gerencia">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Gerência</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="caixa">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span>Caixa</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="estoque">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    <span>Estoque</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="qrcode">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>QR Code</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="relatorios">
+                    <i class="fa-solid fa-file-invoice"></i>
+                    <span>Relatórios</span>
+                </button>
+
+                <span class="menu-titulo">SISTEMA</span>
+
+                <button type="button" class="menu-item" data-modulo="funcionarios">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Funcionários</span>
+                </button>
+
+                <button type="button" class="menu-item" data-modulo="configuracoes">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Configurações</span>
+                </button>
+
+            </nav>
+
+            <div class="sidebar-plano">
+                <span>SEU PLANO</span>
+                <strong id="plano-estabelecimento">START</strong>
+                <small>Plano ativo</small>
+            </div>
+
+            <button type="button" id="btn-sair" class="btn-sair">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Sair da conta
+            </button>
+
+        </aside>
+
+
+        <!-- ÁREA PRINCIPAL -->
+        <main class="conteudo-principal">
+
+            <header class="topbar">
+
+                <button type="button" id="btn-menu-mobile" class="btn-menu-mobile">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+
+                <div class="topbar-titulo">
+                    <span>NEO FOOD</span>
+                    <h1 id="titulo-pagina">Visão geral</h1>
+                </div>
+
+                <div class="topbar-usuario">
+                    <div class="usuario-avatar">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+
+                    <div>
+                        <strong id="nome-usuario">Usuário</strong>
+                        <small id="cargo-usuario">Acesso ao sistema</small>
+                    </div>
+                </div>
+
+            </header>
+
+
+            <!-- VISÃO GERAL -->
+            <section id="modulo-inicio" class="modulo-tela">
+
+                <div class="boas-vindas">
+                    <div>
+                        <span>PAINEL PRINCIPAL</span>
+                        <h2>Bem-vindo ao Neo Food!</h2>
+                        <p>Gerencie seu restaurante em um só lugar.</p>
+                    </div>
+
+                    <div class="boas-vindas-icone">
+                        <i class="fa-solid fa-store"></i>
+                    </div>
+                </div>
+
+                <div class="inicio-indicadores">
+
+                    <article class="indicador-card">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                        <span>Vendas do dia</span>
+                        <strong id="resumo-vendas">R$ 0,00</strong>
+                    </article>
+
+                    <article class="indicador-card">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>Pedidos</span>
+                        <strong id="resumo-pedidos">0</strong>
+                    </article>
+
+                    <article class="indicador-card">
+                        <i class="fa-solid fa-clock"></i>
+                        <span>Em andamento</span>
+                        <strong id="resumo-andamento">0</strong>
+                    </article>
+
+                    <article class="indicador-card">
+                        <i class="fa-solid fa-box-open"></i>
+                        <span>Estoque</span>
+                        <strong id="resumo-estoque">0</strong>
+                    </article>
+
+                </div>
+
+                <div class="inicio-conteudo">
+                    <div class="painel-card">
+                        <h3>Atividade do restaurante</h3>
+                        <p>As informações da operação aparecerão aqui.</p>
+                    </div>
+
+                    <div class="painel-card">
+                        <h3>Acesso rápido</h3>
+                        <p>Escolha um módulo no menu lateral para começar.</p>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- MÓDULOS DO SISTEMA -->
+            <section id="modulo-atendente" class="modulo-tela" hidden>
+                <div id="neo-food-pedidos"></div>
+            </section>
+
+            <section id="modulo-cozinha" class="modulo-tela" hidden>
+                <div id="neo-food-cozinha"></div>
+            </section>
+
+            <section id="modulo-garcom" class="modulo-tela" hidden>
+                <div id="neo-food-garcom"></div>
+            </section>
+
+            <section id="modulo-gerencia" class="modulo-tela" hidden>
+                <div id="neo-food-gerencia"></div>
+            </section>
+
+            <section id="modulo-caixa" class="modulo-tela" hidden>
+                <div id="neo-food-caixa"></div>
+            </section>
+
+            <section id="modulo-estoque" class="modulo-tela" hidden>
+                <div id="neo-food-estoque"></div>
+            </section>
+
+            <section id="modulo-qrcode" class="modulo-tela" hidden>
+                <div id="nf-gerencia-qrcode"></div>
+                <div id="nf-resultado-qrcode"></div>
+            </section>
+
+            <section id="modulo-relatorios" class="modulo-tela" hidden>
+                <div id="neo-food-relatorios"></div>
+            </section>
+
+            <section id="modulo-funcionarios" class="modulo-tela" hidden>
+                <div id="neo-food-funcionarios"></div>
+            </section>
+
+            <section id="modulo-configuracoes" class="modulo-tela" hidden>
+                <div id="neo-food-configuracoes"></div>
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- JAVASCRIPT PRINCIPAL -->
+    <script type="module" src="food.js"></script>
+
+</body>
+</html>
