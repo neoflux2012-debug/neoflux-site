@@ -614,9 +614,39 @@
 </section>
 
 
-            <section id="modulo-estoque" class="modulo-tela" hidden>
-                <div id="neo-food-estoque"></div>
-            </section>
+           
+<!-- =========================================
+     NEO FOOD - MODULO ESTOQUE
+========================================= -->
+
+<section id="modulo-estoque" class="modulo-tela" hidden>
+
+    <div class="modulo-cabecalho">
+        <div>
+            <h2>
+                <i data-lucide="package"></i>
+                Controle de estoque
+            </h2>
+            <p>Gerencie ingredientes, quantidades e movimentações.</p>
+        </div>
+
+        <button type="button" data-estoque-acao="atualizar">
+            <i data-lucide="refresh-cw"></i>
+            Atualizar estoque
+        </button>
+    </div>
+
+    <div id="neo-food-estoque">
+
+        <div class="estoque-carregamento">
+            <i data-lucide="package-open"></i>
+            <p>Aguardando carregamento do estoque...</p>
+        </div>
+
+    </div>
+
+</section>
+
 
             <section id="modulo-qrcode" class="modulo-tela" hidden>
                 <div id="nf-gerencia-qrcode"></div>
@@ -627,13 +657,72 @@
                 <div id="neo-food-relatorios"></div>
             </section>
 
-            <section id="modulo-funcionarios" class="modulo-tela" hidden>
-                <div id="neo-food-funcionarios"></div>
-            </section>
+            
+<section id="modulo-funcionarios" class="modulo-tela" hidden>
 
-            <section id="modulo-configuracoes" class="modulo-tela" hidden>
-                <div id="neo-food-configuracoes"></div>
-            </section>
+    <div class="modulo-cabecalho">
+        <div>
+            <h2><i data-lucide="users"></i> Funcionários</h2>
+            <p>Gerencie sua equipe, cargos e acessos ao sistema.</p>
+        </div>
+    </div>
+
+    <div id="neo-food-funcionarios">
+
+        <div class="painel-modulo">
+
+            <div class="painel-modulo-cabecalho">
+                <i data-lucide="user-round-plus"></i>
+                <div>
+                    <h3>Equipe do estabelecimento</h3>
+                    <p>Cadastre e acompanhe os funcionários.</p>
+                </div>
+            </div>
+
+            <div class="estado-vazio">
+                <i data-lucide="users-round"></i>
+                <p>Os funcionários cadastrados aparecerão aqui.</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+           
+<section id="modulo-configuracoes" class="modulo-tela" hidden>
+
+    <div class="modulo-cabecalho">
+        <div>
+            <h2><i data-lucide="settings"></i> Configurações</h2>
+            <p>Personalize os dados e as preferências do restaurante.</p>
+        </div>
+    </div>
+
+    <div id="neo-food-configuracoes">
+
+        <div class="painel-modulo">
+
+            <div class="painel-modulo-cabecalho">
+                <i data-lucide="store"></i>
+                <div>
+                    <h3>Dados do estabelecimento</h3>
+                    <p>Informações gerais e preferências do sistema.</p>
+                </div>
+            </div>
+
+            <div class="estado-vazio">
+                <i data-lucide="sliders-horizontal"></i>
+                <p>As configurações serão carregadas aqui.</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
 
         </main>
 
