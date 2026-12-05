@@ -222,6 +222,12 @@ function atualizarIcones() {
 ========================================= */
 
 function abrirPagina(pageId) {
+
+    // Por enquanto, somente Funcionários ficará acessível.
+    if (pageId !== "funcionarios") {
+        pageId = "funcionarios";
+    }
+
     const pagina = $(pageId);
 
     if (!pagina || !pagina.classList.contains("page")) {
@@ -244,27 +250,13 @@ function abrirPagina(pageId) {
     const titulo = $("page-title");
 
     if (titulo) {
-        titulo.textContent = pageNames[pageId] || "Neo Food";
+        titulo.textContent = "Funcionários";
     }
 
-    history.replaceState(null, "", "#" + pageId);
+    history.replaceState(null, "", "#funcionarios");
 
     atualizarIcones();
 }
-
-document.querySelectorAll(".menu-item").forEach(item => {
-    item.addEventListener("click", event => {
-        event.preventDefault();
-        abrirPagina(item.dataset.page);
-    });
-});
-
-document.querySelectorAll(".quick-actions button").forEach(button => {
-    button.addEventListener("click", () => {
-        abrirPagina(button.dataset.page);
-    });
-});
-
 /* =========================================
    6. CATEGORIAS
 ========================================= */
@@ -3221,8 +3213,9 @@ onAuthStateChanged(auth, user => {
         $("painel-gerente").style.display = "none";
     }
 
-    if (!user) {
+       if (!user) {
         desconectarCardapio();
+        desconectarFuncionarios();
 
         produtos = [];
         categorias = [];
@@ -3253,23 +3246,15 @@ onAuthStateChanged(auth, user => {
         user.uid
     );
 
-    conectarCardapio();
+    conectarFuncionarios();
+});
 });
 
 /* =========================================
    18. INICIALIZAÇÃO
 ========================================= */
-
-const paginaInicial = location.hash.replace("#", "");
-
-const paginaValida =
-    $(paginaInicial) &&
-    $(paginaInicial).classList.contains("page");
-
-abrirPagina(
-    paginaValida ? paginaInicial : "inicio"
-);
+abrirPagina("funcionarios");
 
 atualizarIcones();
 
-console.log("Neo Food iniciado.");
+console.log("Neo Food iniciado na área de Funcionários.");
