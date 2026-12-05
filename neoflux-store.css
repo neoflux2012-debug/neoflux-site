@@ -33,3 +33,65 @@
 #neoflux-store-panel .nfs-footer code{flex:1;min-width:220px;overflow-wrap:anywhere}
 @media(max-width:850px){#neoflux-store-panel .nfs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#neoflux-store-panel .nfs-product{grid-template-columns:1fr 1fr}#neoflux-store-panel .nfs-product>div{grid-column:1/-1}}
 @media(max-width:560px){#neoflux-store-panel{width:calc(100% - 20px);padding:10px;margin:14px auto 28px;border-radius:15px}#neoflux-store-panel .nfs-head{padding:16px;align-items:flex-start}#neoflux-store-panel .nfs-form-grid{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}#neoflux-store-panel .nfs-kpis{gap:8px}#neoflux-store-panel .nfs-kpi{padding:12px}#neoflux-store-panel .nfs-tabs button{flex:1 1 100%;text-align:left}#neoflux-store-panel .nfs-pane{padding:14px}#neoflux-store-panel .nfs-product,#neoflux-store-panel .nfs-request{grid-template-columns:minmax(0,1fr)}#neoflux-store-panel .nfs-footer{align-items:flex-start;flex-direction:column}}
+
+
+/* PATCH v4 — painel administrativo Store: estilos isolados e prioridade contra CSS global */
+#neoflux-store-panel.nfs-panel{
+  display:block!important;position:relative!important;width:calc(100% - 32px)!important;max-width:1440px!important;
+  margin:24px auto 40px!important;padding:clamp(14px,2vw,28px)!important;overflow:visible!important;
+  color:#f5f7ff!important;background:radial-gradient(ellipse at 0 0,rgba(0,205,232,.12),transparent 38%),radial-gradient(ellipse at 100% 100%,rgba(121,55,238,.14),transparent 42%),#0b1020!important;
+  border:1px solid #29344d!important;border-radius:22px!important;box-shadow:0 18px 50px rgba(0,0,0,.22)!important;
+}
+#neoflux-store-panel[hidden],#neoflux-store-panel .nfs-pane[hidden]{display:none!important}
+#neoflux-store-panel,#neoflux-store-panel *{box-sizing:border-box}
+#neoflux-store-panel .nfs-head{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;gap:18px!important;flex-wrap:wrap!important;padding:clamp(18px,2.5vw,30px)!important;margin:0 0 16px!important;background:linear-gradient(120deg,#101c31,#17132d)!important;border:1px solid #28364f!important;border-radius:18px!important}
+#neoflux-store-panel .nfs-head h2{margin:5px 0!important;font-size:clamp(25px,3vw,34px)!important;font-weight:850!important;letter-spacing:-.035em!important;background:linear-gradient(90deg,#22c8f6,#9b63ff)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+#neoflux-store-panel .nfs-head p{margin:10px 0 0!important;color:#aab8ca!important;line-height:1.6!important}
+#neoflux-store-panel .nfs-status{display:block!important;margin:10px 0 16px!important;padding:12px 15px!important;background:#101a2c!important;border:1px solid #263650!important;border-radius:12px!important;color:#8deaff!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+#neoflux-store-panel .nfs-kpis{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;margin:15px 0 18px!important}
+#neoflux-store-panel .nfs-kpi{display:block!important;min-width:0!important;padding:18px!important;background:linear-gradient(145deg,#121f34,#121226)!important;border:1px solid #293a55!important;border-radius:15px!important;box-shadow:0 8px 24px #0002!important;color:#f5f7ff!important}
+#neoflux-store-panel .nfs-kpi small{display:block!important;color:#aab8ca!important;margin:0!important;font-size:12px!important}
+#neoflux-store-panel .nfs-kpi strong{display:block!important;margin-top:7px!important;font-size:clamp(23px,2.4vw,30px)!important;line-height:1.2!important;color:#fff!important}
+#neoflux-store-panel .nfs-tabs{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:7px!important;padding:6px!important;margin:18px 0!important;background:#080d19!important;border:1px solid #202b40!important;border-radius:13px!important}
+#neoflux-store-panel .nfs-tabs button{display:inline-flex!important;flex:0 1 auto!important;align-items:center!important;justify-content:center!important;min-height:42px!important;width:auto!important;margin:0!important;padding:10px 16px!important;border:1px solid #34425a!important;border-radius:9px!important;background:#202b42!important;color:#eaf2ff!important;font:600 13px/1.3 inherit!important;cursor:pointer!important}
+#neoflux-store-panel .nfs-tabs button.active{background:linear-gradient(100deg,#00c8e8,#7937ee)!important;border-color:transparent!important;color:#fff!important}
+#neoflux-store-panel .nfs-pane{display:block!important;min-width:0!important;margin:0 0 14px!important;padding:clamp(16px,2vw,26px)!important;background:rgba(13,20,35,.96)!important;border:1px solid #29364e!important;border-radius:16px!important;color:#f5f7ff!important}
+#neoflux-store-panel .nfs-pane[hidden]{display:none!important}
+#neoflux-store-panel .nfs-pane h3{margin:0 0 20px!important;color:#f5f7ff!important;font-size:21px!important;line-height:1.35!important}
+#neoflux-store-panel .nfs-pane h4{margin:20px 0 12px!important;color:#eaf2ff!important;font-size:15px!important}
+#neoflux-store-panel .nfs-form-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important;align-items:start!important}
+#neoflux-store-panel .nfs-form-grid label{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;margin:0!important;color:#dbe6f6!important;font-size:13px!important;font-weight:700!important;line-height:1.4!important}
+#neoflux-store-panel .nfs-form-grid input,#neoflux-store-panel .nfs-form-grid select,#neoflux-store-panel .nfs-form-grid textarea,#neoflux-store-panel .nfs-desc,#neoflux-store-panel .nfs-request select{display:block!important;width:100%!important;max-width:100%!important;min-height:44px!important;margin:0!important;padding:11px 13px!important;border:1px solid #34435d!important;border-radius:10px!important;background:#080e1a!important;color:#f5f7ff!important;font:inherit!important;box-shadow:inset 0 1px 2px #0003!important}
+#neoflux-store-panel .nfs-form-grid input[type=color]{height:44px!important;padding:4px!important}
+#neoflux-store-panel .nfs-check{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;margin:18px 0!important;color:#dbe6f6!important;font-size:14px!important}
+#neoflux-store-panel input[type=checkbox]{width:17px!important;height:17px!important;min-height:17px!important;accent-color:#7b4dff!important;flex:0 0 auto!important}
+#neoflux-store-panel button{max-width:100%!important;white-space:normal!important;line-height:1.35!important}
+#neoflux-store-panel .nfs-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:42px!important;width:auto!important;margin:0!important;padding:11px 16px!important;border:0!important;border-radius:10px!important;color:#fff!important;font-weight:800!important;background:linear-gradient(105deg,#04bde7,#7945f5)!important;box-shadow:0 6px 18px #5539bd22!important;cursor:pointer!important}
+#neoflux-store-panel .nfs-secondary{background:#202c42!important;border:1px solid #34425a!important}
+#neoflux-store-panel .nfs-product{display:grid!important;grid-template-columns:minmax(180px,1.4fr) auto auto minmax(190px,1fr)!important;align-items:center!important;gap:14px!important;padding:16px 0!important;border-bottom:1px solid #2a3950!important;color:#f5f7ff!important}
+#neoflux-store-panel .nfs-product small,#neoflux-store-panel .nfs-request small{display:block!important;color:#aab8ca!important;margin-top:6px!important;line-height:1.5!important}
+#neoflux-store-panel .nfs-request{display:grid!important;grid-template-columns:minmax(220px,1fr) minmax(145px,180px) auto!important;align-items:center!important;gap:12px!important;padding:16px!important;margin:12px 0!important;background:#101a2b!important;border:1px solid #29364e!important;border-radius:12px!important;color:#f5f7ff!important}
+#neoflux-store-panel .nfs-btn-small{padding:8px 12px!important}
+#neoflux-store-panel .nfs-footer{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important;padding:16px!important;margin-top:18px!important;background:#0a1220!important;border:1px solid #26344b!important;border-radius:13px!important;color:#9eb0c7!important}
+#neoflux-store-panel .nfs-footer code{flex:1 1 280px!important;min-width:0!important;overflow-wrap:anywhere!important;color:#80eaff!important}
+#neoflux-store-panel .nfs-muted{color:#aab8ca!important;line-height:1.6!important}
+@media(max-width:850px){
+ #neoflux-store-panel .nfs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #neoflux-store-panel .nfs-product{grid-template-columns:1fr 1fr!important}
+ #neoflux-store-panel .nfs-product>div{grid-column:1/-1!important}
+ #neoflux-store-panel .nfs-request{grid-template-columns:minmax(0,1fr) minmax(130px,180px)!important}
+ #neoflux-store-panel .nfs-request .nfs-btn{grid-column:1/-1!important;justify-self:start!important}
+}
+@media(max-width:560px){
+ #neoflux-store-panel{width:calc(100% - 20px)!important;padding:10px!important;margin:14px auto 28px!important;border-radius:15px!important}
+ #neoflux-store-panel .nfs-head{padding:16px!important;align-items:flex-start!important}
+ #neoflux-store-panel .nfs-kpis{gap:8px!important}
+ #neoflux-store-panel .nfs-kpi{padding:12px!important}
+ #neoflux-store-panel .nfs-tabs button{flex:1 1 100%!important;justify-content:flex-start!important;text-align:left!important}
+ #neoflux-store-panel .nfs-pane{padding:14px!important}
+ #neoflux-store-panel .nfs-form-grid{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}
+ #neoflux-store-panel .nfs-product,#neoflux-store-panel .nfs-request{grid-template-columns:minmax(0,1fr)!important}
+ #neoflux-store-panel .nfs-product>div,#neoflux-store-panel .nfs-request .nfs-btn{grid-column:auto!important}
+ #neoflux-store-panel .nfs-footer{align-items:stretch!important;flex-direction:column!important}
+ #neoflux-store-panel .nfs-footer .nfs-btn{align-self:flex-start!important}
+}
