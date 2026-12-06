@@ -7974,6 +7974,7 @@ async function registrarVendaAdicionalMesaGerencia(
 // PERMISSÕES, CARGOS E PLANOS
 // ============================================
 
+
 const NeoFoodPermissoes = {
     permissoesPadrao: {
         proprietario: [
@@ -8001,61 +8002,45 @@ const NeoFoodPermissoes = {
             "relatorios"
         ],
 
-        atendente: [
-            "atendente"
-        ],
-
-        cozinheiro: [
-            "cozinha"
-        ],
-
-        garcom: [
-            "garcom"
-        ],
-
-        caixa: [
-            "caixa",
-            "atendente"
-        ],
-
-        estoquista: [
-            "estoque"
-        ]
+        atendente: ["atendente"],
+        cozinheiro: ["cozinha"],
+        garcom: ["garcom"],
+        caixa: ["caixa", "atendente"],
+        estoquista: ["estoque"]
     },
 
- 
-planos: {
-    start: [
-        "atendente",
-        "cozinha",
-        "caixa",
-        "relatorios"
-    ],
+    planos: {
+        start: [
+            "atendente",
+            "cozinha",
+            "caixa",
+            "relatorios"
+        ],
 
-    pro: [
-        "atendente",
-        "cozinha",
-        "garcom",
-        "caixa",
-        "estoque",
-        "funcionarios",
-        "relatorios"
-    ],
+        pro: [
+            "atendente",
+            "cozinha",
+            "garcom",
+            "caixa",
+            "estoque",
+            "funcionarios",
+            "relatorios"
+        ],
 
-    elite: [
-        "gerencia",
-        "atendente",
-        "cozinha",
-        "garcom",
-        "caixa",
-        "financeiro",
-        "estoque",
-        "funcionarios",
-        "relatorios",
-        "configuracoes"
-    ]
-}
-
+        elite: [
+            "gerencia",
+            "atendente",
+            "cozinha",
+            "garcom",
+            "caixa",
+            "financeiro",
+            "estoque",
+            "funcionarios",
+            "relatorios",
+            "configuracoes"
+        ]
+    }
+};
 
 // Obtém o plano atual do estabelecimento
 function obterPlanoNeoFood() {
