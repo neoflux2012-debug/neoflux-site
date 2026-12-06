@@ -8204,6 +8204,70 @@ function usuarioEhProprietarioNeoFood() {
     return obterCargoNeoFood() === "proprietario";
 }
 
+
+// ============================================
+// NORMALIZAÇÃO, CARGOS, PLANOS E PERMISSÕES
+// ============================================
+
+// Normaliza textos para comparar cargos e planos
+function normalizarTextoNeoFood(valor) {
+    return String(valor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, "_");
+}
+
+// Obtém o cargo do usuário
+function obterCargoNeoFood() {
+    const usuario = obterUsuarioNeoFood();
+
+    if (!usuario) return null;
+
+    if (
+        usuario.tipo === "proprietario" ||
+        usuario.proprietario === true ||
+        normalizarTextoNeoFood(usuario.cargo) === "proprietario"
+    ) {
+        return "proprietario";
+    }
+
+    const cargos = Array.isArray(usuario.cargos)
+        ? usuario.cargos
+        : [usuario.cargo || usuario.funcao || ""];
+
+    const equivalencias = {
+        dono: "proprietario",
+        proprietario: "proprietario",
+        administrador: "gerente",
+        admin: "gerente",
+        chef: "cozinheiro",
+        garcom: "garcom",
+        atendente: "atendente",
+        cozinheiro: "cozinheiro",
+        caixa: "caixa",
+        estoquista: "estoquista",
+        estoque: "estoquista",
+        gerente: "gerente"
+    };
+
+    for (const cargo of cargos) {
+        const cargoNormalizado = normalizarTextoNeoFood(cargo);
+
+        if (equivalencias[cargoNormalizado]) {
+            return equivalencias[cargoNormalizado];
+        }
+    }
+
+    return null;
+}
+
+// Verifica se o usuário é proprietário
+function usuarioEhProprietarioNeoFood() {
+    return obterCargoNeoFood() === "proprietario";
+}
+
 // Obtém o plano atual do estabelecimento
 function obterPlanoNeoFood() {
     const plano =
@@ -8228,17 +8292,30 @@ function moduloLiberadoNoPlanoNeoFood(modulo) {
     );
 }
 
+// Verifica se o estabelecimento está ativo
+function estabelecimentoNeoFoodEstaAtivo() {
+    const estabelecimento = NeoFood?.estabelecimento;
+
+    if (!estabelecimento) return false;
+
+    const pagamentoStatus = normalizarTextoNeoFood(
+        estabelecimento.pagamentoStatus
+    );
+
+    return estabelecimento.ativo !== false &&
+        estabelecimento.bloqueado !== true &&
+        !["atrasado", "cancelado", "suspenso"].includes(
+            pagamentoStatus
+        );
+}
+
 // Verifica se o usuário tem permissão para acessar um módulo
 function usuarioPodeAcessarModuloNeoFood(modulo) {
     const usuario = obterUsuarioNeoFood();
 
-    if (!usuario) return false;
+    if (!usuario || usuario.ativo === false) return false;
 
-    if (usuario.ativo === false) return false;
-
-    if (!estabelecimentoNeoFoodEstaAtivo()) {
-        return false;
-    }
+    if (!estabelecimentoNeoFoodEstaAtivo()) return false;
 
     const cargo = obterCargoNeoFood();
 
@@ -8261,9 +8338,7 @@ function usuarioPodeAcessarModuloNeoFood(modulo) {
 
     if (!temPermissao) return false;
 
-    return moduloLiberadoNoPlanoNeoFood(
-        moduloNormalizado
-    );
+    return moduloLiberadoNoPlanoNeoFood(moduloNormalizado);
 }
 
 // Exige permissão antes de executar uma ação
@@ -8275,23 +8350,6 @@ function exigirPermissaoNeoFood(modulo) {
     }
 
     return true;
-}
-
-// Verifica se o estabelecimento está ativo
-function estabelecimentoNeoFoodEstaAtivo() {
-    const estabelecimento = NeoFood?.estabelecimento;
-
-    if (!estabelecimento) return false;
-
-    const pagamentoStatus = normalizarTextoNeoFood(
-        estabelecimento.pagamentoStatus
-    );
-
-    return estabelecimento.ativo !== false &&
-        estabelecimento.bloqueado !== true &&
-        !["atrasado", "cancelado", "suspenso"].includes(
-            pagamentoStatus
-        );
 }
 
 // Verifica se o estabelecimento pode utilizar o sistema
@@ -8312,7 +8370,6 @@ function validarAcessoModuloNeoFood(modulo) {
 
     return true;
 }
-
 
 // ============================================
 // NEO FOOD - PARTE 10
