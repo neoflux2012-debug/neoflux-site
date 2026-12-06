@@ -237,18 +237,23 @@ async function identificarUsuario(usuario) {
    7. MONITORAMENTO DA AUTENTICAÇÃO
 ===================================================== */
 
-onAuthStateChanged(auth, async usuario => {
 
+/* =====================================================
+   7. MONITORAMENTO DA AUTENTICAÇÃO
+===================================================== */
+
+onAuthStateChanged(auth, usuario => {
     NeoFood.usuario = usuario;
     NeoFood.autenticado = !!usuario;
 
-    NeoFood.estabelecimento = null;
-    NeoFood.assinatura = null;
-    NeoFood.funcionario = null;
-
     mostrarCarregamento(false);
+    limparErro();
 
     if (!usuario) {
+        NeoFood.estabelecimento = null;
+        NeoFood.assinatura = null;
+        NeoFood.funcionario = null;
+
         console.log("Neo Food aguardando login.");
 
         document.dispatchEvent(
@@ -258,141 +263,18 @@ onAuthStateChanged(auth, async usuario => {
         return;
     }
 
-    try {
-        console.log(
-            "Usuário reconhecido pelo Firebase:",
-            usuario.uid
-        );
-
-     const cadastro = await identificarUsuario(usuario);
-
-if (!cadastro) {
-    throw new Error(
-        "Seu cadastro não foi encontrado na coleção usuarios."
+    console.log(
+        "Login confirmado pelo Firebase Authentication:",
+        usuario.uid
     );
-}
 
-NeoFood.cadastro = cadastro;
-NeoFood.perfil = cadastro;
-
-// Procura o vínculo do usuário com o estabelecimento.
-const estabelecimentoVinculado =
-    cadastro.estabelecimentoUid ||
-    cadastro.uidEstabelecimento ||
-    cadastro.estabelecimentoId ||
-    cadastro.estabelecimento?.uid ||
-    cadastro.estabelecimento?.id ||
-    null;
-
-// Verifica se a conta pertence ao proprietário.
-const ehProprietario =
-    cadastro.tipo === "proprietario" ||
-    cadastro.proprietario === true ||
-    cadastro.cargo === "proprietario";
-
-// Define o UID do estabelecimento.
-const uidEstabelecimento =
-    estabelecimentoVinculado ||
-    (ehProprietario ? usuario.uid : null);
-
-if (!uidEstabelecimento) {
-    throw new Error(
-        "Esta conta ainda não está vinculada a um estabelecimento. " +
-        "Verifique o campo estabelecimentoUid no cadastro do usuário."
+    document.dispatchEvent(
+        new CustomEvent("neofood:autenticado", {
+            detail: {
+                usuario
+            }
+        })
     );
-}
-
-        // Carrega o documento principal do estabelecimento.
-        const referenciaEstabelecimento = doc(
-            db,
-            "estabelecimentos",
-            uidEstabelecimento
-        );
-
-        const snapshotEstabelecimento = await getDoc(
-            referenciaEstabelecimento
-        );
-
-        if (!snapshotEstabelecimento.exists()) {
-            throw new Error(
-                "O estabelecimento vinculado não foi encontrado."
-            );
-        }
-
-        const dadosEstabelecimento =
-            snapshotEstabelecimento.data();
-
-        NeoFood.estabelecimento = {
-            uid: uidEstabelecimento,
-            id: uidEstabelecimento,
-            ...dadosEstabelecimento
-        };
-
-        NeoFood.assinatura =
-            dadosEstabelecimento.assinatura ||
-            cadastro.assinatura ||
-            null;
-
-        // Monta os dados do funcionário quando a conta não é
-        // identificada como proprietário.
-        if (!ehProprietario) {
-            NeoFood.funcionario = {
-                ...cadastro,
-                uid: usuario.uid,
-                estabelecimentoUid: uidEstabelecimento,
-                nome:
-                    cadastro.nome ||
-                    usuario.displayName ||
-                    usuario.email ||
-                    "Funcionário"
-            };
-        }
-
-        console.log(
-            "Estabelecimento carregado:",
-            uidEstabelecimento
-        );
-
-        console.log(
-            "Cargo identificado:",
-            ehProprietario
-                ? "proprietario"
-                : cadastro.cargo || cadastro.funcao || "não informado"
-        );
-
-        document.dispatchEvent(
-            new CustomEvent("neofood:autenticado", {
-                detail: {
-                    usuario,
-                    cadastro,
-                    estabelecimento: NeoFood.estabelecimento,
-                    funcionario: NeoFood.funcionario
-                }
-            })
-        );
-
-    } catch (erro) {
-        console.error(
-            "Erro ao carregar os dados da conta:",
-            erro
-        );
-
-               NeoFood.estabelecimento = null;
-        NeoFood.assinatura = null;
-        NeoFood.funcionario = null;
-        NeoFood.cadastro = null;
-        NeoFood.perfil = null;
-
-        document.dispatchEvent(
-            new CustomEvent("neofood:erro-autenticacao", {
-                detail: {
-                    mensagem: erro.message
-                }
-            })
-        );
-
-        mostrarErro(erro.message);
-    }
 });
 
 
