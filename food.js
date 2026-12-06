@@ -9844,3 +9844,88 @@ document.addEventListener("submit", async evento => {
         formulario.dataset.processando = "false";
     }
 });
+// CADASTRAR PRODUTO
+document.addEventListener("submit", async evento => {
+    const formulario = evento.target.closest(
+        "#form-cadastrar-produto"
+    );
+
+    if (!formulario) return;
+
+    evento.preventDefault();
+
+    if (formulario.dataset.processando === "true") return;
+
+    const dados = Object.fromEntries(new FormData(formulario));
+
+    dados.controlaEstoque =
+        formulario.elements.controlaEstoque.checked;
+
+    try {
+        formulario.dataset.processando = "true";
+
+        const resultado = await cadastrarProdutoGerencia(dados);
+
+        alert(
+            "Produto cadastrado com sucesso!\nSKU: " +
+            resultado.sku
+        );
+
+        formulario.reset();
+
+    } catch (erro) {
+        console.error("Erro ao cadastrar produto:", erro);
+        alert(erro.message || "Não foi possível cadastrar o produto.");
+
+    } finally {
+        formulario.dataset.processando = "false";
+    }
+});
+// LISTAR PRODUTOS CADASTRADOS
+function atualizarListaProdutosNeoFood() {
+    const lista = document.getElementById("lista-produtos-neofood");
+
+    if (!lista) return;
+
+    const produtos = (NeoFoodGerencia.produtos || [])
+        .filter(produto => produto.ativo !== false);
+
+    lista.innerHTML = "";
+
+    if (!produtos.length) {
+        lista.textContent = "Nenhum produto cadastrado.";
+        return;
+    }
+
+    produtos.forEach(produto => {
+        const card = document.createElement("div");
+        card.className = "card-produto";
+
+        const nome = document.createElement("h4");
+        nome.textContent = produto.nome;
+
+        const sku = document.createElement("p");
+        sku.textContent = "SKU: " + produto.sku;
+
+        const categoria = document.createElement("p");
+        categoria.textContent = "Categoria: " + (produto.categoria || "Sem categoria");
+
+        const preco = document.createElement("p");
+        preco.textContent = "Preço: " + moedaGerencia(produto.preco);
+
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "botao-principal";
+        botao.textContent = "Gerar QR Code";
+        botao.dataset.qrcodeAcao = "gerar";
+        botao.dataset.produtoId = produto.id;
+
+        card.append(nome, sku, categoria, preco, botao);
+        lista.appendChild(card);
+    });
+}
+
+// ATUALIZAR LISTA QUANDO O FIREBASE RECEBER PRODUTOS
+document.addEventListener("neofood:gerencia-atualizada", () => {
+    atualizarListaProdutosNeoFood();
+});
