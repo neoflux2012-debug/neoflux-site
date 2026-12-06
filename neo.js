@@ -987,55 +987,85 @@ document.getElementById('btn-comecar')?.addEventListener('click', () => {
 
 // Seleção de categoria: delegação no document para funcionar mesmo se os cards
 // forem renderizados depois que este arquivo JavaScript carregar.
+
+// Seleção de segmento e abertura dos planos
 document.addEventListener('click', (event) => {
-    const card = event.target.closest('.area-negocio-card[data-area]');
+    const alvo = event.target;
+    if (!alvo || typeof alvo.closest !== 'function') return;
+
+    const card = alvo.closest('.area-negocio-card[data-area]');
     if (!card) return;
 
     event.preventDefault();
-    const areaRaw = String(card.dataset.area || '').trim().toLowerCase();
-    const area = ({
-        'festas': 'festas',
-        'locacao': 'festas',
-        'locação': 'festas',
-        'locacao-festas': 'festas',
-        'locação de festas': 'festas',
-        'fvm': 'fvm',
-        'restaurante': 'restaurante',
-        'food': 'restaurante'
-    })[areaRaw] || areaRaw;
+
+    const area = String(card.dataset.area || '').trim().toLowerCase();
 
     const selector = document.getElementById('seletor-area-negocio');
     const panel = document.getElementById('painel-planos-segmento');
+
     const festas = document.getElementById('planos-festas');
-    const fvm = document.getElementById('planos-fvm');
-    const restaurante = document.getElementById('planos-restaurante');
-
-    // Restaurante ainda não está disponível; mantém a pessoa na seleção.
-    if (area === 'restaurante') {
-        alert('Os planos para Restaurante estão chegando em breve.');
-        return;
-    }
-    if (area !== 'festas' && area !== 'fvm') {
-        console.warn('Categoria sem configuração de planos:', areaRaw);
-        return;
-    }
-
-    if (selector) { selector.hidden = true; selector.style.display = 'none'; }
-    if (panel) { panel.hidden = false; panel.style.display = ''; }
-    if (festas) { festas.hidden = area !== 'festas'; festas.style.display = area === 'festas' ? '' : 'none'; }
-    if (fvm) { fvm.hidden = area !== 'fvm'; fvm.style.display = area === 'fvm' ? '' : 'none'; }
-    if (restaurante) { restaurante.hidden = true; restaurante.style.display = 'none'; }
+    const food = document.getElementById('planos-food');
 
     const titulo = document.getElementById('titulo-escolha-plano');
     const subtitulo = document.getElementById('subtitulo-escolha-plano');
     const selo = document.getElementById('selo-segmento');
+
+    if (!['festas', 'restaurante', 'unhas', 'cabeleireiros', 'servicos'].includes(area)) {
+        return;
+    }
+
+    if (area !== 'festas' && area !== 'restaurante') {
+        alert('Os planos deste segmento serão disponibilizados em breve.');
+        return;
+    }
+
+    if (area === 'festas' && !festas) {
+        console.error('Elemento #planos-festas não encontrado.');
+        return;
+    }
+
+    if (area === 'restaurante' && !food) {
+        console.error('Elemento #planos-food não encontrado.');
+        return;
+    }
+
+    if (selector) {
+        selector.hidden = true;
+        selector.style.display = 'none';
+    }
+
+    if (panel) {
+        panel.hidden = false;
+        panel.style.display = 'block';
+    }
+
+    if (festas) {
+        festas.hidden = area !== 'festas';
+        festas.style.display = area === 'festas' ? 'grid' : 'none';
+    }
+
+    if (food) {
+        food.hidden = area !== 'restaurante';
+        food.style.display = area === 'restaurante' ? 'grid' : 'none';
+    }
+
     if (titulo) titulo.textContent = 'Escolha seu plano';
-    if (subtitulo) subtitulo.textContent = area === 'fvm'
-        ? 'Planos FVM para acompanhar as necessidades do seu negócio.'
-        : 'Compare as opções e escolha a ideal para sua operação de festas.';
-    if (selo) selo.textContent = area === 'fvm' ? 'FVM — Faça Você Mesmo' : 'Locação de Festas';
+
+    if (subtitulo) {
+        subtitulo.textContent = area === 'restaurante'
+            ? 'Planos para restaurantes, lanchonetes e negócios de alimentação.'
+            : 'Compare as opções para sua operação de festas.';
+    }
+
+    if (selo) {
+        selo.textContent = area === 'restaurante'
+            ? 'Neo Flux Food'
+            : 'Locação de Festas';
+    }
+
     if (window.lucide) window.lucide.createIcons();
 });
+
 document.getElementById('btn-voltar-areas')?.addEventListener('click', () => {
     const selector = document.getElementById('seletor-area-negocio');
     const panel = document.getElementById('painel-planos-segmento');
