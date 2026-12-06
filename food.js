@@ -2005,151 +2005,8 @@ async function iniciarAtendimentoMesaGarcom() {
     }
 }
 
-// ============================================
-// ADICIONAR PRODUTOS A COMANDA
-// ============================================
 
-async function adicionarProdutoComandaGarcom(produtoId) {
-    if (NeoFoodGarcom.processando) return;
 
-    const mesa = mesaSelecionadaGarcom();
-
-    if (!mesa) {
-        alert("Selecione uma mesa.");
-        return;
-    }
-
-    const produto = NeoFoodAtendente.produtos.find(
-        item => item.id === produtoId
-    );
-
-    if (!produto) {
-        alert("Produto não encontrado no cardápio.");
-        return;
-    }
-
-    const campo = document.getElementById(
-        "nf-garcom-quantidade"
-    );
-
-    const quantidade = Number(campo?.value || 1);
-
-    if (!Number.isInteger(quantidade) || quantidade < 1) {
-        alert("Informe uma quantidade válida.");
-        return;
-    }
-
-    try {
-        NeoFoodGarcom.processando = true;
-
-        const numero = numeroMesaGarcom(mesa);
-        const pedidos = pedidosDaMesaGarcom(mesa);
-
-        const itensExistentes = pedidos.flatMap(
-            pedido => pedido.itens || []
-        );
-
-        const novoItem = {
-            produtoId: produto.id,
-            nome: produto.nome || "Produto",
-            quantidade,
-            precoUnitario: Number(produto.preco || 0),
-            subtotal: quantidade * Number(produto.preco || 0)
-        };
-
-        const itensAtualizados = [...itensExistentes];
-
-        const existente = itensAtualizados.find(
-            item => item.produtoId === produto.id
-        );
-
-        if (existente) {
-            existente.quantidade += quantidade;
-            existente.subtotal =
-                existente.quantidade * existente.precoUnitario;
-        } else {
-            itensAtualizados.push(novoItem);
-        }
-
-        const total = itensAtualizados.reduce(
-            (soma, item) => soma + item.subtotal,
-            0
-        );
-
-        if (pedidos.length > 0) {
-            const pedidoPrincipal = pedidos[0];
-
-            await updateDoc(
-                doc(
-                    db,
-                    "estabelecimentos",
-                    uidEstabelecimentoAtendente(),
-                    "pedidos",
-                    pedidoPrincipal.id
-                ),
-                {
-                    itens: itensAtualizados,
-                    total,
-                    atualizadoEm: serverTimestamp(),
-                    atualizadoPor: nomeGarcom()
-                }
-            );
-
-        } else {
-            await addDoc(
-                caminhoColecaoAtendente("pedidos"),
-                {
-                    modalidade: "mesa",
-                    mesa: numero,
-
-                    cliente: {
-                        nome: "",
-                        telefone: "",
-                        endereco: ""
-                    },
-
-                    itens: [novoItem],
-                    total: novoItem.subtotal,
-
-                    observacao: "",
-
-                    funcionarioNome: nomeGarcom(),
-                    funcionarioUid: uidGarcom(),
-
-                    status: "recebido",
-
-                    criadoEm: serverTimestamp(),
-                    atualizadoEm: serverTimestamp()
-                }
-            );
-
-            await updateDoc(
-                doc(
-                    db,
-                    "estabelecimentos",
-                    uidEstabelecimentoAtendente(),
-                    "mesas",
-                    mesa.id
-                ),
-                {
-                    status: "ocupada",
-                    garcomNome: nomeGarcom(),
-                    garcomUid: uidGarcom(),
-                    ocupadaEm: serverTimestamp()
-                }
-            );
-        }
-
-        alert("Produto adicionado à comanda!");
-
-    } catch (erro) {
-        console.error("Erro ao adicionar produto:", erro);
-        alert("Não foi possível adicionar o produto.");
-    } finally {
-        NeoFoodGarcom.processando = false;
-        renderizarPainelGarcom();
-    }
-}
 
 // ============================================
 // OBSERVACOES DA MESA
@@ -7622,7 +7479,7 @@ async function imprimirEtiquetasQRCode(produtos) {
 }
 
 // Interpreta o conteúdo lido pela câmera
-function interpretarQRCodeNeoFood(conteudo) {
+function interpretarQRCodeLegadoNeoFood(conteudo) {
     if (typeof conteudo !== "string") {
         throw new Error("Código QR inválido.");
     }
@@ -7641,7 +7498,7 @@ function interpretarQRCodeNeoFood(conteudo) {
 
 // Procura produto pelo SKU
 async function buscarProdutoPorQRCode(conteudo) {
-    const dados = interpretarQRCodeNeoFood(conteudo);
+    const dados = interpretarQRCodeLegadoNeoFood(conteudo);
     const uidAtual = uidEstabelecimentoGerencia();
 
     if (dados.estabelecimentoUid !== uidAtual) {
