@@ -880,7 +880,57 @@
 
                         </div>
 
-                        <div id="neo-food-funcionarios" class="painel-conteudo"></div>
+                      <div id="neo-food-funcionarios" class="painel-conteudo">
+
+    <h3>Cadastrar funcionário</h3>
+
+    <form id="form-cadastrar-funcionario">
+
+        <label>Nome</label>
+        <input type="text" name="nome" required placeholder="Nome do funcionário">
+
+        <label>Cargo</label>
+        <select name="cargo" required>
+            <option value="">Selecione o cargo</option>
+            <option value="Gerente">Gerente</option>
+            <option value="Garçom">Garçom</option>
+            <option value="Atendente">Atendente</option>
+            <option value="Cozinheiro">Cozinheiro</option>
+        </select>
+
+        <label>Salário (R$)</label>
+        <input type="number" name="salario" min="0" step="0.01" required>
+
+        <h3>Escala de trabalho</h3>
+
+        <p>Selecione os dias em que o funcionário trabalha:</p>
+
+        <label><input type="checkbox" name="diasTrabalho" value="segunda"> Segunda-feira</label>
+        <label><input type="checkbox" name="diasTrabalho" value="terca"> Terça-feira</label>
+        <label><input type="checkbox" name="diasTrabalho" value="quarta"> Quarta-feira</label>
+        <label><input type="checkbox" name="diasTrabalho" value="quinta"> Quinta-feira</label>
+        <label><input type="checkbox" name="diasTrabalho" value="sexta"> Sexta-feira</label>
+        <label><input type="checkbox" name="diasTrabalho" value="sabado"> Sábado</label>
+        <label><input type="checkbox" name="diasTrabalho" value="domingo"> Domingo</label>
+
+        <label>Horário de entrada</label>
+        <input type="time" name="horarioEntrada" required>
+
+        <label>Horário de saída</label>
+        <input type="time" name="horarioSaida" required>
+
+        <button type="submit" class="botao-principal">
+            Cadastrar funcionário
+        </button>
+
+    </form>
+
+    <hr>
+
+    <h3>Equipe cadastrada</h3>
+    <div id="lista-funcionarios"></div>
+
+</div>
 
                     </section>
 
