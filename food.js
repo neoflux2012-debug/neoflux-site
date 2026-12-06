@@ -55,7 +55,31 @@ const app = getApps().length
 
 const auth = getAuth(app);
 const db = getFirestore(app);
+window.neoFoodValidarGerencia = async function () {
+    const usuario = auth.currentUser;
 
+    if (!usuario || !usuario.email) {
+        alert("Faça login novamente para acessar a Gerência.");
+        return false;
+    }
+
+    const senha = prompt("Digite sua senha de login para acessar a Gerência:");
+
+    if (!senha) return false;
+
+    try {
+        const credencial = EmailAuthProvider.credential(usuario.email, senha);
+
+        await reauthenticateWithCredential(usuario, credencial);
+
+        return true;
+
+    } catch (erro) {
+        console.error("Erro ao validar acesso à Gerência:", erro);
+        alert("Senha incorreta. Tente novamente.");
+        return false;
+    }
+};
 
 /* =====================================================
    2. ESTADO GLOBAL
