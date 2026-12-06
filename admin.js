@@ -1049,7 +1049,7 @@ const PRECOS_PLANOS = [
 
     ['food_start', 'Cozinha Inicial', 49.90],
     ['food_pro', 'Cozinha Plus', 79.99],
-    ['food_enterprise', 'Cozinha Premium', 149.90]
+    ['food_elite', 'Food Elite', 149.90]
 ];
 
 const PRECOS_DOC = doc(db, 'config_admin', 'precos_promocoes');
@@ -1956,10 +1956,10 @@ function iniciarEditorInteligente() {
             elite_premium: { id: "fvm_elite_premium", nome: "FVM Elite Premium" }
         },
         food: {
-            inicial: { id: "food_start", nome: "Cozinha Inicial" },
-            plus: { id: "food_pro", nome: "Cozinha Plus" },
-            premium: { id: "food_enterprise", nome: "Cozinha Premium" }
-        }
+    start: { id: "food_start", nome: "Food Start" },
+    pro: { id: "food_pro", nome: "Food Pro" },
+    elite: { id: "food_elite", nome: "Food Elite" }
+}
     };
 
     function selecionarPlano(id) {
