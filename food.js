@@ -8042,13 +8042,25 @@ const NeoFoodPermissoes = {
     }
 };
 
+// Normaliza textos para comparar cargos e planos
+function normalizarTextoNeoFood(texto) {
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
 // Obtém o cargo do usuário
 function obterCargoNeoFood() {
     const usuario = obterUsuarioNeoFood();
 
     if (!usuario) return null;
 
-    if (usuario.tipo === "proprietario" || usuario.proprietario === true) {
+    if (
+        usuario.tipo === "proprietario" ||
+        usuario.proprietario === true
+    ) {
         return "proprietario";
     }
 
@@ -8057,14 +8069,14 @@ function obterCargoNeoFood() {
         : [usuario.cargo || usuario.funcao || ""];
 
     const cargosNormalizados = cargos.map(cargo =>
-        String(cargo).toLowerCase().trim()
+        normalizarTextoNeoFood(cargo)
     );
 
     const equivalencias = {
         dono: "proprietario",
+        proprietario: "proprietario",
         administrador: "gerente",
         chef: "cozinheiro",
-        garçom: "garcom",
         garcom: "garcom",
         atendente: "atendente",
         cozinheiro: "cozinheiro",
@@ -8078,6 +8090,9 @@ function obterCargoNeoFood() {
             return equivalencias[cargo];
         }
     }
+
+    return null;
+}
 
     return null;
 }
