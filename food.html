@@ -762,16 +762,50 @@
 
                         <div class="cabecalho-modulo">
                             <div>
-                                <span class="etiqueta-modulo">CARDÁPIO DIGITAL</span>
-                                <h2>QR Code</h2>
-                                <p>Gerencie os códigos e o acesso ao cardápio.</p>
-                            </div>
-                        </div>
-
+                                <span class="etiqueta-modulo">GESTÃO DE PRODUTOS</span>
+<h2>Produtos e SKU</h2>
+<p>Cadastre produtos, códigos SKU, preços e integração com o estoque.</p>
                         <div class="painel-conteudo">
-                            <div id="nf-gerencia-qrcode"></div>
-                            <div id="nf-resultado-qrcode"></div>
-                        </div>
+
+    <h3>Cadastrar produto</h3>
+
+    <form id="form-cadastrar-produto">
+
+        <label>Nome do produto</label>
+        <input type="text" name="nome" required placeholder="Ex.: Hambúrguer artesanal">
+
+        <label>Descrição</label>
+        <textarea name="descricao" placeholder="Descrição do produto"></textarea>
+
+        <label>Categoria</label>
+        <input type="text" name="categoria" required placeholder="Ex.: Hambúrgueres">
+
+        <label>Preço de venda (R$)</label>
+        <input type="number" name="preco" min="0.01" step="0.01" required>
+
+        <label>
+            <input type="checkbox" name="controlaEstoque" value="true">
+            Este produto utiliza ingredientes do estoque
+        </label>
+
+        <button type="submit" class="botao-principal">
+            Cadastrar produto
+        </button>
+
+    </form>
+
+    <hr>
+
+    <h3>Produtos cadastrados</h3>
+    <div id="lista-produtos-neofood"></div>
+
+    <hr>
+
+    <h3>QR Code do produto</h3>
+    <div id="nf-gerencia-qrcode"></div>
+    <div id="nf-resultado-qrcode"></div>
+
+</div>
 
                     </section>
 
