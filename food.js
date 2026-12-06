@@ -8087,13 +8087,6 @@ function usuarioEhProprietarioNeoFood() {
     return obterCargoNeoFood() === "proprietario";
 }
 
-// Obtém o plano atual do estabelecimento
-function obterPlanoNeoFood() {
-    return NeoFood?.estabelecimento?.plano ||
-        NeoFood?.usuario?.plano ||
-        "basico";
-}
-
 // Verifica se o módulo está disponível no plano
 function moduloLiberadoNoPlanoNeoFood(modulo) {
     const plano = String(obterPlanoNeoFood())
