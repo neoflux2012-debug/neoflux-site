@@ -8042,14 +8042,6 @@ const NeoFoodPermissoes = {
     }
 };
 
-// Obtém o plano atual do estabelecimento
-function obterPlanoNeoFood() {
-    return NeoFood?.estabelecimento?.plano ||
-        NeoFood?.estabelecimento?.assinatura?.plano ||
-        NeoFood?.assinatura?.plano ||
-        NeoFood?.cadastro?.plano ||
-        "start";
-}
 // Obtém o cargo do usuário
 function obterCargoNeoFood() {
     const usuario = obterUsuarioNeoFood();
