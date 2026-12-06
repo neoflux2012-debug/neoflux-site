@@ -967,10 +967,11 @@ img {
         transform: translateX(0);
     }
 
-    .conteudo-principal {
-        width: 100%;
-        margin-left: 0;
-    }
+    .neofood-conteudo {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+}
 
     .btn-menu-mobile {
         width: 40px;
