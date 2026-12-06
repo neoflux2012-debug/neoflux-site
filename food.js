@@ -3785,7 +3785,12 @@ async function cadastrarFuncionarioGerencia(dados) {
                 dados.salario || 0,
                 "Salário"
             ),
+diasTrabalho: Array.isArray(dados.diasTrabalho)
+    ? dados.diasTrabalho
+    : [],
 
+horarioEntrada: dados.horarioEntrada || "",
+horarioSaida: dados.horarioSaida || "",
             criadoEm: serverTimestamp(),
             atualizadoEm: serverTimestamp()
         }
@@ -6387,8 +6392,52 @@ document.addEventListener("click", evento => {
 
 
 // ATUALIZAÇÃO AUTOMÁTICA QUANDO O FIREBASE MUDAR
+function atualizarListaFuncionariosNeoFood() {
+    const lista = document.getElementById("lista-funcionarios");
+
+    if (!lista) return;
+
+    const funcionarios = NeoFoodGerencia.funcionarios.filter(
+        funcionario => funcionario.ativo !== false
+    );
+
+    if (!funcionarios.length) {
+        lista.textContent = "Nenhum funcionário cadastrado.";
+        return;
+    }
+
+    lista.innerHTML = "";
+
+    funcionarios.forEach(funcionario => {
+        const card = document.createElement("div");
+        card.className = "card-funcionario";
+
+        const nome = document.createElement("h4");
+        nome.textContent = funcionario.nome;
+
+        const cargo = document.createElement("p");
+        cargo.textContent = "Cargo: " +
+            (funcionario.cargos || []).join(", ");
+
+        const escala = document.createElement("p");
+        escala.textContent =
+            "Dias: " + (funcionario.diasTrabalho || []).join(", ");
+
+        const horario = document.createElement("p");
+        horario.textContent =
+            "Horário: " +
+            (funcionario.horarioEntrada || "--:--") +
+            " às " +
+            (funcionario.horarioSaida || "--:--");
+
+        card.append(nome, cargo, escala, horario);
+        lista.appendChild(card);
+    });
+}
+
 document.addEventListener("neofood:gerencia-atualizada", () => {
     atualizarPainelEstoqueNeoFood();
+    atualizarListaFuncionariosNeoFood();
 });
 
 document.addEventListener("neofood:autenticado", () => {
@@ -9759,3 +9808,39 @@ async function adicionarProdutoComandaGarcom(produtoId) {
 console.log(
     "Neo Food - Parte 15: vendas adicionais do Garçom integradas ao estoque."
 );
+// CADASTRAR FUNCIONÁRIO PELA TELA DA GERÊNCIA
+document.addEventListener("submit", async evento => {
+    const formulario = evento.target.closest(
+        "#form-cadastrar-funcionario"
+    );
+
+    if (!formulario) return;
+
+    evento.preventDefault();
+
+    if (formulario.dataset.processando === "true") return;
+
+    const formData = new FormData(formulario);
+
+    const dados = Object.fromEntries(formData);
+
+    dados.diasTrabalho = formData.getAll("diasTrabalho");
+
+    try {
+        formulario.dataset.processando = "true";
+
+        await cadastrarFuncionarioGerencia(dados);
+
+        alert("Funcionário cadastrado com sucesso!");
+
+        formulario.reset();
+
+    } catch (erro) {
+        console.error("Erro ao cadastrar funcionário:", erro);
+
+        alert(erro.message || "Não foi possível cadastrar o funcionário.");
+
+    } finally {
+        formulario.dataset.processando = "false";
+    }
+});
