@@ -364,12 +364,39 @@ img {
 }
 
 /* 5. ESTRUTURA DO SISTEMA */
+/* 5. ESTRUTURA DO SISTEMA */
 .neofood-app {
+    width: 100%;
     min-height: 100vh;
 }
 
 .neofood-app:not([hidden]) {
+    display: block;
+}
+
+.neofood-layout {
     display: flex;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.neofood-conteudo {
+    width: calc(100% - var(--largura-sidebar));
+    min-width: 0;
+    min-height: 100vh;
+    margin-left: var(--largura-sidebar);
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sidebar-rodape {
+    display: flex;
+    flex-direction: column;
+    margin-top: auto;
 }
 
 .sidebar {
