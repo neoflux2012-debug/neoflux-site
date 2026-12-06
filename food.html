@@ -861,13 +861,16 @@
                     <section id="modulo-funcionarios" class="modulo-tela" hidden>
 
                         <div class="cabecalho-modulo">
-                            <div>
-                                <span class="etiqueta-modulo">GESTÃO DE EQUIPE</span>
-                                <h2>Funcionários</h2>
-                                <p>Organize sua equipe e gerencie os acessos.</p>
-                            </div>
-                        </div>
+    <div>
+        <span class="etiqueta-modulo">GESTÃO DE EQUIPE</span>
+        <h2>Funcionários</h2>
+        <p>Organize sua equipe e gerencie os acessos.</p>
+    </div>
 
+    <button type="button" id="btn-voltar-gerencia" class="botao-principal">
+        ← Voltar para Gerência
+    </button>
+</div>
                         <div class="grade-indicadores">
 
                             <article class="card-indicador">
@@ -1029,7 +1032,10 @@
 
             const modulo = botao.dataset.modulo;
             
-if (modulo === "gerencia") {
+if (
+    modulo === "gerencia" &&
+    !window.neoFoodGerenciaAutorizada
+) {
     const acessoPermitido = await window.neoFoodValidarGerencia();
 
     if (!acessoPermitido) return;
@@ -1064,7 +1070,22 @@ if (
 
             document.getElementById("sidebar").classList.remove("aberto");
         });
+document.getElementById("btn-voltar-gerencia")?.addEventListener("click", () => {
 
+    document.querySelectorAll(".modulo-tela").forEach(tela => {
+        tela.hidden = tela.id !== "modulo-gerencia";
+    });
+
+    document.querySelectorAll("[data-modulo]").forEach(item => {
+        item.classList.toggle(
+            "ativo",
+            item.dataset.modulo === "gerencia"
+        );
+    });
+
+    document.getElementById("titulo-pagina").textContent = "Gerência";
+
+});
         document.getElementById("btn-menu-mobile")?.addEventListener("click", () => {
             document.getElementById("sidebar").classList.toggle("aberto");
         });
