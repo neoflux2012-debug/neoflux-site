@@ -70,9 +70,11 @@ window.neoFoodValidarGerencia = async function () {
     try {
         const credencial = EmailAuthProvider.credential(usuario.email, senha);
 
-        await reauthenticateWithCredential(usuario, credencial);
+       await reauthenticateWithCredential(usuario, credencial);
 
-        return true;
+window.neoFoodGerenciaAutorizada = true;
+
+return true;
 
     } catch (erro) {
         console.error("Erro ao validar acesso à Gerência:", erro);
