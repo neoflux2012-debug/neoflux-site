@@ -959,10 +959,12 @@
             document.getElementById("neofood-app").hidden = false;
         });
 
-        document.addEventListener("neofood:desconectado", () => {
-            document.getElementById("neofood-app").hidden = true;
-            document.getElementById("tela-login").hidden = false;
-        });
+       document.addEventListener("neofood:desconectado", () => {
+    window.neoFoodGerenciaAutorizada = false;
+
+    document.getElementById("neofood-app").hidden = true;
+    document.getElementById("tela-login").hidden = false;
+});
 
         document.addEventListener("neofood:erro-autenticacao", () => {
             document.getElementById("neofood-app").hidden = true;
@@ -981,6 +983,22 @@ if (modulo === "gerencia") {
     const acessoPermitido = await window.neoFoodValidarGerencia();
 
     if (!acessoPermitido) return;
+}
+            const modulosProtegidos = [
+    "caixa",
+    "estoque",
+    "qrcode",
+    "financeiro",
+    "relatorios",
+    "funcionarios"
+];
+
+if (
+    modulosProtegidos.includes(modulo) &&
+    !window.neoFoodGerenciaAutorizada
+) {
+    alert("Acesse primeiro a Gerência com sua senha.");
+    return;
 }
             document.querySelectorAll(".modulo-tela").forEach(tela => {
                 tela.hidden = tela.id !== "modulo-" + modulo;
