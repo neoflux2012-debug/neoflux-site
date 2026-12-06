@@ -171,40 +171,10 @@
 
                     <span class="menu-titulo">GESTÃO</span>
 
-                    <button type="button" class="menu-item" data-modulo="gerencia">
-                        <i data-lucide="briefcase-business"></i>
-                        <span>Gerência</span>
-                    </button>
-
-                    <button type="button" class="menu-item" data-modulo="caixa">
-                        <i data-lucide="wallet"></i>
-                        <span>Caixa</span>
-                    </button>
-
-                    <button type="button" class="menu-item" data-modulo="estoque">
-                        <i data-lucide="package"></i>
-                        <span>Estoque</span>
-                    </button>
-
-                    <button type="button" class="menu-item" data-modulo="qrcode">
-                        <i data-lucide="qr-code"></i>
-                        <span>Cardápio digital</span>
-                    </button>
-
-                    <button type="button" class="menu-item" data-modulo="financeiro">
-                        <i data-lucide="chart-no-axes-combined"></i>
-                        <span>Financeiro</span>
-                    </button>
-
-                    <button type="button" class="menu-item" data-modulo="relatorios">
-                        <i data-lucide="file-chart-column"></i>
-                        <span>Relatórios</span>
-                    </button>
-
-                    <button type="button" class="menu-item" data-modulo="funcionarios">
-                        <i data-lucide="users"></i>
-                        <span>Funcionários</span>
-                    </button>
+<button type="button" class="menu-item" data-modulo="gerencia">
+    <i data-lucide="briefcase-business"></i>
+    <span>Gerência</span>
+</button>
 
                     <button type="button" class="menu-item" data-modulo="configuracoes">
                         <i data-lucide="settings"></i>
@@ -625,70 +595,63 @@
                 </div>
             </div>
 
-            <div class="grade-acessos-gerencia">
+           <div class="grade-acessos-gerencia">
 
-                <button type="button" class="bloco-acesso-gerencia"
-                    data-modulo="estoque">
-                    <i data-lucide="boxes"></i>
-                    <span>
-                        <strong>Estoque</strong>
-                        <small>Produtos, ingredientes e movimentações</small>
-                    </span>
-                    <i data-lucide="arrow-up-right"></i>
-                </button>
+    <button type="button" class="bloco-acesso-gerencia" data-modulo="caixa">
+        <i data-lucide="wallet"></i>
+        <span>
+            <strong>Caixa</strong>
+            <small>Controle de entradas e saídas</small>
+        </span>
+        <i data-lucide="arrow-up-right"></i>
+    </button>
 
-                <button type="button" class="bloco-acesso-gerencia"
-                    data-modulo="funcionarios">
-                    <i data-lucide="users"></i>
-                    <span>
-                        <strong>Funcionários</strong>
-                        <small>Equipe, cargos e acessos</small>
-                    </span>
-                    <i data-lucide="arrow-up-right"></i>
-                </button>
+    <button type="button" class="bloco-acesso-gerencia" data-modulo="estoque">
+        <i data-lucide="boxes"></i>
+        <span>
+            <strong>Estoque</strong>
+            <small>Produtos e ingredientes</small>
+        </span>
+        <i data-lucide="arrow-up-right"></i>
+    </button>
 
-               <button type="button" class="bloco-acesso-gerencia menu-item"
-    data-modulo="caixa">
-                   
-                    <i data-lucide="wallet"></i>
-                    <span>
-                        <strong>Caixa</strong>
-                        <small>Receitas, despesas e contas</small>
-                    </span>
-                    <i data-lucide="arrow-up-right"></i>
-                </button>
+    <button type="button" class="bloco-acesso-gerencia" data-modulo="qrcode">
+        <i data-lucide="qr-code"></i>
+        <span>
+            <strong>Cardápio digital</strong>
+            <small>Gerencie o cardápio</small>
+        </span>
+        <i data-lucide="arrow-up-right"></i>
+    </button>
 
-                <button type="button" class="bloco-acesso-gerencia"
-                    data-modulo="relatorios">
-                    <i data-lucide="chart-no-axes-combined"></i>
-                    <span>
-                        <strong>Relatórios</strong>
-                        <small>Resultados e desempenho</small>
-                    </span>
-                    <i data-lucide="arrow-up-right"></i>
-                </button>
+    <button type="button" class="bloco-acesso-gerencia" data-modulo="financeiro">
+        <i data-lucide="chart-no-axes-combined"></i>
+        <span>
+            <strong>Financeiro</strong>
+            <small>Receitas, despesas e salários</small>
+        </span>
+        <i data-lucide="arrow-up-right"></i>
+    </button>
 
-                <button type="button" class="bloco-acesso-gerencia"
-                    data-modulo="garcom">
-                    <i data-lucide="concierge-bell"></i>
-                    <span>
-                        <strong>Mesas e atendimento</strong>
-                        <small>Acompanhe o atendimento</small>
-                    </span>
-                    <i data-lucide="arrow-up-right"></i>
-                </button>
+    <button type="button" class="bloco-acesso-gerencia" data-modulo="relatorios">
+        <i data-lucide="file-chart-column"></i>
+        <span>
+            <strong>Relatórios</strong>
+            <small>Resultados e desempenho</small>
+        </span>
+        <i data-lucide="arrow-up-right"></i>
+    </button>
 
-                <button type="button" class="bloco-acesso-gerencia"
-                    data-modulo="configuracoes">
-                    <i data-lucide="settings"></i>
-                    <span>
-                        <strong>Configurações</strong>
-                        <small>Dados e preferências do restaurante</small>
-                    </span>
-                    <i data-lucide="arrow-up-right"></i>
-                </button>
+    <button type="button" class="bloco-acesso-gerencia" data-modulo="funcionarios">
+        <i data-lucide="users"></i>
+        <span>
+            <strong>Funcionários</strong>
+            <small>Equipe, cargos e salários</small>
+        </span>
+        <i data-lucide="arrow-up-right"></i>
+    </button>
 
-            </div>
+</div>
 
         </div>
 
