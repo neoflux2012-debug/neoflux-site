@@ -969,14 +969,19 @@
             document.getElementById("tela-login").hidden = false;
         });
 
-        document.addEventListener("click", (evento) => {
+        document.addEventListener("click", async (evento) => {
 
             const botao = evento.target.closest("[data-modulo]");
 
             if (!botao) return;
 
             const modulo = botao.dataset.modulo;
+            
+if (modulo === "gerencia") {
+    const acessoPermitido = await window.neoFoodValidarGerencia();
 
+    if (!acessoPermitido) return;
+}
             document.querySelectorAll(".modulo-tela").forEach(tela => {
                 tela.hidden = tela.id !== "modulo-" + modulo;
             });
