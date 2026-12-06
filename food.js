@@ -8094,9 +8094,6 @@ function obterCargoNeoFood() {
     return null;
 }
 
-    return null;
-}
-
 // Verifica se o usuário é proprietário
 function usuarioEhProprietarioNeoFood() {
     return obterCargoNeoFood() === "proprietario";
