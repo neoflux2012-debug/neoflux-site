@@ -514,7 +514,7 @@ async function adminAlterarPlano(uid) {
     if (!cliente) return;
 
     const novo = prompt(
-        "Digite o plano: start, pro, elite, elite_premium, fvm_start, fvm_pro, fvm_elite ou fvm_elite_premium",
+        "Digite o plano: start, pro, elite, elite_premium, fvm_start, fvm_pro, fvm_elite, fvm_elite_premium, food_start, food_pro ou food_elite",
         cliente.planoPreferido || ""
     );
 
@@ -524,7 +524,8 @@ async function adminAlterarPlano(uid) {
 
     const validos = [
         "start", "pro", "elite", "elite_premium",
-        "fvm_start", "fvm_pro", "fvm_elite", "fvm_elite_premium"
+        "fvm_start", "fvm_pro", "fvm_elite", "fvm_elite_premium",
+        "food_start", "food_pro", "food_elite"
     ];
 
     if (!validos.includes(plano)) {
@@ -538,21 +539,6 @@ async function adminAlterarPlano(uid) {
         });
 
         alert("Plano alterado!");
-        await carregarClientes();
-    } catch (e) {
-        alert("Erro: " + e.message);
-    }
-}
-
-async function adminExcluirConta(uid) {
-    const cliente = clientesAdminGlobais.find(c => c.id === uid);
-    if (!cliente) return;
-
-    if (!confirm(`Excluir o cadastro de ${cliente.nome}? O login do Firebase Auth não será excluído.`)) return;
-
-    try {
-        await deleteDoc(doc(db, "usuarios", uid));
-        alert("Cadastro excluído do Firestore.");
         await carregarClientes();
     } catch (e) {
         alert("Erro: " + e.message);
