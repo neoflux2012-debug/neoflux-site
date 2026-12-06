@@ -5195,8 +5195,8 @@ onAuthStateChanged(auth, user => {
             neoNotifLista.replaceChildren();
         }
 
-    } else {
-    neoNotifCarregar();
+    }
+   
 }
 });
 
