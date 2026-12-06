@@ -684,7 +684,6 @@ async function neoExpirarTesteGratis(dados = {}) {
 
 async function neoSolicitarTesteGratis(plano) {
     if (!NEO_PLANOS_TESTE.includes(plano)) return;
-    try { localStorage.setItem('neo_plano_com_store','0'); } catch(_) {}
 
     try {
         localStorage.setItem(NEO_TRIAL_STORAGE_KEY, plano);
@@ -769,7 +768,6 @@ async function neoSolicitarTesteGratis(plano) {
    ========================================== */
 
 function atualizarResumoPagamento(plano) {
-    if (!window.neoStoreCheckout) window.neoStoreCheckout = false;
     plano = neoRecuperarPlanoSelecionado(plano, planoAtual);
     const preco = obterPrecoPlanoNeo(plano);
     const nomeEl = document.getElementById("neo-nome-plano");
@@ -828,14 +826,8 @@ function atualizarResumoPagamento(plano) {
     const implantacao = preco.implantacao.atual;
     valorEl.textContent = moedaNeo(mensalidade);
     implantacaoEl.textContent = moedaNeo(implantacao);
-    const adicionalStore = localStorage.getItem('neo_plano_com_store') === '1' ? 99.99 : 0;
-    const linhaStore = document.getElementById('neo-linha-store-addon'); if(linhaStore)linhaStore.hidden=adicionalStore<=0;
-    if (adicionalStore > 0) {
-        nomeEl.textContent = `${nomePlano} + NeoFlux Store`;
-        if (tituloResumo) tituloResumo.textContent = `${nomePlano} + NeoFlux Store`;
-    }
-    totalEl.textContent = moedaNeo(mensalidade + implantacao + adicionalStore);
-    try { neoAtualizarPixPlano(mensalidade + implantacao + adicionalStore); } catch (e) { console.warn('Não foi possível atualizar o Pix:', e); }
+    totalEl.textContent = moedaNeo(mensalidade + implantacao);
+    try { neoAtualizarPixPlano(mensalidade + implantacao); } catch (e) { console.warn('Não foi possível atualizar o Pix:', e); }
 }
 
 /* ==========================================
@@ -855,10 +847,6 @@ let planoTesteGratisPagamento = "";
 // ==========================================
 
 function mostrarTela(id) {
-    if (id !== 'tela-pagamento' && window.neoStoreCheckout) {
-        window.neoStoreCheckout = false;
-        try { localStorage.removeItem('neo_store_checkout'); } catch(_) {}
-    }
 
     todasAsTelas.forEach(t => {
         t.classList.remove('ativa');
@@ -894,7 +882,7 @@ function mostrarTela(id) {
             ? planoTesteGratisPagamento
             : (modoTestePagamento ? planoTestePagamento : planoAtual);
 
-        if (!window.neoStoreCheckout) atualizarResumoPagamento(planoExibido);
+        atualizarResumoPagamento(planoExibido);
     }
 
     window.scrollTo(0, 0);
@@ -1141,27 +1129,7 @@ document.getElementById('neo-enviar-confirmacao')?.addEventListener('click', asy
   if(!user) { alert('Entre na sua conta para enviar a confirmação.'); return; }
   if(!nome || !data) { alert('Informe o nome de quem pagou e a data do pagamento.'); return; }
   if(!Number.isFinite(total)||total<=0) { alert('Não foi possível identificar o valor do plano. Selecione o plano novamente.'); return; }
-  const btn=document.getElementById('neo-enviar-confirmacao');
-  if (window.neoStoreCheckout === true) {
-    btn.disabled=true; if(status) status.textContent='Enviando confirmação do NeoFlux Store...';
-    try {
-      const perfilSnap=await getDoc(doc(db,'usuarios',user.uid));
-      const perfil=perfilSnap.exists()?perfilSnap.data():{};
-      const pagamentoId=localStorage.getItem('neo_store_pagamento_id')||'';
-      const pagamento={uid:user.uid,email:user.email||perfil.email||'',nomeCliente:perfil.nome||user.displayName||'Cliente',plano:'NeoFlux Store',tipo:'neoflux_store',valor:99.99,nomePagador:nome,dataPagamento:data,status:'pendente',criadoEm:new Date().toISOString(),atualizadoEm:new Date().toISOString(),subsiteId:String(window.neoPlanilhasContexto?.subsiteId||window.neoFluxStoreSubsiteId||'')};
-      let refPagamentoId=pagamentoId;
-      if(pagamentoId) await updateDoc(doc(db,'pagamentos_planos',pagamentoId),pagamento);
-      else { const refPagamento=await addDoc(collection(db,'pagamentos_planos'),pagamento); refPagamentoId=refPagamento.id; localStorage.setItem('neo_store_pagamento_id',refPagamento.id); }
-      const form=document.getElementById('neo-confirmacao-pagamento'), enviado=document.getElementById('neo-pagamento-enviado');
-      if(form)form.hidden=true; if(enviado){enviado.hidden=false;enviado.dataset.enviado='true';}
-      const botao=document.getElementById('btn-ir-para-login');if(botao)botao.textContent='Alterar dados';
-      if(status)status.textContent='Confirmação enviada. O NeoFlux Store será liberado após a aprovação da administração.';
-      window.dispatchEvent(new Event('neoflux-store-payment-pending'));
-      return;
-    } catch(e) { console.error(e); if(status)status.textContent='Não foi possível enviar a confirmação do NeoFlux Store.'; alert('Falha ao enviar: '+e.message); return; }
-    finally { btn.disabled=false; }
-  }
-   btn.disabled=true; if(status) status.textContent='Enviando...';
+  const btn=document.getElementById('neo-enviar-confirmacao'); btn.disabled=true; if(status) status.textContent='Enviando...';
   try {
     const perfilSnap=await getDoc(doc(db,'usuarios',user.uid));
     const perfil=perfilSnap.exists()?perfilSnap.data():{};
@@ -1171,8 +1139,7 @@ document.getElementById('neo-enviar-confirmacao')?.addEventListener('click', asy
     const pixConfig=await neoCarregarConfigPix(true);
     const dadosPagamento={
       uid:user.uid, email:user.email||perfil.email||'', nomeCliente:perfil.nome||user.displayName||'Cliente',
-      subsiteId:String(window.neoPlanilhasContexto?.subsiteId||window.neoFluxStoreSubsiteId||perfil.subsiteId||perfil.idSubsite||''),
-      plano:String(plano), valor:Number(total.toFixed(2)), adicionalNeoFluxStore:localStorage.getItem('neo_plano_com_store')==='1', valorNeoFluxStore:localStorage.getItem('neo_plano_com_store')==='1'?99.99:0, nomePagador:nome, dataPagamento:data,
+      plano:String(plano), valor:Number(total.toFixed(2)), nomePagador:nome, dataPagamento:data,
       chavePix:pixConfig.chave, destinatario:pixConfig.nome, banco:pixConfig.banco,
       status:'pendente', atualizadoEm:new Date().toISOString()
     };
@@ -1296,8 +1263,6 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
         planoTestePagamento = '';
         const card = e.target.closest('.card-plano');
         planoAtual = neoSalvarPlanoSelecionado(card.getAttribute('data-plano'));
-        const adicionarStore = confirm('Deseja adicionar um site NeoFlux Store 100% personalizável à sua assinatura por R$ 99,99 adicionais (30 dias)?\n\nOK = Sim, adicionar\nCancelar = Não, continuar apenas com o plano.');
-        try { localStorage.setItem('neo_plano_com_store', adicionarStore ? '1' : '0'); } catch(_) {}
         const nomePlano = card.querySelector('h3')?.textContent || nomesPlanos[planoAtual] || planoAtual;
         const tituloTermos = document.getElementById('titulo-termos');
         if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
@@ -1827,7 +1792,7 @@ document.getElementById('btn-criar-subsite')?.addEventListener('click', async ()
 });
 
 async function abrirSubsite(id) {
-    subsiteAtualId = String(id || '');
+    subsiteAtualId = id;
     window.dispatchEvent(new Event('neo:subsite-change'));
     const snap = await getDoc(doc(db, "subsites", id));
     if (!snap.exists()) throw new Error('Espaço de trabalho não encontrado.');
@@ -1836,7 +1801,6 @@ async function abrirSubsite(id) {
         alert('Você não tem permissão para acessar este espaço de trabalho.');
         return;
     }
-    window.dispatchEvent(new Event('neo:subsite-ready'));
     document.getElementById('nome-do-subsite').textContent = dadosSubsite.titulo;
     
     if (planoAtual.startsWith('fvm_')) {
@@ -6938,24 +6902,3 @@ console.log("Neo Atendente --- carregado.");
  $log('log-finalizar-evento')?.addEventListener('click',async()=>{const id=val('log-comprovante-evento'),assinatura=val('log-assinatura'),fotoUrl=val('log-foto-url');if(!id)return alert('Selecione a operação.');if(fotoUrl&&!/^https:\/\//i.test(fotoUrl))return alert('A foto deve usar uma URL HTTPS válida.');if(assinaturaFeita&&!assinatura)return alert('Informe o nome de quem assinou. A assinatura é opcional.');const evento=eventos.find(e=>e.id===id);if(!evento||evento.idSubsite!==subsiteAtualId)return alert('Operação inválida.');try{await updateDoc(ref('logisticaEventos',id),{status:'concluida',assinatura:assinatura||'',assinaturaImagem:assinaturaFeita?canvas.toDataURL('image/png'):'',fotoUrl,geo,concluidaEm:new Date().toISOString()});if(evento.idFesta){try{await updateDoc(doc(db,'festas',evento.idFesta),evento.tipo==='entrega'?{entregaStatus:'entregue',entregueEm:new Date()}:{retiradaStatus:'retirada_concluida',retiradaConcluidaEm:new Date()});}catch(festaStatusError){console.warn('Evento concluído, mas o status da locação não foi atualizado:',festaStatusError);}}$log('log-assinatura').value='';$log('log-foto-url').value='';geo=null;if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height);assinaturaFeita=false;$log('log-coordenadas').textContent='Localização não capturada';await carregar();msg('Comprovante salvo e operação concluída.');}catch(e){alert('Erro ao salvar comprovante: '+e.message);}});
  $log('log-salvar-despesa')?.addEventListener('click',async()=>{const veiculoId=val('log-despesa-veiculo'),data=val('log-despesa-data'),km=num('log-despesa-km');if(!veiculoId||!data)return alert('Selecione veículo e data.');try{await addDoc(collection(db,'logisticaDespesas'),{idSubsite:subsiteAtualId,veiculoId,data,km,combustivel:num('log-despesa-combustivel'),outros:num('log-despesa-outros'),descricao:val('log-despesa-desc'),criadoEm:new Date().toISOString()});['log-despesa-data','log-despesa-km','log-despesa-combustivel','log-despesa-outros','log-despesa-desc'].forEach(id=>$log(id).value='');await carregar();}catch(e){alert('Erro ao registrar despesa: '+e.message);}});
 })();
-
-
-// Integração do adicional NeoFlux Store com a tela de pagamento padrão.
-window.neoStoreAbrirTelaPagamento = async function(){
-  window.neoStoreCheckout = true;
-  try { localStorage.setItem('neo_store_checkout','1'); } catch(_){}
-  const titulo=document.getElementById('resumo-plano-pagamento'); if(titulo)titulo.textContent='NeoFlux Store — 30 dias';
-  const nome=document.getElementById('neo-nome-plano'); if(nome)nome.textContent='NeoFlux Store (30 dias)';
-  const valor=document.getElementById('neo-valor-plano'); if(valor)valor.textContent='R$ 99,99';
-  const implantacao=document.getElementById('neo-valor-implantacao'); if(implantacao)implantacao.textContent='R$ 0,00';
-  const total=document.getElementById('neo-valor-total'); if(total)total.textContent='R$ 99,99';
-  const linhaStore=document.getElementById('neo-linha-store-addon');if(linhaStore)linhaStore.hidden=true;
-  const desc=document.getElementById('neo-payment-description'); if(desc)desc.textContent='Pague R$ 99,99 via Pix para contratar 30 dias do NeoFlux Store.';
-  const botao=document.getElementById('btn-ir-para-login'); if(botao)botao.textContent='Já paguei';
-  const form=document.getElementById('neo-confirmacao-pagamento'); if(form)form.hidden=true;
-  const enviado=document.getElementById('neo-pagamento-enviado'); if(enviado){enviado.hidden=true;enviado.dataset.enviado='false';}
-  const status=document.getElementById('neo-confirmacao-status');if(status)status.textContent='';
-  const pagamentoId=localStorage.getItem('neo_store_pagamento_id');if(pagamentoId){localStorage.removeItem('neo_store_pagamento_id');}
-  if(typeof neoAtualizarPixPlano==='function') await neoAtualizarPixPlano(99.99);
-  if(typeof mostrarTela==='function') mostrarTela('tela-pagamento');
-};
