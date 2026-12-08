@@ -9,7 +9,6 @@ import {
     where,
     getDoc,
     getDocs,
-    onSnapshot,
     setDoc,
     updateDoc,
     deleteDoc,
@@ -39,10 +38,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 const precosPublicosNeo = {};
 
 const precosPadraoNeo = {
-    start: 9.99,
-    pro: 29.90,
-    elite: 59.90,
-    elite_premium: 99.90,
+    start: 49.99,
+    pro: 79.99,
+    elite: 99.99,
+    elite_premium: 149.99,
     fvm_start: 49.99,
     fvm_pro: 79.99,
     fvm_elite: 99.99,
@@ -245,31 +244,9 @@ setPersistence(auth, browserLocalPersistence).catch((error) => {
 });
 
 let subsiteAtualId = "";
-Object.defineProperty(window, 'neoFluxStoreSubsiteId', { configurable:true, get:()=>subsiteAtualId });
 let planoAtual = "";
-const NEO_PLANO_STORAGE_KEY = 'neo_plano_selecionado';
-function neoPlanoValido(valor) {
-    const id = String(valor || '').trim().toLowerCase();
-    return Object.prototype.hasOwnProperty.call(precosPadraoNeo, id) ? id : '';
-}
-function neoSalvarPlanoSelecionado(valor) {
-    const id = neoPlanoValido(valor);
-    if (!id) return '';
-    planoAtual = id;
-    try { localStorage.setItem(NEO_PLANO_STORAGE_KEY, id); } catch (_) {}
-    return id;
-}
-function neoRecuperarPlanoSelecionado(...candidatos) {
-    for (const candidato of candidatos) {
-        const id = neoPlanoValido(candidato);
-        if (id) return neoSalvarPlanoSelecionado(id);
-    }
-    try {
-        const salvo = neoPlanoValido(localStorage.getItem(NEO_PLANO_STORAGE_KEY));
-        if (salvo) return neoSalvarPlanoSelecionado(salvo);
-    } catch (_) {}
-    return '';
-}
+// Evita que o observador de autenticação troque a tela durante a criação da conta.
+let neoCadastroEmAndamento = false;
 let festasGlobais = [];
 let kitsDoSubsite = [];
 let contratosSalvos = []; 
@@ -291,194 +268,109 @@ const termosPlanos = {
     fvm_elite_premium: `<h3>Plano FVM Elite Premium</h3><p><strong>Faça Você Mesmo</strong> — avançado. Tudo do Elite, sem contratos.</p>`
 };
 
-// Limites de subsites definidos mais abaixo em limitesPlanosBase.
-
-// ==========================================
-// PERMISSÕES E LIMITES DOS PLANOS NEOFLUX FESTAS
-// ==========================================
-// As permissões abaixo controlam o acesso às abas do módulo Festas.
-// Start: R$ 9,99 | Pro: R$ 29,90 | Elite: R$ 59,90 | Elite Premium: R$ 99,90
+const limitesPlanosBase = {
+    start: 1,
+    pro: 1,
+    elite: 999,
+    elite_premium: 9999
+};
 
 const recursosPlanosBase = {
-    start: { kits: true, relatorios: true, assistente: true, valores: false, contratos: false, sugestaoMensagem: false, analista: false, planilhas: false },
-    pro: { kits: true, relatorios: true, assistente: true, valores: true, contratos: true, sugestaoMensagem: true, analista: false, planilhas: true },
-    elite: { kits: true, relatorios: true, assistente: true, valores: true, contratos: true, sugestaoMensagem: true, analista: true, planilhas: true },
-    elite_premium: { kits: true, relatorios: true, assistente: true, valores: true, contratos: true, sugestaoMensagem: true, analista: true, planilhas: true }
-};
-
-const NEO_FESTAS_PLANOS = {
     start: {
-        abas: ['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamentos'],
-        limites: { produtos: 50, clientes: 30, locacoes: 15, kits: 10, usuarios: 1, orcamentos: 20, vitrines: 1, fornecedores: 5, veiculos: 0, funcionarios: 1, contratos: 0 }
+        kits: true,
+        relatorios: true,
+        assistente: true,
+        valores: false,
+        contratos: false,
+        sugestaoMensagem: false,
+        analista: false,
+        planilhas: false
     },
+
     pro: {
-        abas: ['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamentos','logistica','separacao','contratos','financeiro','crm','reunioes','campanhas','funcionarios'],
-        limites: { produtos: 500, clientes: 500, locacoes: 150, kits: 100, usuarios: 5, orcamentos: 200, vitrines: 1, fornecedores: 30, veiculos: 3, funcionarios: 5, contratos: 5 }
+        kits: true,
+        relatorios: true,
+        assistente: true,
+        valores: true,
+        contratos: false,
+        sugestaoMensagem: true,
+        analista: false,
+        planilhas: true
     },
+
     elite: {
-        abas: ['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamentos','logistica','separacao','contratos','financeiro','crm','reunioes','campanhas','funcionarios','analista','indicadores','comissoes','metas'],
-        limites: { produtos: 2500, clientes: 3000, locacoes: 700, kits: 500, usuarios: 15, orcamentos: 1000, vitrines: 1, fornecedores: 100, veiculos: 10, funcionarios: 15, contratos: 20 }
+        kits: true,
+        relatorios: true,
+        assistente: true,
+        valores: true,
+        contratos: true,
+        sugestaoMensagem: true,
+        analista: true,
+        planilhas: true
     },
+
     elite_premium: {
-        abas: ['dashboard','pdv','estoque','kits','relatorios','marketplace','orcamentos','logistica','separacao','contratos','financeiro','crm','reunioes','campanhas','funcionarios','analista','indicadores','comissoes','metas','multiunidades','neoatendente'],
-        limites: { produtos: Infinity, clientes: Infinity, locacoes: Infinity, kits: Infinity, usuarios: 30, orcamentos: Infinity, vitrines: 1, fornecedores: Infinity, veiculos: 30, funcionarios: 30, contratos: Infinity, filiais: 10 }
+        kits: true,
+        relatorios: true,
+        assistente: true,
+        valores: true,
+        contratos: true,
+        sugestaoMensagem: true,
+        analista: true,
+        planilhas: true
     }
 };
 
-function neoNormalizarPlanoFestas(plano) {
-    const p = String(plano || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-    const limpo = p.replace(/^festas_/, '').replace(/^neo_festas_/, '');
-    return Object.prototype.hasOwnProperty.call(NEO_FESTAS_PLANOS, limpo) ? limpo : 'start';
-}
-
-function neoFestasTemAba(aba, plano = planoAtual) {
-    const regras = NEO_FESTAS_PLANOS[neoNormalizarPlanoFestas(plano)];
-    return !!regras && regras.abas.includes(aba);
-}
-
-function neoFestasLimite(tipo, plano = planoAtual) {
-    const regras = NEO_FESTAS_PLANOS[neoNormalizarPlanoFestas(plano)];
-    return regras?.limites?.[tipo] ?? 0;
-}
-window.neoFestasLimite = neoFestasLimite;
-window.neoFestasTemAba = neoFestasTemAba;
-window.neoFestasExigirLimite = neoFestasExigirLimite;
+// ==========================================
+// RECURSOS DISPONÍVEIS POR PLANO
+// ==========================================
 
 function getRecursos(plano) {
-    const p = String(plano || '').trim().toLowerCase();
-    const base = p.startsWith('fvm_') ? p.replace('fvm_', '') : p;
-    const nome = neoNormalizarPlanoFestas(base);
-    const regrasBase = recursosPlanosBase[nome] || recursosPlanosBase.start;
-    const acesso = NEO_FESTAS_PLANOS[nome];
+    plano = String(plano || "")
+        .trim()
+        .toLowerCase();
+
+    if (plano.startsWith("fvm_")) {
+        const planoBase = plano.replace("fvm_", "");
+
+        if (planoBase === "start") {
+            return {
+                kits: true,
+                maxKits: 3,
+                relatorios: true,
+                assistente: true,
+                valores: false,
+                contratos: false,
+                sugestaoMensagem: false,
+                analista: false,
+                planilhas: false
+            };
+        }
+
+        const regrasBase =
+            recursosPlanosBase[planoBase] ||
+            recursosPlanosBase.start;
+
+        const temContrato =
+            plano === "fvm_elite" ||
+            plano === "fvm_elite_premium";
+
+        return {
+            ...regrasBase,
+            maxKits: 999,
+            contratos: temContrato
+        };
+    }
+
+    const regrasBase =
+        recursosPlanosBase[plano] ||
+        recursosPlanosBase.start;
+
     return {
         ...regrasBase,
-        maxKits: acesso?.limites?.kits ?? 0,
-        maxProdutos: acesso?.limites?.produtos ?? 0,
-        maxClientes: acesso?.limites?.clientes ?? 0,
-        maxLocacoes: acesso?.limites?.locacoes ?? 0,
-        maxOrcamentos: acesso?.limites?.orcamentos ?? 0,
-        maxVitrines: 1,
-        contratos: neoFestasTemAba('contratos', nome),
-        valores: neoFestasTemAba('financeiro', nome),
-        analista: neoFestasTemAba('analista', nome),
-        logistica: neoFestasTemAba('logistica', nome),
-        separacao: neoFestasTemAba('separacao', nome),
-        crm: neoFestasTemAba('crm', nome),
-        funcionarios: neoFestasTemAba('funcionarios', nome),
-        marketplace: neoFestasTemAba('marketplace', nome)
+        maxKits: 999
     };
 }
-
-// Confere limites antes de criar registros. Os limites mensais são renovados
-// automaticamente pela contagem do mês corrente.
-async function neoFestasExigirLimite(tipo) {
-    const user = auth.currentUser;
-    if (!user) throw new Error('Faça login para continuar.');
-    if (user.email === 'neoflux2012@gmail.com') return true;
-
-    const plano = neoNormalizarPlanoFestas(planoAtual);
-    const chaveLimite = tipo === 'equipeLogistica' ? 'funcionarios' : tipo;
-    const limite = neoFestasLimite(chaveLimite, plano);
-    if (limite === Infinity) return true;
-    if (limite <= 0) throw new Error(`Este recurso não está disponível no plano ${nomesPlanos[plano] || plano}. Faça upgrade para continuar.`);
-
-    const colecoes = {
-        produtos: 'catalogo',
-        clientes: 'clientes_campanhas',
-        locacoes: 'festas',
-        kits: 'kits',
-        orcamentos: 'historico_orcamentos',
-        veiculos: 'logisticaVeiculos',
-        equipeLogistica: 'logisticaEquipe',
-        contratos: 'contratos'
-    };
-    const colecao = colecoes[tipo];
-    if (!colecao) return true;
-
-    const snap = await getDocs(query(collection(db, colecao), where('idSubsite', '==', subsiteAtualId)));
-    let total = snap.size;
-    if (['locacoes','orcamentos'].includes(tipo)) {
-        const agora = new Date();
-        total = snap.docs.filter(d => {
-            const dado = d.data() || {};
-            const valor = dado.criadoEm || dado.dataCriacao || dado.data || dado.createdAt;
-            const data = valor?.toDate ? valor.toDate() : new Date(valor || 0);
-            return data.getFullYear() === agora.getFullYear() && data.getMonth() === agora.getMonth();
-        }).length;
-    }
-    if (total >= limite) {
-        const nomes = { produtos:'produtos', clientes:'clientes', locacoes:'locações neste mês', kits:'kits', orcamentos:'orçamentos neste mês', veiculos:'veículos', funcionarios:'funcionários', equipeLogistica:'membros da equipe logística', contratos:'contratos' };
-        throw new Error(`Você atingiu o limite de ${limite} ${nomes[tipo] || tipo} do plano ${nomesPlanos[plano] || plano}. Faça upgrade para continuar.`);
-    }
-    return true;
-}
-
-// Aplica visibilidade aos cartões e bloqueia também a tentativa de abrir módulos
-// por botões internos, sem depender apenas do CSS.
-function neoAplicarPermissoesFestas(plano = planoAtual) {
-    const mapa = {
-        'card-dashboard':'dashboard',
-        'card-dashboard-festas':'dashboard',
-        'card-pdv':'pdv',
-        'card-pdv-festas':'pdv',
-        'card-estoque':'estoque',
-        'card-estoque-festas':'estoque',
-        'card-logistica':'logistica',
-        'card-separacao':'separacao',
-        'card-kits':'kits',
-        'card-contratos-documentos':'contratos',
-        'card-contratos':'contratos',
-        'card-financeiro':'financeiro',
-        'card-marketing-crm':'crm',
-        'card-relatorios':'relatorios',
-        'card-analista':'analista',
-        'card-marketplace':'marketplace',
-        'card-reuniao':'reunioes',
-        'card-orcamento-inteligente':'orcamentos',
-        'card-clientes-campanhas':'campanhas',
-        'card-funcionarios-permissoes':'funcionarios',
-        'card-planilhas-pro':'indicadores',
-        'card-neo-atendente':'neoatendente'
-    };
-    Object.entries(mapa).forEach(([id, aba]) => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = neoFestasTemAba(aba, plano) ? '' : 'none';
-    });
-
-    const regras = getRecursos(plano);
-    const botoes = {
-        'atalho-financeiro':'financeiro',
-        'nf-equipe-abrir':'funcionarios',
-        'btn-abrir-dashboard-festas':'dashboard',
-        'btn-abrir-pdv-festas':'pdv',
-        'btn-abrir-estoque':'estoque',
-        'btn-abrir-separacao':'separacao',
-        'btn-abrir-marketplace':'marketplace',
-        'btn-abrir-orcamento-inteligente':'orcamentos',
-        'btn-abrir-logistica':'logistica',
-        'btn-abrir-contratos-documentos':'contratos',
-        'btn-abrir-financeiro':'financeiro',
-        'btn-abrir-marketing-crm':'crm',
-        'btn-abrir-analista':'analista',
-        'btn-abrir-reuniao':'reunioes',
-        'btn-abrir-clientes-campanhas':'campanhas',
-        'btn-abrir-funcionarios':'funcionarios',
-        'btn-abrir-kits':'kits',
-        'btn-relatorios':'relatorios'
-    };
-    Object.entries(botoes).forEach(([id, aba]) => {
-        const el = document.getElementById(id);
-        if (el) {
-            const permitido = neoFestasTemAba(aba, plano);
-            el.disabled = !permitido;
-            el.setAttribute('aria-disabled', String(!permitido));
-            el.title = permitido ? '' : 'Disponível em um plano superior';
-        }
-    });
-    window.neoFestasPermissoes = { plano: neoNormalizarPlanoFestas(plano), abas: NEO_FESTAS_PLANOS[neoNormalizarPlanoFestas(plano)].abas.slice(), limites: { ...NEO_FESTAS_PLANOS[neoNormalizarPlanoFestas(plano)].limites } };
-}
-
-const limitesPlanosBase = { start: 1, pro: 1, elite: 1, elite_premium: 10 };
 
 // ==========================================
 // LIMITE DE SUBSITES POR PLANO
@@ -521,13 +413,6 @@ const NEO_TRIAL_STORAGE_KEY = 'neoFluxTesteGratisPendente';
 const NEO_TRIAL_DURACAO_MS = 7 * 24 * 60 * 60 * 1000;
 let neoTrialCountdownTimer = null;
 const NEO_PLANOS_TESTE = ['start','pro','elite','elite_premium','fvm_start','fvm_pro','fvm_elite','fvm_elite_premium'];
-
-// Remove qualquer intenção antiga de teste quando a pessoa escolhe contratação normal.
-function neoLimparIntencaoTesteGratis() {
-    try { localStorage.removeItem(NEO_TRIAL_STORAGE_KEY); } catch (_) {}
-    modoTesteGratisPagamento = false;
-    planoTesteGratisPagamento = '';
-}
 
 function neoTrialDataComoDate(valor) {
     if (!valor) return null;
@@ -596,15 +481,14 @@ async function neoCriarTesteGratis(uid, plano) {
             trialActivatedAt: inicio,
             atualizadoEm: inicio
         };
-// O teste grátis só pode ser ativado em um cadastro já existente.
-if (!snap.exists()) {
-    throw new Error(
-        'Cadastro não encontrado. Faça seu cadastro antes de ativar o teste grátis.'
-    );
-}
 
-// Atualiza somente o documento do próprio usuário.
-transaction.update(ref, atualizacao);
+        // Se o documento não existir, a operação será CREATE, não UPDATE.
+        // Incluímos os dados básicos necessários para criar um perfil utilizável.
+        if (!snap.exists()) {
+            atualizacao.nome = nomePerfil;
+            atualizacao.email = emailPerfil;
+        }
+
         transaction.set(ref, atualizacao, { merge: true });
 
         return {
@@ -746,14 +630,7 @@ async function neoSolicitarTesteGratis(plano) {
             return;
         }
 
-        // Conta existente e elegível: abre o resumo gratuito para confirmação.
-        // A ativação efetiva ocorre no botão da tela de pagamento, após nova validação
-        // transacional no Firestore.
-        modoTesteGratisPagamento = true;
-        planoTesteGratisPagamento = plano;
-        planoAtual = plano;
-        mostrarTela('tela-pagamento');
-        return;
+        alert('Para iniciar o teste grátis, faça um novo cadastro. O teste pode ser utilizado uma única vez por conta.');
 
     } catch (error) {
         console.error('Erro ao verificar teste grátis:', error);
@@ -768,7 +645,6 @@ async function neoSolicitarTesteGratis(plano) {
    ========================================== */
 
 function atualizarResumoPagamento(plano) {
-    plano = neoRecuperarPlanoSelecionado(plano, planoAtual);
     const preco = obterPrecoPlanoNeo(plano);
     const nomeEl = document.getElementById("neo-nome-plano");
     const valorEl = document.getElementById("neo-valor-plano");
@@ -1042,71 +918,36 @@ document.getElementById('ir-para-recuperar')?.addEventListener('click', (e) => {
 document.getElementById('voltar-login-rec')?.addEventListener('click', (e) => { e.preventDefault(); mostrarTela('tela-login'); });
 document.getElementById('btn-voltar-cliente')?.addEventListener('click', () => mostrarTela('tela-cliente'));
 
-// Pix dos planos: os dados do recebedor vêm da configuração salva pelo administrador.
-const NEO_PIX_CONFIG_REF = doc(db, 'configuracoes', 'pixRecebimento');
-let neoPixConfigCache = null;
-async function neoCarregarConfigPix(force = false) {
-  if (neoPixConfigCache && !force) return neoPixConfigCache;
-  const snap = await getDoc(NEO_PIX_CONFIG_REF);
-  if (!snap.exists()) throw new Error('O administrador ainda não cadastrou os dados de recebimento Pix.');
-  const d = snap.data() || {};
-  const config = {
-    chave: String(d.chavePix || '').trim(),
-    nome: String(d.nomeCompleto || '').trim(),
-    banco: String(d.banco || '').trim(),
-    cidade: String(d.cidade || 'BRASILIA').trim()
-  };
-  if (!config.chave || !config.nome) throw new Error('A configuração Pix está incompleta. Confira a chave e o nome do recebedor no painel administrativo.');
-  neoPixConfigCache = config;
-  return config;
-}
+// Pagamento Pix com valor dinâmico e confirmação manual para aprovação no painel.
+const NEO_PIX_CHAVE = '6191614520';
+const NEO_PIX_NOME = 'Jorge Guilherme Araujo do Valle';
+const NEO_PIX_CIDADE = 'BRASILIA';
 function neoPixCampo(id, valor) { const v=String(valor); return String(id).padStart(2,'0')+String(v.length).padStart(2,'0')+v; }
 function neoPixCrc16(texto) {
   let crc=0xFFFF;
-  for(let i=0;i<texto.length;i++){ crc ^= texto.charCodeAt(i)<<8; for(let j=0;j<8;j++) crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1); crc &= 0xFFFF; }
-  return crc.toString(16).toUpperCase().padStart(4,'0');
+  for(let i=0;i<texto.length;i++){ crc ^= texto.charCodeAt(i)<<8; for(let j=0;j<8;j++) crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1); }
+  return (crc&0xFFFF).toString(16).toUpperCase().padStart(4,'0');
 }
-function neoGerarPayloadPix(valor, config) {
-  const merchant=neoPixCampo('00','br.gov.bcb.pix')+neoPixCampo('01',config.chave);
-  const nome=config.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);
-  const cidade=(config.cidade || 'BRASILIA').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,15);
+function neoGerarPayloadPix(valor) {
+  const merchant=neoPixCampo('00','BR.GOV.BCB.PIX')+neoPixCampo('01',NEO_PIX_CHAVE);
+  const nome=NEO_PIX_NOME.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);
+  const cidade=NEO_PIX_CIDADE.slice(0,15);
   let payload=neoPixCampo('00','01')+neoPixCampo('26',merchant)+neoPixCampo('52','0000')+neoPixCampo('53','986')+neoPixCampo('54',Number(valor).toFixed(2))+neoPixCampo('58','BR')+neoPixCampo('59',nome)+neoPixCampo('60',cidade)+neoPixCampo('62',neoPixCampo('05','***'))+'6304';
   return payload+neoPixCrc16(payload);
 }
-async function neoAtualizarPixPlano(valor) {
+function neoAtualizarPixPlano(valor) {
   if(!Number.isFinite(Number(valor)) || Number(valor)<=0) return;
-  const status=document.getElementById('neo-pix-config-status');
-  const campo=document.getElementById('neo-pix-copia-cola');
-  const qr=document.getElementById('img-qrcode');
-  try {
-    const config=await neoCarregarConfigPix(true);
-    const payload=neoGerarPayloadPix(valor,config);
-    if(campo) campo.value=payload;
-    const key=document.querySelector('#tela-pagamento .chave-pix'); if(key) key.textContent=config.chave;
-    const destinatario=document.getElementById('neo-pix-destinatario'); if(destinatario) destinatario.textContent=config.nome;
-    const banco=document.getElementById('neo-pix-banco'); if(banco) banco.textContent=config.banco || 'Não informado';
-    if(qr) {
-      qr.innerHTML='';
-      if(typeof window.QRCode === 'function') new window.QRCode(qr,{text:payload,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel?.M});
-      else throw new Error('Biblioteca de QR Code não carregou. Atualize a página e tente novamente.');
-    }
-    if(status) status.textContent='Pix atualizado com os dados atuais do recebedor.';
-  } catch(e) {
-    console.error('Erro ao gerar Pix do plano:',e);
-    if(campo) campo.value='';
-    if(qr) qr.innerHTML='<p style="color:#b45309;padding:12px">QR Code indisponível. Confira a configuração Pix.</p>';
-    if(status) status.textContent=e.message || 'Não foi possível carregar os dados Pix.';
-  }
+  const payload=neoGerarPayloadPix(valor);
+  const campo=document.getElementById('neo-pix-copia-cola'); if(campo) campo.value=payload;
+  const img=document.getElementById('img-qrcode');
+  if(img) img.src='https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(payload);
+  const key=document.querySelector('#tela-pagamento .chave-pix'); if(key) key.textContent=NEO_PIX_CHAVE;
 }
 document.getElementById('neo-copiar-pix')?.addEventListener('click', async () => {
   const campo=document.getElementById('neo-pix-copia-cola');
-  if(!campo?.value) return alert('O código Pix ainda não foi gerado. Confira os dados do recebedor e selecione o plano novamente.');
+  if(!campo?.value) return alert('Selecione um plano para gerar o Pix.');
   try { await navigator.clipboard.writeText(campo.value); alert('Código Pix copiado!'); }
-  catch(_) {
-    campo.focus(); campo.select(); campo.setSelectionRange(0,campo.value.length);
-    const ok=document.execCommand('copy');
-    alert(ok ? 'Código Pix copiado!' : 'Não foi possível copiar automaticamente. Selecione o código e copie manualmente.');
-  }
+  catch(_) { campo.select(); document.execCommand('copy'); alert('Código Pix copiado!'); }
 });
 function neoDataPagamentoUI() {
   const b=document.getElementById('btn-ir-para-login');
@@ -1136,11 +977,10 @@ document.getElementById('neo-enviar-confirmacao')?.addEventListener('click', asy
     const plano=planoAtual || perfil.planoPreferido || localStorage.getItem('neo_plano_selecionado') || 'nao_identificado';
     const enviadoAtual=document.getElementById('neo-pagamento-enviado');
     const pagamentoExistente=enviadoAtual?.dataset.pagamentoId;
-    const pixConfig=await neoCarregarConfigPix(true);
     const dadosPagamento={
       uid:user.uid, email:user.email||perfil.email||'', nomeCliente:perfil.nome||user.displayName||'Cliente',
       plano:String(plano), valor:Number(total.toFixed(2)), nomePagador:nome, dataPagamento:data,
-      chavePix:pixConfig.chave, destinatario:pixConfig.nome, banco:pixConfig.banco,
+      chavePix:NEO_PIX_CHAVE, destinatario:NEO_PIX_NOME, banco:'Banco do Brasil',
       status:'pendente', atualizadoEm:new Date().toISOString()
     };
     if(pagamentoExistente) await updateDoc(doc(db,'pagamentos_planos',pagamentoExistente),dadosPagamento);
@@ -1242,28 +1082,11 @@ document.getElementById('btn-fechar-modal-comparar-footer')?.addEventListener('c
 
 document.getElementById('btn-logout')?.addEventListener('click', async () => { await signOut(auth); mostrarTela('tela-boas-vindas'); });
 
-// Conecta os botões TESTE GRÁTIS à rotina de solicitação.
-// O listener é ligado diretamente aos botões existentes no HTML.
-document.querySelectorAll('.btn-teste-gratis').forEach(btn => {
-    btn.addEventListener('click', (event) => {
-        event.preventDefault();
-        const plano = btn.dataset.trialPlan || btn.closest('.card-plano')?.dataset.plano || '';
-        if (!NEO_PLANOS_TESTE.includes(plano)) {
-            alert('Não foi possível identificar o plano do teste grátis. Atualize a página e tente novamente.');
-            return;
-        }
-        neoSolicitarTesteGratis(plano);
-    });
-});
-
 document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
     btn.addEventListener('click', (e) => {
-        neoLimparIntencaoTesteGratis();
-        modoTestePagamento = false;
-        planoTestePagamento = '';
         const card = e.target.closest('.card-plano');
-        planoAtual = neoSalvarPlanoSelecionado(card.getAttribute('data-plano'));
-        const nomePlano = card.querySelector('h3')?.textContent || nomesPlanos[planoAtual] || planoAtual;
+        planoAtual = card.getAttribute('data-plano');
+        const nomePlano = card.querySelector('h3').textContent;
         const tituloTermos = document.getElementById('titulo-termos');
         if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
         const textoTermos = document.getElementById('texto-termos');
@@ -1273,27 +1096,6 @@ document.querySelectorAll('.btn-selecionar-plano').forEach(btn => {
         const resumoConta = document.getElementById('resumo-plano-conta');
         if (resumoConta) resumoConta.textContent = nomesPlanos[planoAtual] || nomePlano;
         
-        mostrarTela('tela-termos');
-    });
-});
-
-// Os planos FVM também precisam persistir a escolha antes do cadastro/reload.
-document.querySelectorAll('.btn-fvm-subplano').forEach(btn => {
-    btn.addEventListener('click', () => {
-        neoLimparIntencaoTesteGratis();
-        modoTestePagamento = false;
-        planoTestePagamento = '';
-        const plano = neoSalvarPlanoSelecionado(btn.dataset.plano);
-        if (!plano) return alert('Não foi possível identificar o plano selecionado. Escolha novamente.');
-        window.neoflux_planoFVM = plano;
-        const nomePlano = nomesPlanos[plano] || plano;
-        const tituloTermos = document.getElementById('titulo-termos');
-        if (tituloTermos) tituloTermos.textContent = `Termos e Condições - ${nomePlano}`;
-        const textoTermos = document.getElementById('texto-termos');
-        if (textoTermos) textoTermos.innerHTML = termosPlanos[plano] || '';
-        const resumoConta = document.getElementById('resumo-plano-conta');
-        if (resumoConta) resumoConta.textContent = nomePlano;
-        setEtapaCadastroNeo(1);
         mostrarTela('tela-termos');
     });
 });
@@ -1476,17 +1278,12 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
     let usuarioCriado = null;
     let perfilSalvo = false;
     try {
-        const planoCadastro = neoRecuperarPlanoSelecionado(
-            window.neoflux_planoFVM,
-            planoAtual
-        );
-        if (!planoCadastro) {
-            carregar(false);
-            mostrarTela('tela-planos');
-            alert('Selecione um plano antes de concluir o cadastro.');
-            return;
+        if (window.neoflux_planoFVM && window.neoflux_planoFVM.startsWith('fvm_')) {
+            planoAtual = window.neoflux_planoFVM;
         }
 
+        // Bloqueia o redirecionamento automático enquanto o perfil ainda está sendo salvo.
+        neoCadastroEmAndamento = true;
         const cred = await createUserWithEmailAndPassword(auth, email, senha);
         usuarioCriado = cred.user;
         await updateProfile(cred.user, { displayName: nome });
@@ -1498,7 +1295,7 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
             documentoFiscal: docInfo.documento,
             documentoFiscalTipo: docInfo.tipo,
             cpfCnpj: docInfo.documento,
-            planoPreferido: planoCadastro,
+            planoPreferido: planoAtual,
             statusPagamento: 'pendente',
             emailVerificado: false,
             termosAceitos: true,
@@ -1511,11 +1308,16 @@ document.getElementById('form-cadastro-wizard')?.addEventListener('submit', asyn
 if (resumoNome) resumoNome.textContent = nome;
 
 const resumoPlano = document.getElementById('resumo-plano-pagamento');
-if (resumoPlano) resumoPlano.textContent = nomesPlanos[planoCadastro] || planoCadastro;
+if (resumoPlano) resumoPlano.textContent = nomesPlanos[planoAtual] || planoAtual || '—';
 
+// Mostra o pagamento na mesma sessão: não recarregar a página, pois isso fazia
+// reaparecer a tela antiga com valores 'A confirmar' e Pix vazio.
+neoCadastroEmAndamento = false;
 setEtapaCadastroNeo(1);
-window.location.reload();
+if (typeof atualizarResumoPagamento === 'function') atualizarResumoPagamento(planoAtual);
+mostrarTela('tela-pagamento');
     } catch (error) {
+        neoCadastroEmAndamento = false;
         console.error('Erro no cadastro Neo Flux:', error);
         const mensagem = String(error?.message || '');
         if (usuarioCriado && !perfilSalvo) {
@@ -1540,6 +1342,7 @@ window.location.reload();
             alert('Não foi possível concluir o cadastro. ' + (error?.message || 'Confira os dados e tente novamente.'));
         }
     } finally {
+        neoCadastroEmAndamento = false;
         carregar(false);
     }
 });
@@ -1693,9 +1496,9 @@ async function carregarDadosCliente(uid) {
             const dados = snap.data();
             
            
-// O plano efetivo vem do cadastro do usuário no Firestore.
-            // Não usa localStorage como fonte de autorização.
-            planoAtual = String(dados.planoAtivoId || dados.planoPreferido || dados.trialPlan || '').trim().toLowerCase();
+planoAtual = String(dados.planoPreferido || "")
+    .trim()
+    .toLowerCase();
 
             window.planoAtualNeoWave = planoAtual;
             document.getElementById('cliente-nome').textContent = dados.nome;
@@ -1793,14 +1596,8 @@ document.getElementById('btn-criar-subsite')?.addEventListener('click', async ()
 
 async function abrirSubsite(id) {
     subsiteAtualId = id;
-    window.dispatchEvent(new Event('neo:subsite-change'));
     const snap = await getDoc(doc(db, "subsites", id));
-    if (!snap.exists()) throw new Error('Espaço de trabalho não encontrado.');
-    const dadosSubsite = snap.data() || {};
-    if (auth.currentUser?.email !== 'neoflux2012@gmail.com' && dadosSubsite.idDono !== auth.currentUser?.uid) {
-        alert('Você não tem permissão para acessar este espaço de trabalho.');
-        return;
-    }
+    const dadosSubsite = snap.data();
     document.getElementById('nome-do-subsite').textContent = dadosSubsite.titulo;
     
     if (planoAtual.startsWith('fvm_')) {
@@ -1814,7 +1611,6 @@ async function abrirSubsite(id) {
     }
 
     const regras = getRecursos(planoAtual);
-    neoAplicarPermissoesFestas(planoAtual);
     
 // ==========================================
 // CONTEXTO DAS PLANILHAS
@@ -2203,70 +1999,6 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
     }
 });
 
-
-/* =========================================================
-   MÓDULO 09 — SEPARAÇÃO, CONFERÊNCIA E DEVOLUÇÃO
-   Registros persistidos no Firestore por subsite.
-========================================================= */
-(function configurarModuloSeparacaoDevolucao(){
-  const $s = id => document.getElementById(id);
-  const modulo = $s('modulo-separacao');
-  if (!modulo) return;
-  let operacoes = [], separacaoAtual = null, devolucaoAtual = null, scannerAtivo = null, produtosModulo = new Map();
-  const col = () => collection(db, 'operacoesSeparacao');
-  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const dinheiro = v => (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  const festaNome = f => `${f.nome || 'Evento sem nome'}${f.data ? ' · '+String(f.data).split('-').reverse().join('/') : ''}`;
-  const itensDaFesta = f => (Array.isArray(f?.pecas)?f.pecas:[]).map((p,i)=>{
-    if (typeof p === 'string' || typeof p === 'number') { const id=String(p), prod=produtosModulo.get(id); return {id,nome:prod?.nome||id,quantidade:1,conferido:0,estado:'pendente',observacao:'',fotos:[]}; }
-    const nome = p?.nome || p?.name || p?.produto || p?.titulo || p?.id || `Item ${i+1}`;
-    return {id:String(p?.id || p?.produtoId || nome),nome:String(nome),quantidade:Math.max(1,Number(p?.quantidade || p?.qtd || 1)),conferido:0,estado:'pendente',observacao:'',fotos:[]};
-  });
-  function status(txt, erro=false){const el=$s('sep-status');if(el){el.textContent=txt;el.style.color=erro?'#ff9292':'#8edfff';}}
-  async function carregarOperacoes(){
-    if(!subsiteAtualId) { status('Aguardando identificação da unidade/empresa…',true); return; }
-    try { const [snap,cat]=await Promise.all([getDocs(query(col(),where('idSubsite','==',subsiteAtualId))),getDocs(query(collection(db,'catalogo'),where('idSubsite','==',subsiteAtualId)))]); produtosModulo=new Map(cat.docs.map(d=>[d.id,{id:d.id,...d.data()}])); operacoes=snap.docs.map(d=>({id:d.id,...d.data()})); renderListas(); renderHistorico(); }
-    catch(e){console.error('Módulo 9:',e);status('Não foi possível carregar as operações. Verifique as permissões do Firestore: '+(e.message||e),true);}
-  }
-  function preencherEventos(){
-    const opts=(festasGlobais||[]).map(f=>`<option value="${esc(f.id)}">${esc(festaNome(f))}</option>`).join('');
-    ['sep-evento','dev-evento'].forEach(id=>{const el=$s(id);if(el)el.innerHTML='<option value="">Selecione um evento</option>'+opts;});
-  }
-  function renderListas(){
-    const sep=operacoes.filter(o=>o.tipo==='separacao' && !o.expedicaoLiberada);
-    const dev=operacoes.filter(o=>o.tipo==='devolucao' && !o.concluida);
-    $s('sep-listas').innerHTML=sep.length?sep.map(o=>`<div class="sep-record"><span><strong>${esc(o.eventoNome)}</strong><br><small>${esc(o.funcionario||'Sem responsável')} · ${o.itens?.length||0} itens</small></span><button data-open-sep="${esc(o.id)}">Abrir</button></div>`).join(''):'<p class="sep-muted">Nenhuma separação pendente.</p>';
-    $s('dev-listas').innerHTML=dev.length?dev.map(o=>`<div class="sep-record"><span><strong>${esc(o.eventoNome)}</strong><br><small>${esc(o.funcionario||'Sem conferente')} · ${o.itens?.length||0} itens</small></span><button data-open-dev="${esc(o.id)}">Conferir</button></div>`).join(''):'<p class="sep-muted">Nenhuma devolução em aberto.</p>';
-  }
-  function renderHistorico(){
-    const el=$s('sep-historico'); const rows=[...operacoes].sort((a,b)=>(b.atualizadoEm||b.criadoEm||0)-(a.atualizadoEm||a.criadoEm||0));
-    el.innerHTML=rows.length?rows.map(o=>`<div class="sep-record"><span><strong>${esc(o.eventoNome)} · ${o.tipo==='separacao'?'Separação':'Devolução'}</strong><br><small>${esc(o.funcionario||'')} · ${esc(o.status||'Em andamento')} · ${o.cobrancaTotal?dinheiro(o.cobrancaTotal):'Sem cobrança registrada'}</small></span><span>${o.expedicaoLiberada?'Expedido':o.concluida?'Concluída':'Aberta'}</span>${o.tipo==='devolucao'?`<button data-open-dev="${esc(o.id)}">Gerenciar</button>`:''}</div>`).join(''):'<p class="sep-muted">Ainda não há operações registradas.</p>';
-  }
-  async function salvar(op){op.atualizadoEm=Date.now();await updateDoc(doc(db,'operacoesSeparacao',op.id),op);}
-  function abrirModulo(abrir){modulo.hidden=!abrir;const cards=$s('subsite-cards-grid');if(cards)cards.hidden=abrir;const lista=$s('titulo-lista-festas')?.parentElement;if(lista)lista.hidden=abrir;['lista-pastas-container','lista-festas-criadas'].forEach(id=>{if($s(id))$s(id).hidden=abrir;});if(abrir){preencherEventos();carregarOperacoes();modulo.scrollIntoView({behavior:'smooth',block:'start'});}else cards?.scrollIntoView({behavior:'smooth',block:'start'});if(window.lucide)lucide.createIcons();}
-  $s('btn-abrir-separacao')?.addEventListener('click',()=>abrirModulo(true));$s('separacao-voltar')?.addEventListener('click',()=>abrirModulo(false));
-  document.querySelectorAll('[data-sep-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-sep-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.sep-pane').forEach(x=>x.hidden=x.id!=='sep-pane-'+b.dataset.sepTab);if(b.dataset.sepTab==='historico')renderHistorico();}));
-  $s('sep-criar')?.addEventListener('click',async()=>{const id=$s('sep-evento').value,f=(festasGlobais||[]).find(x=>x.id===id);if(!f)return status('Selecione um evento válido.',true);if(!$s('sep-funcionario').value.trim())return status('Informe o funcionário responsável.',true);const itens=itensDaFesta(f);if(!itens.length)return status('Este evento não possui produtos/peças vinculados. Adicione os itens na locação antes de separar.',true);try{const data={idSubsite:subsiteAtualId,tipo:'separacao',eventoId:id,eventoNome:festaNome(f),funcionario:$s('sep-funcionario').value.trim(),dataPrevista:$s('sep-data').value,observacoes:$s('sep-observacoes').value,itens,expedicaoLiberada:false,concluida:false,status:'Separação em andamento',criadoEm:Date.now(),atualizadoEm:Date.now()};const ref=await addDoc(col(),data);data.id=ref.id;operacoes.unshift(data);renderListas();abrirSeparacao(data.id);status('Lista de separação criada e salva.');}catch(e){status('Erro ao criar lista: '+e.message,true);}});
-  function abrirSeparacao(id){separacaoAtual=operacoes.find(o=>o.id===id);if(!separacaoAtual)return;$s('sep-detalhe').hidden=false;$s('sep-detalhe-titulo').textContent='Separação · '+separacaoAtual.eventoNome;$s('sep-detalhe-sub').textContent=`Responsável: ${separacaoAtual.funcionario} · ${separacaoAtual.status}`;renderItensSeparacao();$s('sep-detalhe').scrollIntoView({behavior:'smooth',block:'start'});}
-  function renderItensSeparacao(){const o=separacaoAtual;if(!o)return;$s('sep-itens').innerHTML=o.itens.map((it,i)=>`<div class="sep-item"><div><strong>${esc(it.nome)}</strong><small>Solicitado: ${it.quantidade} · Conferido: ${Number(it.conferido)||0} · ${esc(it.estado)}</small>${it.observacao?`<p class="sep-muted">${esc(it.observacao)}</p>`:''}</div><div class="sep-item-controls"><label>Qtd.<input type="number" min="0" max="9999" value="${Number(it.conferido)||0}" data-sep-qty="${i}"></label><select data-sep-state="${i}"><option value="pendente" ${it.estado==='pendente'?'selected':''}>Pendente</option><option value="separado" ${it.estado==='separado'?'selected':''}>Separado</option><option value="faltante" ${it.estado==='faltante'?'selected':''}>Faltante</option><option value="substituido" ${it.estado==='substituido'?'selected':''}>Substituído</option></select><button type="button" data-sep-note="${i}">Observação</button></div></div>`).join('');}
-  $s('sep-itens')?.addEventListener('change',async e=>{if(!separacaoAtual)return;const q=e.target.closest('[data-sep-qty]'),st=e.target.closest('[data-sep-state]');if(q)separacaoAtual.itens[Number(q.dataset.sepQty)].conferido=Math.max(0,Number(q.value)||0);if(st)separacaoAtual.itens[Number(st.dataset.sepState)].estado=st.value;try{await salvar(separacaoAtual);renderItensSeparacao();}catch(err){status('Falha ao salvar conferência: '+err.message,true);}});
-  $s('sep-itens')?.addEventListener('click',async e=>{const b=e.target.closest('[data-sep-note]');if(!b||!separacaoAtual)return;const i=Number(b.dataset.sepNote),v=prompt('Observação, item substituto ou motivo da falta:',separacaoAtual.itens[i].observacao||'');if(v===null)return;separacaoAtual.itens[i].observacao=v;if(separacaoAtual.itens[i].estado==='pendente')separacaoAtual.itens[i].estado='substituido';try{await salvar(separacaoAtual);renderItensSeparacao();}catch(err){alert(err.message);}});
-  $s('sep-imprimir')?.addEventListener('click',()=>{if(!separacaoAtual)return;const w=window.open('','_blank');if(!w)return alert('Permita pop-ups para imprimir.');w.document.write(`<html><head><title>Lista de separação</title><style>body{font:14px Arial;padding:24px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #aaa;padding:8px;text-align:left}</style></head><body><h1>Lista de separação</h1><p>${esc(separacaoAtual.eventoNome)} · Responsável: ${esc(separacaoAtual.funcionario)}</p><table><tr><th>Produto</th><th>Solicitado</th><th>Separado</th><th>Status</th><th>Conferência</th></tr>${separacaoAtual.itens.map(i=>`<tr><td>${esc(i.nome)}</td><td>${i.quantidade}</td><td>${i.conferido||0}</td><td>${esc(i.estado)}</td><td></td></tr>`).join('')}</table></body></html>`);w.document.close();w.print();});
-  $s('sep-liberar')?.addEventListener('click',async()=>{if(!separacaoAtual)return;const pend=separacaoAtual.itens.filter(i=>i.estado==='pendente'||i.conferido<i.quantidade);if(pend.length&&!confirm(`${pend.length} item(ns) pendente(s), faltante(s) ou com quantidade inferior. Deseja liberar mesmo assim?`))return;try{separacaoAtual.expedicaoLiberada=true;separacaoAtual.status='Expedição liberada';separacaoAtual.liberadoEm=Date.now();await salvar(separacaoAtual);renderListas();renderHistorico();$s('sep-detalhe').hidden=true;status('Expedição liberada e registrada.');}catch(e){status('Não foi possível liberar: '+e.message,true);}});
-  async function iniciarScanner(target,callback){if(!('BarcodeDetector'in window))return alert('Leitor QR nativo não disponível neste navegador. Use um leitor externo e informe o código na próxima versão.');try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const video=document.createElement('video');video.autoplay=true;video.playsInline=true;video.srcObject=stream;const host=$s(target);host.innerHTML='';host.appendChild(video);host.hidden=false;const detector=new BarcodeDetector({formats:['qr_code']});let ativo=true;scannerAtivo={stop(){ativo=false;stream.getTracks().forEach(t=>t.stop());host.hidden=true;}};const scan=async()=>{if(!ativo)return;try{const codes=await detector.detect(video);if(codes.length){callback(codes[0].rawValue);scannerAtivo?.stop();}else requestAnimationFrame(scan);}catch(e){requestAnimationFrame(scan);}};video.onloadedmetadata=()=>{video.play();scan();};}catch(e){alert('Não foi possível acessar a câmera: '+e.message);}}
-  $s('sep-ler-qr')?.addEventListener('click',()=>iniciarScanner('sep-scanner',codigo=>{if(!separacaoAtual)return;const codigoItem=String(codigo).startsWith('NEOFLUX:')?String(codigo).split(':').pop():String(codigo);const i=separacaoAtual.itens.findIndex(x=>x.id===codigoItem||x.nome.toLowerCase()===String(codigo).toLowerCase());if(i<0){alert('QR Code não corresponde a nenhum item desta lista: '+codigo);return;}separacaoAtual.itens[i].conferido=Math.min(separacaoAtual.itens[i].quantidade,(separacaoAtual.itens[i].conferido||0)+1);separacaoAtual.itens[i].estado=separacaoAtual.itens[i].conferido>=separacaoAtual.itens[i].quantidade?'separado':'pendente';salvar(separacaoAtual).then(renderItensSeparacao).catch(e=>alert(e.message));}));$s('sep-parar-qr')?.addEventListener('click',()=>scannerAtivo?.stop());
-  $s('dev-iniciar')?.addEventListener('click',async()=>{const id=$s('dev-evento').value,f=(festasGlobais||[]).find(x=>x.id===id);if(!f)return $s('dev-status').textContent='Selecione um evento válido.';if(!$s('dev-funcionario').value.trim())return $s('dev-status').textContent='Informe o funcionário conferente.';const origem=operacoes.find(o=>o.tipo==='separacao'&&o.eventoId===id);const itens=origem?.itens?.map(i=>({...i,devolvido:0,condicao:'pendente',avaria:'',fotos:[]}))||itensDaFesta(f).map(i=>({...i,devolvido:0,condicao:'pendente',avaria:'',fotos:[]}));try{const data={idSubsite:subsiteAtualId,tipo:'devolucao',eventoId:id,eventoNome:festaNome(f),funcionario:$s('dev-funcionario').value.trim(),dataDevolucao:$s('dev-data').value,observacoes:$s('dev-observacoes').value,itens,danos:0,atraso:0,cobrancaTotal:0,concluida:false,status:'Conferência em andamento',criadoEm:Date.now(),atualizadoEm:Date.now()};const ref=await addDoc(col(),data);data.id=ref.id;operacoes.unshift(data);renderListas();abrirDevolucao(ref.id);$s('dev-status').textContent='Conferência iniciada e salva.';}catch(e){$s('dev-status').textContent='Erro: '+e.message;}});
-  function abrirDevolucao(id){devolucaoAtual=operacoes.find(o=>o.id===id);if(!devolucaoAtual)return;$s('dev-detalhe').hidden=false;$s('dev-titulo').textContent='Devolução · '+devolucaoAtual.eventoNome;$s('dev-sub').textContent='Conferente: '+devolucaoAtual.funcionario;renderItensDevolucao();$s('dev-detalhe').scrollIntoView({behavior:'smooth',block:'start'});}
-  function renderItensDevolucao(){if(!devolucaoAtual)return;$s('dev-itens').innerHTML=devolucaoAtual.itens.map((it,i)=>`<div class="sep-item"><div><strong>${esc(it.nome)}</strong><small>Esperado: ${it.quantidade} · Recebido: ${it.devolvido||0}</small><label>Condição<select class="sep-input" data-dev-cond="${i}"><option value="pendente" ${it.condicao==='pendente'?'selected':''}>Pendente</option><option value="ok" ${it.condicao==='ok'?'selected':''}>Em perfeito estado</option><option value="quebrado" ${it.condicao==='quebrado'?'selected':''}>Quebrado</option><option value="perdido" ${it.condicao==='perdido'?'selected':''}>Perdido</option><option value="sujo" ${it.condicao==='sujo'?'selected':''}>Sujo / higienização</option><option value="incompleto" ${it.condicao==='incompleto'?'selected':''}>Devolução incompleta</option><option value="avariado" ${it.condicao==='avariado'?'selected':''}>Outra avaria</option></select></label><label>Quantidade recebida<input class="sep-input" type="number" min="0" max="9999" value="${it.devolvido||0}" data-dev-qty="${i}"></label><label>Descrição da avaria / observação<textarea class="sep-input" rows="2" data-dev-note="${i}">${esc(it.avaria||'')}</textarea></label><label>Fotos da avaria<input class="sep-input" type="file" accept="image/*" capture="environment" multiple data-dev-photo="${i}"></label><small>${(it.fotos||[]).length} foto(s) anexada(s) · ${it.condicao==='sujo'?'Retornar para higienização':it.condicao==='ok'?'Apto para liberação após validação':'Aguardando decisão'} · Situação: ${esc(it.disponibilidade||'não liberado')}</small><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px">${(it.fotos||[]).map((f,n)=>`<a href="${f.data}" target="_blank" rel="noopener"><img src="${f.data}" alt="Foto da avaria ${n+1}" style="width:68px;height:68px;object-fit:cover;border-radius:7px;border:1px solid #566"></a>`).join('')}</div>${devolucaoAtual.concluida&&it.condicao==='ok'&&it.disponibilidade!=='disponivel'?`<button type="button" data-dev-release="${i}">Liberar para novo aluguel</button>`:''}</div><div class="sep-item-controls"><button type="button" data-dev-save="${i}">Salvar item</button></div></div>`).join('');}
-  $s('dev-itens')?.addEventListener('change',async e=>{if(!devolucaoAtual)return;const t=e.target;let i;if(t.matches('[data-dev-cond]')){i=+t.dataset.devCond;devolucaoAtual.itens[i].condicao=t.value;}else if(t.matches('[data-dev-qty]')){i=+t.dataset.devQty;devolucaoAtual.itens[i].devolvido=Math.max(0,+t.value||0);}else if(t.matches('[data-dev-note]')){i=+t.dataset.devNote;devolucaoAtual.itens[i].avaria=t.value;}else if(t.matches('[data-dev-photo]')){i=+t.dataset.devPhoto;const files=[...t.files];for(const file of files){if(file.size>150*1024){alert('Cada foto deve ter até 150 KB. Comprima a imagem antes de anexar para evitar exceder o limite do registro.');continue;}if((devolucaoAtual.itens[i].fotos||[]).reduce((n,x)=>n+(x.data?.length||0),0)>650000){alert('Limite de fotos deste item atingido.');break;}const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});devolucaoAtual.itens[i].fotos.push({nome:file.name,data,adicionadaEm:Date.now()});}t.value='';}else return;try{await salvar(devolucaoAtual);renderItensDevolucao();}catch(err){alert('Falha ao salvar item: '+err.message);}});
-  $s('dev-itens')?.addEventListener('click',async e=>{const b=e.target.closest('[data-dev-save]');if(!b||!devolucaoAtual)return;try{await salvar(devolucaoAtual);alert('Conferência do item salva.');}catch(err){alert(err.message);}});
-  $s('dev-itens')?.addEventListener('click',async e=>{const b=e.target.closest('[data-dev-release]');if(!b||!devolucaoAtual)return;const i=Number(b.dataset.devRelease),it=devolucaoAtual.itens[i],qtd=Math.max(0,Number(it.devolvido)||0);try{if(it.id&&produtosModulo.has(it.id)){await runTransaction(db,async tx=>{const ref=doc(db,'catalogo',it.id),snap=await tx.get(ref);if(!snap.exists())throw new Error('Produto não encontrado no estoque.');const p=snap.data();const circulacao=Math.max(0,Number(p.quantidadeCirculacao)||0);const disponivel=Math.max(0,Number(p.quantidade)||0);tx.update(ref,{quantidade:disponivel+qtd,quantidadeCirculacao:Math.max(0,circulacao-qtd),estadoConservacao:'bom',ultimaLiberacao:new Date()});});}it.disponibilidade='disponivel';it.liberadoNovoAluguelEm=Date.now();await salvar(devolucaoAtual);renderItensDevolucao();alert('Item liberado para novo aluguel e estoque atualizado.');}catch(err){alert('Não foi possível liberar o item: '+err.message);}});
-  $s('dev-ler-qr')?.addEventListener('click',()=>iniciarScanner('dev-scanner',codigo=>{if(!devolucaoAtual)return;const codigoItem=String(codigo).startsWith('NEOFLUX:')?String(codigo).split(':').pop():String(codigo);const i=devolucaoAtual.itens.findIndex(x=>x.id===codigoItem||x.nome.toLowerCase()===String(codigo).toLowerCase());if(i<0){alert('QR Code não localizado nesta devolução: '+codigo);return;}devolucaoAtual.itens[i].devolvido=Math.min(devolucaoAtual.itens[i].quantidade,(devolucaoAtual.itens[i].devolvido||0)+1);if(devolucaoAtual.itens[i].condicao==='pendente')devolucaoAtual.itens[i].condicao='ok';salvar(devolucaoAtual).then(renderItensDevolucao).catch(e=>alert(e.message));}));$s('dev-parar-qr')?.addEventListener('click',()=>scannerAtivo?.stop());
-  $s('dev-finalizar')?.addEventListener('click',async()=>{if(!devolucaoAtual)return;const pend=devolucaoAtual.itens.filter(i=>i.condicao==='pendente');if(pend.length&&!confirm(`${pend.length} item(ns) ainda sem avaliação. Concluir mesmo assim?`))return;devolucaoAtual.danos=Math.max(0,Number($s('dev-danos').value)||0);devolucaoAtual.atraso=Math.max(0,Number($s('dev-atraso').value)||0);devolucaoAtual.cobrancaDescricao=$s('dev-cobranca-desc').value;devolucaoAtual.cobrancaTotal=devolucaoAtual.danos+devolucaoAtual.atraso;devolucaoAtual.concluida=true;devolucaoAtual.status='Devolução concluída';devolucaoAtual.concluidaEm=Date.now();devolucaoAtual.itens.forEach(i=>{i.disponibilidade=i.condicao==='ok'?'aguardando_liberação':i.condicao==='sujo'?'higienizacao':i.condicao==='quebrado'||i.condicao==='avariado'?'manutencao':i.condicao==='perdido'?'perdido':'pendente';});try{await salvar(devolucaoAtual);renderListas();renderHistorico();$s('dev-detalhe').hidden=true;alert(`Devolução concluída. Cobranças registradas: ${dinheiro(devolucaoAtual.cobrancaTotal)}.\nItens em perfeito estado ficam aguardando liberação; itens sujos vão para higienização e avariados para manutenção.`);}catch(e){alert('Erro ao concluir: '+e.message);}});
-  document.addEventListener('click',e=>{const a=e.target.closest('[data-open-sep]');if(a)abrirSeparacao(a.dataset.openSep);const b=e.target.closest('[data-open-dev]');if(b)abrirDevolucao(b.dataset.openDev);});
-  const obs=new MutationObserver(()=>{if(!modulo.hidden&&subsiteAtualId)preencherEventos();});obs.observe(modulo,{attributes:true,attributeFilter:['hidden']});
-})();
-
 /* ==========================================
    PDV INTELIGENTE - LOCAÇÕES DE FESTAS
 ========================================== */
@@ -2274,7 +2006,7 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  const $ = id => document.getElementById(id);
  const money = n => (Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const num = v => Math.max(0, Number(String(v ?? 0).replace(',','.')) || 0);
- let produtos = [], carrinho = [], cupomAplicado = false, cupomDetalhes = null, ultimaLocacao = null, configPix = {chave:'',nome:'',cidade:''}, veiculosLogisticaPDV = [], equipeLogisticaPDV = [];
+ let produtos = [], carrinho = [], cupomAplicado = false, cupomDetalhes = null, ultimaLocacao = null, configPix = {chave:'',nome:'',cidade:''};
  const hojeISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
  const diasLocacao = () => { const a=$('pdv-retirada')?.value,b=$('pdv-devolucao')?.value;if(!a||!b)return 1;const n=Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)+1;return Math.max(1,n); };
  const valorProduto = p => num(p.precoLocacao ?? p.preco ?? p.valorLocacao ?? p.valor ?? 0);
@@ -2307,42 +2039,21 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
    return Math.max(0,qtd-reservada);
  }
  function renderProdutos(){const el=$('pdv-resultados-produtos');if(!el)return;const a=$('pdv-retirada')?.value,b=$('pdv-devolucao')?.value;if(!a||!b||b<a){el.innerHTML='<p class="pdv-muted">Informe datas válidas de retirada e devolução.</p>';return;}const termo=String($('pdv-busca-produto')?.value||'').trim().toLowerCase();const lista=produtos.filter(p=>[p.nome,p.codigo,p.sku,p.codigoBarras,p.codigoDeBarras].some(v=>String(v||'').toLowerCase().includes(termo))).slice(0,40);if(!lista.length){el.innerHTML='<p class="pdv-muted">Nenhum produto encontrado no catálogo.</p>';return;}el.innerHTML=lista.map((p,idx)=>{const disp=disponibilidade(p);return `<div class="pdv-product"><div style="min-width:0;flex:1"><strong>${escapeHTML(p.nome||'Produto')}</strong><div style="color:#9ba3af;font-size:.78rem">${escapeHTML(p.codigo||p.sku||p.codigoBarras||'Sem código')} · ${escapeHTML(p.categoria||'Sem categoria')}</div><div style="color:#00d2ff;font-weight:700">${money(valorProduto(p))}/dia · disponível: ${disp}</div></div><button type="button" data-pdv-add="${idx}" class="botao-principal" ${disp<1?'disabled':''}>Adicionar</button></div>`;}).join('');el.querySelectorAll('[data-pdv-add]').forEach(btn=>btn.addEventListener('click',()=>{const p=lista[Number(btn.dataset.pdvAdd)];if(!p)return;const item=carrinho.find(i=>i.produto.id===p.id);if(item){if(item.quantidade+1>disponibilidade(p)){status('Não há unidades disponíveis para esse período.',true);return;}item.quantidade++;}else{if(disponibilidade(p)<1){status('Produto indisponível para as datas selecionadas.',true);return;}carrinho.push({produto:p,quantidade:1,observacao:''});}renderCarrinho();status('Produto adicionado ao carrinho.');}));}
- function preencherSelectPDV(id,lista,placeholder){const el=$(id);if(!el)return;const atual=el.value;el.innerHTML=`<option value="">${escapeHTML(placeholder)}</option>`+lista.map(x=>`<option value="${escapeAttr(x.id)}">${escapeHTML(x.modelo||x.nome||'')}</option>`).join('');if(lista.some(x=>x.id===atual))el.value=atual;}
- function calcularFretePDV(){const loja=$('pdv-logistica-responsavel')?.value==='loja';const box=$('pdv-logistica-loja-campos');if(box)box.hidden=!loja;if(!loja){if($('pdv-entrega'))$('pdv-entrega').value='0';if($('pdv-logistica-frete-preview'))$('pdv-logistica-frete-preview').textContent='Frete calculado: R$ 0,00';totalizar();return 0;}const veiculo=veiculosLogisticaPDV.find(v=>v.id===$('pdv-logistica-veiculo')?.value);const km=num($('pdv-logistica-km')?.value),comb=num($('pdv-logistica-combustivel')?.value),kmLitro=num(veiculo?.kmPorLitro);const viagens=$('pdv-logistica-tipo')?.value==='entrega_retirada'?2:1;const total=kmLitro>0?((km*viagens)/kmLitro)*comb:0;if($('pdv-logistica-consumo'))$('pdv-logistica-consumo').textContent=veiculo?`Consumo cadastrado: ${kmLitro>0?kmLitro.toLocaleString('pt-BR')+' km/L':'não informado. Atualize o cadastro do veículo.'}`:'Selecione um veículo para consultar o consumo médio.';if($('pdv-entrega'))$('pdv-entrega').value=total.toFixed(2);if($('pdv-logistica-frete-preview'))$('pdv-logistica-frete-preview').textContent=`Frete calculado: ${money(total)} · ${viagens} trecho(s)`;totalizar();return total;}
- async function carregarLogisticaPDV(){try{const [vs,es]=await Promise.all([getDocs(query(collection(db,'logisticaVeiculos'),where('idSubsite','==',subsiteAtualId))),getDocs(query(collection(db,'logisticaEquipe'),where('idSubsite','==',subsiteAtualId)))]);veiculosLogisticaPDV=vs.docs.map(d=>({id:d.id,...d.data()}));equipeLogisticaPDV=es.docs.map(d=>({id:d.id,...d.data()}));preencherSelectPDV('pdv-logistica-veiculo',veiculosLogisticaPDV,'Selecione o veículo');preencherSelectPDV('pdv-logistica-motorista',equipeLogisticaPDV.filter(x=>/motor|entreg/i.test(x.tipo||'')),'Selecione o motorista');preencherSelectPDV('pdv-logistica-ajudante',equipeLogisticaPDV.filter(x=>/ajud|entreg/i.test(x.tipo||'')),'Selecione o ajudante (opcional)');calcularFretePDV();}catch(e){console.warn('Não foi possível carregar veículos e equipe no PDV. Confira as regras do Firestore:',e);if($('pdv-logistica-consumo'))$('pdv-logistica-consumo').textContent='Não foi possível carregar a frota. Verifique as permissões do Firestore.';}}
- async function carregarDados(){if(!subsiteAtualId)throw new Error('Não foi possível identificar a empresa ativa. Saia e entre novamente no painel.');const [ps,fs]=await Promise.all([getDocs(query(collection(db,'catalogo'),where('idSubsite','==',subsiteAtualId))),getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId)))]);produtos=ps.docs.map(d=>({id:d.id,...d.data()}));window.__pdvFestasCache=fs.docs.map(d=>({id:d.id,...d.data()}));renderProdutos();await carregarLogisticaPDV();}
+ async function carregarDados(){if(!subsiteAtualId)throw new Error('Não foi possível identificar a empresa ativa. Saia e entre novamente no painel.');const [ps,fs]=await Promise.all([getDocs(query(collection(db,'catalogo'),where('idSubsite','==',subsiteAtualId))),getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId)))]);produtos=ps.docs.map(d=>({id:d.id,...d.data()}));window.__pdvFestasCache=fs.docs.map(d=>({id:d.id,...d.data()}));renderProdutos();}
  function tlv(id,value){const v=String(value??'');return id+String(v.length).padStart(2,'0')+v;}
  function crc16(payload){let crc=0xFFFF;for(let i=0;i<payload.length;i++){crc^=payload.charCodeAt(i)<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xFFFF;}return crc.toString(16).toUpperCase().padStart(4,'0');}
  function montarPix(chave,nome,cidade,valor){const nomeLimpo=String(nome||'RECEBEDOR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25)||'RECEBEDOR';const cidadeLimpa=String(cidade||'BRASILIA').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,15)||'BRASILIA';const gui=tlv('00','br.gov.bcb.pix')+tlv('01',chave);let payload=tlv('00','01')+tlv('26',gui)+tlv('52','0000')+tlv('53','986')+(valor>0?tlv('54',valor.toFixed(2)):'')+tlv('58','BR')+tlv('59',nomeLimpo)+tlv('60',cidadeLimpa)+tlv('62',tlv('05','***'))+'6304';return payload+crc16(payload);}
- function atualizarPix(){const metodo=$('pdv-forma-pagamento')?.value;if(metodo!=='PIX')return;const chave=String($('pdv-chave-pix')?.value||configPix.chave||'').trim();const nome=$('pdv-pix-nome')?.value||configPix.nome;const cidade=$('pdv-pix-cidade')?.value||configPix.cidade;const total=totalizarSemPix().total;const ta=$('pdv-pix-copia-cola'),qr=$('pdv-pix-qr');if(!ta||!qr)return;if(!chave){ta.value='Cadastre a chave PIX da empresa para gerar o código.';qr.innerHTML='<p class="pdv-muted">Chave PIX não cadastrada.</p>';return;}const payload=montarPix(chave,nome,cidade,total);ta.value=payload;qr.innerHTML='';if(typeof window.QRCode==='function'){const box=document.createElement('div');box.style.cssText='display:flex;justify-content:center;background:#fff;padding:8px;border-radius:8px;width:max-content;margin:0 auto';qr.appendChild(box);new window.QRCode(box,{text:payload,width:190,height:190,correctLevel:window.QRCode.CorrectLevel?.M});}else{qr.innerHTML='<p class="pdv-muted">Biblioteca de QR Code não carregou. Atualize a página.</p>'; }qr.insertAdjacentHTML('beforeend',`<p style="color:#aaa;font-size:.8rem">Valor: ${money(total)}</p>`);}
+ function atualizarPix(){const metodo=$('pdv-forma-pagamento')?.value;if(metodo!=='PIX')return;const chave=String($('pdv-chave-pix')?.value||configPix.chave||'').trim();const nome=$('pdv-pix-nome')?.value||configPix.nome;const cidade=$('pdv-pix-cidade')?.value||configPix.cidade;const total=totalizarSemPix().total;const ta=$('pdv-pix-copia-cola'),qr=$('pdv-pix-qr');if(!ta||!qr)return;if(!chave){ta.value='Cadastre a chave PIX da empresa para gerar o código.';qr.innerHTML='<p class="pdv-muted">Chave PIX não cadastrada.</p>';return;}const payload=montarPix(chave,nome,cidade,total);ta.value=payload;qr.innerHTML=`<img alt="QR Code PIX" style="width:190px;height:190px;background:#fff;padding:8px;border-radius:8px" src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(payload)}"><p style="color:#aaa;font-size:.8rem">Valor: ${money(total)}</p>`;}
  function totalizarSemPix(){const dias=diasLocacao(),prod=carrinho.reduce((a,i)=>a+valorProduto(i.produto)*i.quantidade*dias,0),caucao=num($('pdv-caucao')?.value),subtotal=prod+num($('pdv-servicos')?.value)+num($('pdv-entrega')?.value)+num($('pdv-montagem')?.value)+num($('pdv-desmontagem')?.value)+caucao;let desconto=num($('pdv-desconto')?.value);if(cupomAplicado&&cupomDetalhes){desconto+=cupomDetalhes.tipo==='percentual'?prod*(Number(cupomDetalhes.valor)||0)/100:(Number(cupomDetalhes.valor)||0);}return {total:Math.max(0,subtotal-Math.min(subtotal,desconto))};}
  async function salvarPix(){const chave=$('pdv-chave-pix')?.value.trim(),nome=$('pdv-pix-nome')?.value.trim(),cidade=$('pdv-pix-cidade')?.value.trim();if(!chave||!nome||!cidade){status('Preencha chave PIX, nome do recebedor e cidade.',true);return;}configPix={chave,nome,cidade};try{const q=await getDocs(query(collection(db,'pdv_config'),where('idSubsite','==',subsiteAtualId)));if(q.empty)await addDoc(collection(db,'pdv_config'),{idSubsite:subsiteAtualId,chavePix:chave,nomePix:nome,cidadePix:cidade,atualizadoEm:new Date()});else await updateDoc(doc(db,'pdv_config',q.docs[0].id),{chavePix:chave,nomePix:nome,cidadePix:cidade,atualizadoEm:new Date()});status('Configuração PIX salva.');}catch(e){console.error(e);status('PIX foi configurado nesta tela, mas o Firebase bloqueou o salvamento. Confira as regras da coleção pdv_config.',true);}atualizarPix();}
  async function carregarPix(){try{const q=await getDocs(query(collection(db,'pdv_config'),where('idSubsite','==',subsiteAtualId)));if(!q.empty){const d=q.docs[0].data();configPix={chave:d.chavePix||'',nome:d.nomePix||'',cidade:d.cidadePix||''};$('pdv-chave-pix').value=configPix.chave;$('pdv-pix-nome').value=configPix.nome;$('pdv-pix-cidade').value=configPix.cidade;}}catch(e){console.warn('Configuração PIX não carregada:',e.message);}}
  function dadosRecibo(f){const v=f.total||0;return `<html><head><meta charset="utf-8"><title>Comprovante de locação</title><style>body{font:14px Arial;padding:28px;color:#111}h1{font-size:22px}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style></head><body><h1>Comprovante de locação</h1><p><b>Cliente:</b> ${escapeHTML(f.nome)}</p><p><b>Telefone:</b> ${escapeHTML(f.telefone||'—')}</p><p><b>Retirada:</b> ${escapeHTML(f.dataRetirada)} &nbsp; <b>Devolução:</b> ${escapeHTML(f.dataDevolucao)}</p><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço/dia</th></tr></thead><tbody>${(f.itens||[]).map(i=>`<tr><td>${escapeHTML(i.nome)}</td><td>${i.quantidade}</td><td>${money(i.precoUnitario)}</td></tr>`).join('')}</tbody></table><p>Serviços: ${money(f.servicos)} | Entrega: ${money(f.frete)} | Montagem: ${money(f.montagem)} | Desmontagem: ${money(f.desmontagem)} | Caução: ${money(f.caucao)}</p><h2>Total: ${money(v)}</h2><p>Recebido: ${money(f.sinal)} | Saldo: ${money(Math.max(0,v-f.sinal))}</p><p>Pagamento: ${escapeHTML(f.formaPagamento||'')}</p><p>Observações: ${escapeHTML(f.observacoes||'—')}</p><p>Gerado em ${new Date().toLocaleString('pt-BR')}</p><script>window.onload=()=>window.print()</script></body></html>`;}
  function abrirDocumento(f){const w=window.open('','_blank');if(!w){status('Permita pop-ups para emitir o comprovante/contrato.',true);return;}w.document.open();w.document.write(dadosRecibo(f));w.document.close();}
- async function finalizar(){let falhaCriacaoRota=false;try{if(!subsiteAtualId)throw new Error('Empresa não identificada. Atualize a página e entre novamente.');const nome=$('pdv-cliente').value.trim(),ret=$('pdv-retirada').value,dev=$('pdv-devolucao').value;if(!nome)throw new Error('Informe o nome do cliente.');if(!ret||!dev||dev<ret)throw new Error('Informe datas válidas de retirada e devolução.');if(!carrinho.length)throw new Error('Adicione pelo menos um produto ao carrinho.');const endereco=[$('pdv-endereco-rua')?.value,$('pdv-endereco-numero')?.value,$('pdv-endereco-complemento')?.value,$('pdv-endereco-bairro')?.value,$('pdv-endereco-cidade')?.value,$('pdv-endereco-cep')?.value].filter(Boolean).join(', ');const responsavel=$('pdv-logistica-responsavel')?.value||'cliente';const tipoLogistica=$('pdv-logistica-tipo')?.value||'entrega_retirada';let veiculo=null,motorista=null,ajudante=null,distancia=0,combustivelLitro=0,freteCalculado=0;if(responsavel==='loja'){if(!endereco)throw new Error('Informe o endereço completo para entrega pela loja.');veiculo=veiculosLogisticaPDV.find(v=>v.id===$('pdv-logistica-veiculo')?.value);motorista=equipeLogisticaPDV.find(x=>x.id===$('pdv-logistica-motorista')?.value);ajudante=equipeLogisticaPDV.find(x=>x.id===$('pdv-logistica-ajudante')?.value);distancia=num($('pdv-logistica-km')?.value);combustivelLitro=num($('pdv-logistica-combustivel')?.value);if(!veiculo)throw new Error('Selecione o veículo que fará a operação.');if(!(Number(veiculo.kmPorLitro)>0))throw new Error('O veículo selecionado não tem consumo km/L cadastrado. Atualize o cadastro do veículo.');if(!motorista)throw new Error('Selecione o motorista/entregador responsável.');if(!(distancia>0)||!(combustivelLitro>0))throw new Error('Informe a distância em KM e o preço do combustível por litro.');freteCalculado=calcularFretePDV();if(!(freteCalculado>0))throw new Error('Não foi possível calcular o frete. Confira consumo, distância e combustível.');}else if($('pdv-entrega'))$('pdv-entrega').value='0';const forma=$('pdv-forma-pagamento').value;if(forma==='Fiado autorizado'&&!$('pdv-fiado-autorizado').checked)throw new Error('Marque a autorização do responsável para registrar fiado.');const t=totalizar();let pago=Math.min(t.total,num($('pdv-pago-agora').value));if(forma==='Pagamento misto'){const misto=num($('pdv-misto-valor1')?.value)+num($('pdv-misto-valor2')?.value);if(misto>t.total+0.001)throw new Error('A soma dos pagamentos mistos não pode ultrapassar o total.');pago=misto;}const itens=carrinho.map(i=>({idProduto:i.produto.id,nome:i.produto.nome,quantidade:i.quantidade,precoUnitario:valorProduto(i.produto),observacao:i.observacao||''}));
+ async function finalizar(){try{if(!subsiteAtualId)throw new Error('Empresa não identificada. Atualize a página e entre novamente.');const nome=$('pdv-cliente').value.trim(),ret=$('pdv-retirada').value,dev=$('pdv-devolucao').value;if(!nome)throw new Error('Informe o nome do cliente.');if(!ret||!dev||dev<ret)throw new Error('Informe datas válidas de retirada e devolução.');if(!carrinho.length)throw new Error('Adicione pelo menos um produto ao carrinho.');const forma=$('pdv-forma-pagamento').value;if(forma==='Fiado autorizado'&&!$('pdv-fiado-autorizado').checked)throw new Error('Marque a autorização do responsável para registrar fiado.');const t=totalizar();let pago=Math.min(t.total,num($('pdv-pago-agora').value));if(forma==='Pagamento misto'){const misto=num($('pdv-misto-valor1')?.value)+num($('pdv-misto-valor2')?.value);if(misto>t.total+0.001)throw new Error('A soma dos pagamentos mistos não pode ultrapassar o total.');pago=misto;}const itens=carrinho.map(i=>({idProduto:i.produto.id,nome:i.produto.nome,quantidade:i.quantidade,precoUnitario:valorProduto(i.produto),observacao:i.observacao||''}));
+   // Verifica conflitos de datas com os registros existentes antes de gravar.
    const snap=await getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId)));const atuais=snap.docs.map(d=>({id:d.id,...d.data()}));for(const item of itens){const estoque=quantidadeEstoque(carrinho.find(i=>i.produto.id===item.idProduto).produto);let reservado=0;atuais.forEach(f=>{const fd=f.dataRetirada||f.data,td=f.dataDevolucao||f.data;if(!fd||!td||fd>dev||td<ret||String(f.status||'').toLowerCase()==='cancelado')return;const fi=f.itens||[];const match=fi.filter(x=>String(x.idProduto||'')===String(item.idProduto)||String(x.nome||'').toLowerCase()===String(item.nome).toLowerCase()).reduce((a,x)=>a+(Number(x.quantidade)||1),0);if(match)reservado+=match;else if(!fi.length&&(f.pecas||[]).some(x=>String(typeof x==='string'?x:x.nome||'').toLowerCase()===String(item.nome).toLowerCase()))reservado++;});if(estoque&&reservado+item.quantidade>estoque)throw new Error(`Disponibilidade insuficiente para ${item.nome}. Estoque: ${estoque}; já reservado: ${reservado}.`);}
-   const frete=t.entrega;const festa={idSubsite:subsiteAtualId,nome,telefone:$('pdv-telefone').value.trim(),cpf:$('pdv-documento').value.trim(),enderecoEntrega:endereco,enderecoEvento:endereco,data:ret,dataRetirada:ret,dataDevolucao:dev,pecas:itens.map(i=>i.nome),itens,total:Number(t.total.toFixed(2)),sinal:Number(pago.toFixed(2)),frete:Number(frete.toFixed(2)),servicos:Number(t.serv.toFixed(2)),montagem:Number(t.mont.toFixed(2)),desmontagem:Number(t.desmont.toFixed(2)),caucao:Number(t.caucao.toFixed(2)),desconto:Number(t.desconto.toFixed(2)),formaPagamento:forma,pagamentos:forma==='Pagamento misto'?[{forma:$('pdv-misto-forma1')?.value||'PIX',valor:num($('pdv-misto-valor1')?.value)},{forma:$('pdv-misto-forma2')?.value||'Dinheiro',valor:num($('pdv-misto-valor2')?.value)}]:[{forma,valor:pago}],linkPagamento:$('pdv-link-pagamento').value.trim(),parcelas:Number($('pdv-parcelas').value)||1,observacoes:$('pdv-observacoes').value.trim(),status:'agendada',origem:'pdv',entregaPor:responsavel,logisticaTipo:tipoLogistica,logisticaVeiculoId:veiculo?.id||'',logisticaVeiculo:veiculo?.modelo||'',logisticaPlaca:veiculo?.placa||'',logisticaMotoristaId:motorista?.id||'',logisticaMotoristaNome:motorista?.nome||'',logisticaAjudanteId:ajudante?.id||'',logisticaAjudanteNome:ajudante?.nome||'',logisticaDistanciaKm:distancia,logisticaCombustivelLitro:combustivelLitro,logisticaConsumoKmLitro:Number(veiculo?.kmPorLitro)||0,entregaStatus:responsavel==='loja'?'agendada':'responsabilidade_cliente',retiradaStatus:responsavel==='loja'&&tipoLogistica==='entrega_retirada'?'agendada':(responsavel==='loja'?'nao_agendada':'responsabilidade_cliente'),criadoEm:new Date(),cupom:cupomAplicado?String($('pdv-cupom').value||'').trim().toUpperCase():'',cupomId:cupomAplicado&&cupomDetalhes?cupomDetalhes.id:null};
-   await neoFestasExigirLimite('locacoes');
-    const refFesta=await addDoc(collection(db,'festas'),festa);festa.id=refFesta.id;
-   if(responsavel==='loja'){
-    const comum={idSubsite:subsiteAtualId,idFesta:refFesta.id,rotaId:refFesta.id,rotaOrigem:'pdv',rotaGeradaAutomaticamente:true,origem:'pdv',cliente:nome,endereco,regiao:$('pdv-endereco-bairro')?.value||'',veiculoId:veiculo.id,veiculoModelo:veiculo.modelo||'',veiculoPlaca:veiculo.placa||'',motoristaId:motorista.id,motoristaNome:motorista.nome||'',ajudanteId:ajudante?.id||'',ajudanteNome:ajudante?.nome||'',distancia,combustivelLitro,consumoKmLitro:Number(veiculo.kmPorLitro),taxaKm:0,taxaRegiao:0,status:'agendada',criadoEm:new Date().toISOString()};
-    try{
-     // IDs determinísticos impedem eventos duplicados e garantem vínculo com a venda do PDV.
-     const loteLogistica=writeBatch(db);
-     const eventoEntregaRef=doc(db,'logisticaEventos',`${refFesta.id}_entrega`);
-     loteLogistica.set(eventoEntregaRef,{...comum,tipo:'entrega',data:ret,valorEstimado:tipoLogistica==='so_entrega'?freteCalculado:freteCalculado/2,observacoes:`Gerado automaticamente pelo PDV · Locação ${refFesta.id}`});
-     if(tipoLogistica==='entrega_retirada'){
-      const eventoRetiradaRef=doc(db,'logisticaEventos',`${refFesta.id}_retirada`);
-      loteLogistica.set(eventoRetiradaRef,{...comum,tipo:'retirada',data:dev,valorEstimado:freteCalculado/2,observacoes:`Retirada gerada automaticamente pelo PDV · Locação ${refFesta.id}`});
-     }
-     await loteLogistica.commit();
-    }catch(logErr){
-     console.error('Locação salva, mas não foi possível criar os eventos logísticos:',logErr);
-     falhaCriacaoRota=true;
-    }
-   }
-   if(cupomAplicado&&cupomDetalhes?.id){try{const cupRef=doc(db,'cupons_festas',cupomDetalhes.id);const cupSnap=await getDoc(cupRef);if(cupSnap.exists())await updateDoc(cupRef,{usos:(Number(cupSnap.data().usos)||0)+1,atualizadoEm:new Date()});}catch(cupErr){console.warn('Locação salva, mas não foi possível atualizar o contador do cupom:',cupErr);}}ultimaLocacao=festa;window.__pdvFestasCache.push(festa);status(falhaCriacaoRota?`Locação ${refFesta.id} salva, mas a rota não foi criada. Confira as regras de criação da coleção logisticaEventos e abra Logística para tentar a sincronização automática.`:`Locação registrada com sucesso! Código: ${refFesta.id}.`,falhaCriacaoRota);if(typeof carregarFestas==='function')await carregarFestas(subsiteAtualId);renderCarrinho();$('pdv-emitir-comprovante').disabled=false;$('pdv-gerar-contrato').disabled=false;abrirDocumento(festa);
+   const frete=t.entrega;const festa={idSubsite:subsiteAtualId,nome,telefone:$('pdv-telefone').value.trim(),cpf:$('pdv-documento').value.trim(),data:ret,dataRetirada:ret,dataDevolucao:dev,pecas:itens.map(i=>i.nome),itens,total:Number(t.total.toFixed(2)),sinal:Number(pago.toFixed(2)),frete:Number(frete.toFixed(2)),servicos:Number(t.serv.toFixed(2)),montagem:Number(t.mont.toFixed(2)),desmontagem:Number(t.desmont.toFixed(2)),caucao:Number(t.caucao.toFixed(2)),desconto:Number(t.desconto.toFixed(2)),formaPagamento:forma,pagamentos:forma==='Pagamento misto'?[{forma:$('pdv-misto-forma1')?.value||'PIX',valor:num($('pdv-misto-valor1')?.value)},{forma:$('pdv-misto-forma2')?.value||'Dinheiro',valor:num($('pdv-misto-valor2')?.value)}]:[{forma,valor:pago}],linkPagamento:$('pdv-link-pagamento').value.trim(),parcelas:Number($('pdv-parcelas').value)||1,observacoes:$('pdv-observacoes').value.trim(),status:'agendada',origem:'pdv',criadoEm:new Date(),cupom:cupomAplicado?String($('pdv-cupom').value||'').trim().toUpperCase():'',cupomId:cupomAplicado&&cupomDetalhes?cupomDetalhes.id:null};
+   const ref=await addDoc(collection(db,'festas'),festa);festa.id=ref.id;if(cupomAplicado&&cupomDetalhes?.id){try{const cupRef=doc(db,'cupons_festas',cupomDetalhes.id);const cupSnap=await getDoc(cupRef);if(cupSnap.exists())await updateDoc(cupRef,{usos:(Number(cupSnap.data().usos)||0)+1,atualizadoEm:new Date()});}catch(cupErr){console.warn('Locação salva, mas não foi possível atualizar o contador do cupom:',cupErr);}}ultimaLocacao=festa;window.__pdvFestasCache.push(festa);status(`Locação registrada com sucesso! Código: ${ref.id}.`);if(typeof carregarFestas==='function')await carregarFestas(subsiteAtualId);renderCarrinho();$('pdv-emitir-comprovante').disabled=false;$('pdv-gerar-contrato').disabled=false;abrirDocumento(festa);
  }catch(e){console.error('Erro ao finalizar PDV:',e);status(e.message||'Não foi possível finalizar a locação.',true);}}
  function abrirPDV(abrir){const pdv=$('festas-pdv'),dash=$('festas-dashboard'),cards=$('subsite-cards-grid');const areaLista=$('titulo-lista-festas')?.parentElement;const pastas=$('lista-pastas-container'),lista=$('lista-festas-criadas'),criar=$('btn-abrir-modal-pasta')?.parentElement;const els=[areaLista,pastas,lista,criar].filter(Boolean);if(pdv)pdv.hidden=!abrir;if(abrir){mostrarEtapaPDV(0);if(dash)dash.hidden=true;els.forEach(e=>e.hidden=true);if(cards)cards.hidden=true;pdv.scrollIntoView({behavior:'smooth',block:'start'});if(!$('pdv-retirada').value)$('pdv-retirada').value=hojeISO();if(!$('pdv-devolucao').value){const d=new Date();d.setDate(d.getDate()+1);$('pdv-devolucao').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}carregarDados().then(carregarPix).catch(e=>{console.error(e);status(e.message||'Erro ao carregar catálogo e locações.',true);});}else{if(cards)cards.hidden=false;els.forEach(e=>e.hidden=false);pdv.scrollIntoView({behavior:'smooth',block:'start'});}if(typeof lucide!=='undefined')lucide.createIcons();}
  // Navegação do PDV em três etapas: cliente/período, carrinho/valores e pagamento/finalização.
@@ -2352,10 +2063,10 @@ document.getElementById('festas-dashboard-atualizar')?.addEventListener('click',
  $('pdv-etapa-anterior')?.addEventListener('click',()=>{mostrarEtapaPDV(etapaPDV-1);$('festas-pdv')?.scrollIntoView({behavior:'smooth',block:'start'});});
  mostrarEtapaPDV(0);
  window.neoFluxAbrirPDVFestas = abrirPDV;
- $('pdv-busca-produto')?.addEventListener('input',renderProdutos);['pdv-retirada','pdv-devolucao'].forEach(id=>$(id)?.addEventListener('change',()=>{renderProdutos();renderCarrinho();}));['pdv-logistica-responsavel','pdv-logistica-tipo','pdv-logistica-veiculo','pdv-logistica-km','pdv-logistica-combustivel'].forEach(id=>$(id)?.addEventListener('change',calcularFretePDV));['pdv-logistica-km','pdv-logistica-combustivel'].forEach(id=>$(id)?.addEventListener('input',calcularFretePDV));document.querySelectorAll('.pdv-custo').forEach(el=>el.addEventListener('input',totalizar));['pdv-pago-agora','pdv-parcelas'].forEach(id=>$(id)?.addEventListener('input',totalizar));$('pdv-forma-pagamento')?.addEventListener('change',()=>{const metodo=$('pdv-forma-pagamento').value;const show=metodo==='PIX';$('pdv-pix-config').style.display=show?'block':'none';const det=$('pdv-pagamento-detalhes');if(det){if(metodo==='Pagamento misto'){det.innerHTML='<div class="pdv-duo"><div><label class="pdv-label">1ª forma</label><select id="pdv-misto-forma1" class="pdv-input"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 1 (R$)</label><input id="pdv-misto-valor1" class="pdv-input" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">2ª forma</label><select id="pdv-misto-forma2" class="pdv-input"><option>Dinheiro</option><option>PIX</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 2 (R$)</label><input id="pdv-misto-valor2" class="pdv-input" type="number" min="0" step="0.01" value="0"></div></div><p class="pdv-muted">A soma dos valores mistos será registrada como pagamento recebido.</p>';['pdv-misto-valor1','pdv-misto-valor2'].forEach(id=>$(id)?.addEventListener('input',()=>{const a=num($('pdv-misto-valor1')?.value),b=num($('pdv-misto-valor2')?.value);$('pdv-pago-agora').value=(a+b).toFixed(2);totalizar();}));}else{det.innerHTML=metodo==='Link de pagamento'?'<p class="pdv-muted">Cole abaixo o link gerado pelo seu provedor de pagamento. O sistema não cobra automaticamente.</p>':metodo==='Transferência'?'<p class="pdv-muted">Informe os dados da transferência nas observações, se necessário.</p>':'';}}totalizar();});
+ $('pdv-busca-produto')?.addEventListener('input',renderProdutos);['pdv-retirada','pdv-devolucao'].forEach(id=>$(id)?.addEventListener('change',()=>{renderProdutos();renderCarrinho();}));document.querySelectorAll('.pdv-custo').forEach(el=>el.addEventListener('input',totalizar));['pdv-pago-agora','pdv-parcelas'].forEach(id=>$(id)?.addEventListener('input',totalizar));$('pdv-forma-pagamento')?.addEventListener('change',()=>{const metodo=$('pdv-forma-pagamento').value;const show=metodo==='PIX';$('pdv-pix-config').style.display=show?'block':'none';const det=$('pdv-pagamento-detalhes');if(det){if(metodo==='Pagamento misto'){det.innerHTML='<div class="pdv-duo"><div><label class="pdv-label">1ª forma</label><select id="pdv-misto-forma1" class="pdv-input"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 1 (R$)</label><input id="pdv-misto-valor1" class="pdv-input" type="number" min="0" step="0.01" value="0"></div><div><label class="pdv-label">2ª forma</label><select id="pdv-misto-forma2" class="pdv-input"><option>Dinheiro</option><option>PIX</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select><label class="pdv-label">Valor 2 (R$)</label><input id="pdv-misto-valor2" class="pdv-input" type="number" min="0" step="0.01" value="0"></div></div><p class="pdv-muted">A soma dos valores mistos será registrada como pagamento recebido.</p>';['pdv-misto-valor1','pdv-misto-valor2'].forEach(id=>$(id)?.addEventListener('input',()=>{const a=num($('pdv-misto-valor1')?.value),b=num($('pdv-misto-valor2')?.value);$('pdv-pago-agora').value=(a+b).toFixed(2);totalizar();}));}else{det.innerHTML=metodo==='Link de pagamento'?'<p class="pdv-muted">Cole abaixo o link gerado pelo seu provedor de pagamento. O sistema não cobra automaticamente.</p>':metodo==='Transferência'?'<p class="pdv-muted">Informe os dados da transferência nas observações, se necessário.</p>':'';}}totalizar();});
  $('pdv-aplicar-cupom')?.addEventListener('click',async()=>{const codigo=String($('pdv-cupom')?.value||'').trim().toUpperCase();if(!codigo){cupomAplicado=false;cupomDetalhes=null;totalizar();status('Digite o código do cupom.',true);return;}try{if(!subsiteAtualId)throw new Error('Empresa não identificada.');const snap=await getDocs(query(collection(db,'cupons_festas'),where('idSubsite','==',subsiteAtualId)));const docCupom=snap.docs.find(d=>String(d.data().codigo||'').trim().toUpperCase()===codigo);if(!docCupom)throw new Error('Cupom não encontrado.');const c=docCupom.data();if(c.ativo===false)throw new Error('Este cupom está desativado.');if(c.validade&&c.validade<hojeISO())throw new Error('Este cupom está vencido.');if(Number(c.limiteUsos)>0&&Number(c.usos||0)>=Number(c.limiteUsos))throw new Error('Este cupom atingiu o limite de usos.');const valor=Number(c.valor)||0;if(valor<=0)throw new Error('O cupom está sem um desconto válido.');cupomDetalhes={id:docCupom.id,codigo,tipo:c.tipo==='fixo'?'fixo':'percentual',valor};cupomAplicado=true;totalizar();status(`Cupom ${codigo} aplicado: ${cupomDetalhes.tipo==='percentual'?`${valor}%` : money(valor)} de desconto.`);}catch(e){cupomAplicado=false;cupomDetalhes=null;totalizar();status(e.message||'Não foi possível validar o cupom.',true);}});
- $('pdv-toggle-pix-config')?.addEventListener('click',()=>{$('pdv-pix-config-conteudo').hidden=!$('pdv-pix-config-conteudo').hidden;});$('pdv-toggle-pix-pagamento')?.addEventListener('click',()=>{$('pdv-pix-pagamento-conteudo').hidden=!$('pdv-pix-pagamento-conteudo').hidden;atualizarPix();});$('pdv-salvar-pix')?.addEventListener('click',salvarPix);$('pdv-copiar-pix')?.addEventListener('click',async()=>{const campo=$('pdv-pix-copia-cola');if(!campo?.value)return status('Gere o código PIX antes de copiar.',true);try{await navigator.clipboard.writeText(campo.value);status('Código PIX copiado.');}catch(e){campo.focus();campo.select();campo.setSelectionRange(0,campo.value.length);const ok=document.execCommand('copy');status(ok?'Código PIX copiado.':'Não foi possível copiar automaticamente. Selecione e copie manualmente.',!ok);}});
- $('pdv-finalizar-locacao')?.addEventListener('click',finalizar);$('pdv-emitir-comprovante')?.addEventListener('click',()=>{if(ultimaLocacao)abrirDocumento(ultimaLocacao);else status('Finalize uma locação antes de emitir o comprovante.',true);});$('pdv-gerar-contrato')?.addEventListener('click',async()=>{if(!ultimaLocacao){status('Finalize uma locação antes de gerar o contrato.',true);return;}try{await neoFestasExigirLimite('contratos');await addDoc(collection(db,'contratos'),{idSubsite:subsiteAtualId,idFesta:ultimaLocacao.id,cliente:ultimaLocacao.nome,telefone:ultimaLocacao.telefone,cpf:ultimaLocacao.cpf,dataRetirada:ultimaLocacao.dataRetirada,dataDevolucao:ultimaLocacao.dataDevolucao,itens:ultimaLocacao.itens,valorTotal:ultimaLocacao.total,observacoes:ultimaLocacao.observacoes,criadoEm:new Date(),origem:'pdv'});abrirDocumento(ultimaLocacao);status('Contrato registrado e documento aberto para impressão. Revise os termos jurídicos antes de usar como contrato definitivo.');}catch(e){console.error(e);status('Não foi possível salvar o contrato no Firebase: '+e.message,true);}});
+ $('pdv-toggle-pix-config')?.addEventListener('click',()=>{$('pdv-pix-config-conteudo').hidden=!$('pdv-pix-config-conteudo').hidden;});$('pdv-toggle-pix-pagamento')?.addEventListener('click',()=>{$('pdv-pix-pagamento-conteudo').hidden=!$('pdv-pix-pagamento-conteudo').hidden;atualizarPix();});$('pdv-salvar-pix')?.addEventListener('click',salvarPix);$('pdv-copiar-pix')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pdv-pix-copia-cola').value);status('Código PIX copiado.');}catch(e){$('pdv-pix-copia-cola').select();status('Selecione e copie o código PIX manualmente.',true);}});
+ $('pdv-finalizar-locacao')?.addEventListener('click',finalizar);$('pdv-emitir-comprovante')?.addEventListener('click',()=>{if(ultimaLocacao)abrirDocumento(ultimaLocacao);else status('Finalize uma locação antes de emitir o comprovante.',true);});$('pdv-gerar-contrato')?.addEventListener('click',async()=>{if(!ultimaLocacao){status('Finalize uma locação antes de gerar o contrato.',true);return;}try{await addDoc(collection(db,'contratos'),{idSubsite:subsiteAtualId,idFesta:ultimaLocacao.id,cliente:ultimaLocacao.nome,telefone:ultimaLocacao.telefone,cpf:ultimaLocacao.cpf,dataRetirada:ultimaLocacao.dataRetirada,dataDevolucao:ultimaLocacao.dataDevolucao,itens:ultimaLocacao.itens,valorTotal:ultimaLocacao.total,observacoes:ultimaLocacao.observacoes,criadoEm:new Date(),origem:'pdv'});abrirDocumento(ultimaLocacao);status('Contrato registrado e documento aberto para impressão. Revise os termos jurídicos antes de usar como contrato definitivo.');}catch(e){console.error(e);status('Não foi possível salvar o contrato no Firebase: '+e.message,true);}});
 })();
 
 /* ==========================================
@@ -2727,7 +2438,6 @@ document.getElementById('form-agendar-festa')?.addEventListener('submit', async 
             if (typeof window.neoFluxCriarAcessoClientePortal !== 'function') throw new Error('O módulo de acesso do cliente ainda não foi carregado. Atualize a página.');
             acessoGerado = await window.neoFluxCriarAcessoClientePortal(dadosFesta);
             dadosFesta.clienteUid = acessoGerado.uid;
-            await neoFestasExigirLimite('locacoes');
             await addDoc(collection(db, "festas"), dadosFesta);
         }
         try { await ccCadastrarDaFesta(dadosFesta); }
@@ -2795,7 +2505,6 @@ document.getElementById('form-kit')?.addEventListener('submit', async (e) => {
         });
     }
     try {
-        await neoFestasExigirLimite('kits');
         await addDoc(collection(db, "kits"), { idSubsite: subsiteAtualId, nome: nome, modelo: modelo, preco: preco, imagem: base64Imagem });
         alert("Kit salvo!"); document.getElementById('form-kit').reset(); document.getElementById('modal-kits').style.display = 'none'; abrirSubsite(subsiteAtualId); 
     } catch (error) { alert("Erro ao salvar kit: " + error.message); } finally { carregar(false); }
@@ -3283,7 +2992,7 @@ async function ccSalvarCliente(e) {
   const dados={nome,telefone,cpf,aniversario,aceitaCampanhas:ccEl("cc-consentimento").checked};
   try {
     if(id)await updateDoc(doc(db,"clientes_campanhas",id),{...dados,atualizadoEm:new Date()});
-    else { await neoFestasExigirLimite('clientes'); await addDoc(collection(db,"clientes_campanhas"),{...dados,idSubsite:subsiteAtualId,criadoEm:new Date()}); }
+    else await addDoc(collection(db,"clientes_campanhas"),{...dados,idSubsite:subsiteAtualId,criadoEm:new Date()});
     ccLimpar();await ccCarregar();ccStatus("Cliente salvo com sucesso!");
   }catch(e){console.error(e);alert("Erro ao salvar cliente: "+e.message);}
 }
@@ -3296,7 +3005,6 @@ async function ccCadastrarDaFesta(festa) {
     // Não altera aniversário nem consentimento cadastrados manualmente.
     await updateDoc(existente.ref,{nome,telefone,cpf,atualizadoEm:new Date()});
   } else {
-    await neoFestasExigirLimite('clientes');
     await addDoc(collection(db,"clientes_campanhas"),{idSubsite:subsiteAtualId,nome,telefone,cpf,aniversario:"",aceitaCampanhas:false,criadoEm:new Date()});
   }
 }
@@ -3390,14 +3098,45 @@ document.getElementById('form-reuniao')?.addEventListener('submit', async (e) =>
 // ==========================================
 // 10. OBSERVADOR DE ESTADO E ADMIN
 // ==========================================
-let neoUnsubscribePerfilPagamento = null;
-let neoLiberacaoAoVivoEmAndamento = false;
-onAuthStateChanged(auth, async (user) => {
-    if (neoUnsubscribePerfilPagamento) {
-        neoUnsubscribePerfilPagamento();
-        neoUnsubscribePerfilPagamento = null;
+async function neoRestaurarConfirmacaoPagamento(uid) {
+    try {
+        const lista = await getDocs(query(
+            collection(db, 'pagamentos_planos'),
+            where('uid', '==', uid)
+        ));
+        const pagamentos = lista.docs
+            .map(item => ({ id: item.id, ...item.data() }))
+            .filter(item => item.status === 'pendente')
+            .sort((a, b) => String(b.atualizadoEm || b.criadoEm || '').localeCompare(String(a.atualizadoEm || a.criadoEm || '')));
+        const pagamento = pagamentos[0];
+        if (!pagamento) return;
+
+        const enviado = document.getElementById('neo-pagamento-enviado');
+        const form = document.getElementById('neo-confirmacao-pagamento');
+        const botao = document.getElementById('btn-ir-para-login');
+        const nome = document.getElementById('neo-nome-pagador');
+        const data = document.getElementById('neo-data-pagamento');
+
+        if (enviado) {
+            enviado.hidden = false;
+            enviado.dataset.enviado = 'true';
+            enviado.dataset.pagamentoId = pagamento.id;
+        }
+        if (form) form.hidden = true;
+        if (nome && pagamento.nomePagador) nome.value = pagamento.nomePagador;
+        if (data && pagamento.dataPagamento) data.value = pagamento.dataPagamento;
+        if (botao) botao.textContent = 'Alterar dados';
+    } catch (erro) {
+        // Não impedir login/painel se as regras do Firestore não permitirem a consulta.
+        console.warn('Não foi possível restaurar a confirmação de pagamento:', erro);
     }
-    neoLiberacaoAoVivoEmAndamento = false;
+}
+
+onAuthStateChanged(auth, async (user) => {
+    // A criação de conta já controla a tela de pagamento; não deixar este listener
+    // sobrescrever a tela antes que o perfil e o plano tenham sido salvos.
+    if (neoCadastroEmAndamento) return;
+
     // Se a página estiver sendo aberta como vitrine pública, não redirecionar.
     if (new URLSearchParams(window.location.search).has("vitrine")) {
         carregar(false);
@@ -3415,57 +3154,7 @@ onAuthStateChanged(auth, async (user) => {
 
     carregar(true);
     try {
-        // Funcionário entra usando a conta do proprietário vinculada ao cadastro,
-        // sem exigir uma segunda assinatura. A autorização é revalidada no Firestore.
-        let sessaoFuncionario = null;
-        try { sessaoFuncionario = JSON.parse(sessionStorage.getItem('neoFluxEmployeeSession') || 'null'); } catch (_) {}
-
-        // Detecta funcionário pelo UID autenticado, mesmo se a sessão temporária
-        // do navegador não estiver disponível ao abrir o index.html.
-        let cadastroFuncionario = null;
-        try {
-            const equipeSnap = await getDocs(query(collection(db, 'funcionarios'), where('uid', '==', user.uid)));
-            cadastroFuncionario = equipeSnap.docs.map(d => ({ id: d.id, ...d.data() })).find(f => Boolean(f.ownerUid));
-        } catch (erroConsultaEquipe) {
-            console.warn('Não foi possível verificar o vínculo de funcionário:', erroConsultaEquipe);
-        }
-
-        if (cadastroFuncionario) {
-            if (cadastroFuncionario.bloqueado === true) {
-                sessionStorage.removeItem('neoFluxEmployeeSession');
-                await signOut(auth);
-                alert('O acesso deste funcionário está bloqueado. Peça ao proprietário para revisar o cadastro.');
-                mostrarTela('tela-login');
-                return;
-            }
-            if (!Array.isArray(cadastroFuncionario.permissoes) || cadastroFuncionario.permissoes.length === 0) {
-                sessionStorage.removeItem('neoFluxEmployeeSession');
-                await signOut(auth);
-                alert('Seu cadastro não possui permissões liberadas. Fale com o proprietário.');
-                mostrarTela('tela-login');
-                return;
-            }
-            const perfilDonoSnap = await getDoc(doc(db, 'usuarios', cadastroFuncionario.ownerUid));
-            const perfilDono = perfilDonoSnap.exists() ? (perfilDonoSnap.data() || {}) : {};
-            const fimTrialDono = neoTrialDataComoDate(perfilDono.trialEndsAt);
-            const trialDonoAtivo = perfilDono.statusPagamento === 'trial' && fimTrialDono && fimTrialDono.getTime() > Date.now();
-            const planoDonoAtivo = perfilDono.statusPagamento === 'ativo' || perfilDono.planoAtivo === true || perfilDono.assinaturaAtiva === true || trialDonoAtivo;
-            if (!planoDonoAtivo) {
-                sessionStorage.removeItem('neoFluxEmployeeSession');
-                await signOut(auth);
-                alert('A conta do proprietário não está ativa. O funcionário não precisa pagar um plano; peça ao proprietário para verificar a assinatura.');
-                mostrarTela('tela-login');
-                return;
-            }
-            // Atualiza as permissões a partir do registro confiável, não apenas do storage.
-            sessaoFuncionario = { uid: user.uid, ownerUid: cadastroFuncionario.ownerUid,
-                permissoes: cadastroFuncionario.permissoes, perfil: cadastroFuncionario.perfil || 'Atendente' };
-            sessionStorage.setItem('neoFluxEmployeeSession', JSON.stringify(sessaoFuncionario));
-            window.neoFluxEmployeeSession = sessaoFuncionario;
-            await carregarDadosCliente(cadastroFuncionario.ownerUid);
-            mostrarTela('tela-cliente');
-            return;
-        }
+      
 
         const emailUsuario = String(user.email || '').trim().toLowerCase();
         const isAdmin = emailUsuario === 'neoflux2012@gmail.com';
@@ -3474,31 +3163,8 @@ onAuthStateChanged(auth, async (user) => {
         // O documento do administrador pode não existir na coleção usuarios.
         // Não deixar uma falha de leitura do Firestore travar a navegação após login.
         try {
-            const perfilRef = doc(db, 'usuarios', user.uid);
-            const snap = await getDoc(perfilRef);
+            const snap = await getDoc(doc(db, 'usuarios', user.uid));
             if (snap.exists()) dados = snap.data() || {};
-            if (!isAdmin) {
-                neoUnsubscribePerfilPagamento = onSnapshot(perfilRef, async perfilAtual => {
-                    if (!perfilAtual.exists() || neoLiberacaoAoVivoEmAndamento || auth.currentUser?.uid !== user.uid) return;
-                    const atualizado = perfilAtual.data() || {};
-                    const planoLiberado = atualizado.statusPagamento === 'ativo' || atualizado.planoAtivo === true || atualizado.assinaturaAtiva === true;
-                    const telaAtiva = document.querySelector('.tela.ativa')?.id;
-                    if (!planoLiberado || !['tela-pagamento', 'tela-login', 'tela-verificacao'].includes(telaAtiva)) return;
-                    neoLiberacaoAoVivoEmAndamento = true;
-                    try {
-                        neoLimparIntencaoTesteGratis();
-                        const aviso = document.getElementById('neo-trial-expired-message');
-                        if (aviso) aviso.hidden = true;
-                        const banner = document.getElementById('neo-trial-banner');
-                        if (banner) banner.hidden = true;
-                        await carregarDadosCliente(user.uid);
-                        mostrarTela('tela-cliente');
-                    } catch (erroLiberacao) {
-                        console.error('Falha ao abrir o sistema após aprovação do pagamento:', erroLiberacao);
-                        neoLiberacaoAoVivoEmAndamento = false;
-                    }
-                }, erroListener => console.error('Falha ao acompanhar aprovação do plano:', erroListener));
-            }
         } catch (erroFirestore) {
             console.error('Falha ao carregar perfil após login:', erroFirestore);
             if (!isAdmin) {
@@ -3601,26 +3267,10 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         const fimTeste = neoTrialDataComoDate(dados.trialEndsAt);
-        const assinaturaAtivaConfirmada =
-            dados.statusPagamento === 'ativo' ||
-            dados.planoAtivo === true ||
-            dados.assinaturaAtiva === true;
         const testeAtivo = dados.statusPagamento === 'trial' && fimTeste && fimTeste.getTime() > Date.now();
-        const testeExpirado = !assinaturaAtivaConfirmada &&
-            Boolean(dados.trialUsed || dados.trialStartedAt || dados.trialPlan) &&
-            fimTeste && fimTeste.getTime() <= Date.now();
+        const testeExpirado = Boolean(dados.trialUsed || dados.trialStartedAt || dados.trialPlan) && fimTeste && fimTeste.getTime() <= Date.now();
 
-        // A assinatura aprovada sempre tem prioridade sobre o histórico de teste expirado.
-        if (!isAdmin && assinaturaAtivaConfirmada) {
-            neoLimparIntencaoTesteGratis();
-            const aviso = document.getElementById('neo-trial-expired-message');
-            if (aviso) aviso.hidden = true;
-            const banner = document.getElementById('neo-trial-banner');
-            if (banner) banner.hidden = true;
-            await carregarDadosCliente(user.uid);
-            mostrarTela('tela-cliente');
-        } else if (!isAdmin && testeExpirado) {
-            planoAtual = neoRecuperarPlanoSelecionado(dados.trialPlan, dados.planoPreferido, planoAtual);
+        if (!isAdmin && testeExpirado) {
             const nomeResumo = document.getElementById('resumo-nome-pagamento');
             if (nomeResumo) nomeResumo.textContent = dados.nome || user.displayName || 'Cliente';
             const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
@@ -3634,17 +3284,12 @@ onAuthStateChanged(auth, async (user) => {
         } else if (!isAdmin && dados.statusPagamento !== 'ativo' && !testeAtivo) {
             const nomeResumo = document.getElementById('resumo-nome-pagamento');
             if (nomeResumo) nomeResumo.textContent = dados.nome || user.displayName || 'Cliente';
-            const planoPagamento = neoRecuperarPlanoSelecionado(dados.planoPreferido, dados.plano, planoAtual);
-            if (!planoPagamento) {
-                // Não exibe a tela de cobrança incompleta sem saber qual plano cobrar.
-                mostrarTela('tela-planos');
-                alert('Não foi possível identificar o plano desta conta. Selecione o plano contratado para carregar os valores e o Pix corretos.');
-                return;
-            }
             const resumoPlanoPag = document.getElementById('resumo-plano-pagamento');
-            if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[planoPagamento] || planoPagamento;
+            if (resumoPlanoPag) resumoPlanoPag.textContent = nomesPlanos[dados.planoPreferido] || dados.planoPreferido || '—';
             mostrarTela('tela-pagamento');
-            alert('Sua conta está com pagamento pendente. Pague o Pix e envie o comprovante para liberar o acesso.');
+            await neoRestaurarConfirmacaoPagamento(user.uid);
+            // Não usar alert() aqui: ele bloqueia o fluxo de autenticação e pode deixar o overlay de carregamento visível.
+            console.info('Conta com pagamento pendente; mantendo a tela de pagamento atual.');
         } else if (isAdmin) {
             const btnWave = document.getElementById('btn-neo-wave');
             if (btnWave) btnWave.style.display = 'none';
@@ -3791,7 +3436,7 @@ document.getElementById('btn-gerar-orcamento')?.addEventListener('click', async 
 });
 
 async function salvarOrcamentoHistorico(cliente, nomeKit, valor, mensagem, estilo) {
-    try { await neoFestasExigirLimite('orcamentos'); await addDoc(collection(db, "historico_orcamentos"), { idSubsite: subsiteAtualId, cliente: cliente, kit: nomeKit, valor: valor, mensagem: mensagem, estilo: estilo, criadoEm: new Date() }); } 
+    try { await addDoc(collection(db, "historico_orcamentos"), { idSubsite: subsiteAtualId, cliente: cliente, kit: nomeKit, valor: valor, mensagem: mensagem, estilo: estilo, criadoEm: new Date() }); } 
     catch (err) { console.error("Erro ao salvar no histórico:", err); }
 }
 
@@ -4188,12 +3833,12 @@ window.salvarNichoNoBanco = async function(config) {
 
 window.aplicarTraducaoFVM = function(config) {
     // 1. Traduzir os Cards
-    if (document.getElementById('titulo-card-1')) document.getElementById('titulo-card-1').textContent = config.card1 || 'Projetos';
-    if (document.getElementById('titulo-card-2')) document.getElementById('titulo-card-2').textContent = config.card2 || 'Catálogo';
+    document.getElementById('titulo-card-1').textContent = config.card1 || 'Projetos';
+    document.getElementById('titulo-card-2').textContent = config.card2 || 'Catálogo';
     document.getElementById('titulo-card-3').textContent = config.card3 || 'Kits';
     document.getElementById('titulo-card-4').textContent = config.card4 || 'Orçamento';
     document.getElementById('titulo-lista-festas').textContent = config.card1 || 'Projetos';
-    if (document.getElementById('btn-agendar-festa')) document.getElementById('btn-agendar-festa').textContent = `Novo(a) ${config.card1 || 'Projeto'}`;
+    document.getElementById('btn-agendar-festa').textContent = `Novo(a) ${config.card1 || 'Projeto'}`;
 
     // Tradução do Card de Reunião
     const tituloReuniao = document.getElementById('titulo-card-reuniao');
@@ -4239,12 +3884,12 @@ window.aplicarTraducaoFVM = function(config) {
 };
 
 window.resetarTraducaoFVM = function() {
-    if (document.getElementById('titulo-card-1')) document.getElementById('titulo-card-1').textContent = 'Festas';
-    if (document.getElementById('titulo-card-2')) document.getElementById('titulo-card-2').textContent = 'Catálogo';
+    document.getElementById('titulo-card-1').textContent = 'Festas';
+    document.getElementById('titulo-card-2').textContent = 'Catálogo';
     document.getElementById('titulo-card-3').textContent = 'Kits';
     document.getElementById('titulo-card-4').textContent = 'Orçamento Inteligente';
     document.getElementById('titulo-lista-festas').textContent = 'Próximas Festas';
-    if (document.getElementById('btn-agendar-festa')) document.getElementById('btn-agendar-festa').textContent = 'Agendar Festa';
+    document.getElementById('btn-agendar-festa').textContent = 'Agendar Festa';
 
     const tituloReuniao = document.getElementById('titulo-card-reuniao');
     if (tituloReuniao) tituloReuniao.textContent = 'Reuniões';
@@ -4617,7 +4262,6 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
    const modal=document.getElementById('modal-booster-pix');
    const msg=document.getElementById('booster-status-msg');
    if(msg)msg.textContent='';
-   atualizarPlanoBooster();
    const img=document.getElementById('img-qrcode-booster');
    if(img)img.src=`./qrcode.png?t=${Date.now()}`; // reutiliza o arquivo existente
    if(modal)modal.style.display='flex';
@@ -4631,18 +4275,17 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
    const msg=document.getElementById('booster-status-msg');
    const id=subsiteAtualId;
    if(!id)return alert('Abra seu subsite novamente.');
-   const nomePagamento=document.getElementById('booster-nome-pagador')?.value.trim();
-   const dataPagamento=document.getElementById('booster-data-pagamento')?.value;
-   if(!nomePagamento||!dataPagamento)return alert('Informe o nome usado no pagamento e a data.');
-   const planos={silver:{nome:'Destaque Silver',valorCentavos:1999,dias:7,impressoesDia:20},gold:{nome:'Destaque Gold',valorCentavos:3999,dias:20,impressoesDia:90},diamond:{nome:'Destaque Platinum',valorCentavos:6999,dias:30,impressoesDia:200}};
-   const plano=planos[document.getElementById('booster-plano')?.value||'silver'];
-   if(!plano)return alert('Selecione um plano Booster válido.');
    if(btn)btn.disabled=true;
    if(msg)msg.textContent='Registrando solicitação...';
    try{
-     // Não consultar/listar pedidos antes de criar: essa consulta exige permissão
-     // de listagem na coleção e era a causa provável do erro de permissões.
-     // A regra Firestore abaixo valida a propriedade da vitrine no servidor.
+     // Evita duplicar pedido pendente para a mesma vitrine
+     const dup=await getDocs(query(collection(db,'marketplaceBoosterPedidos'),
+        where('idSubsite','==',id), where('status','==','pendente')));
+     if(!dup.empty){
+        if(msg)msg.textContent='Já existe uma solicitação pendente para esta vitrine. Aguarde a análise do administrador.';
+        if(btn)btn.disabled=false;
+        return;
+     }
 
      const subSnap=await getDoc(doc(db,'subsites',id));
      const pubSnap=await getDoc(doc(db,'marketplacePublicos',id));
@@ -4654,35 +4297,20 @@ if (new URLSearchParams(window.location.search).has("vitrine")) {
        idDono:auth.currentUser.uid,
        nomeCliente:nomeCliente,
        nomeVitrine:nomeVitrine,
-       plano:plano.nome,
-       valorCentavos:plano.valorCentavos,
-       dias:plano.dias,
-       impressoesDia:plano.impressoesDia,
-       nomePagador:nomePagamento,
-       dataPagamento,
+       valorCentavos:1000,
+       dias:14,
        status:'pendente',
        criadoEm:new Date()
      });
      if(msg)msg.textContent='✅ Solicitação registrada! O destaque será ativado após o administrador confirmar o Pix.';
-     alert('Solicitação '+r.id+' registrada!\n\nO administrador vai conferir o Pix manualmente. Você receberá os benefícios do plano após a aprovação.');
+     alert('Solicitação '+r.id+' registrada!\n\nO administrador vai conferir o Pix manualmente. Você receberá o destaque de 14 dias após a aprovação.');
      setTimeout(()=>{const m=document.getElementById('modal-booster-pix'); if(m)m.style.display='none';},1200);
    }catch(e){
-     console.error('[Booster] Falha ao registrar solicitação:', e);
-     if(msg)msg.textContent = e?.code === 'permission-denied'
-       ? 'O Firebase bloqueou o envio. Confira se as regras marketplaceBoosterPedidos foram publicadas e se você é dono desta vitrine.'
-       : 'Erro ao registrar solicitação: '+(e?.message||'erro desconhecido');
+     if(msg)msg.textContent='Erro: '+e.message;
    }finally{
      if(btn)btn.disabled=false;
    }
  }
-
- function atualizarPlanoBooster(){
-   const sel=document.getElementById('booster-plano'); if(!sel)return;
-   const p={silver:{valor:'R$ 19,99',dias:7,imp:20},gold:{valor:'R$ 39,99',dias:20,imp:90},diamond:{valor:'R$ 69,99',dias:30,imp:200}}[sel.value||'silver'];
-   const valor=document.getElementById('booster-valor');if(valor)valor.textContent=p.valor;
-   const beneficios=document.getElementById('booster-beneficios');if(beneficios)beneficios.innerHTML=`<li>${p.dias} dias na vitrine Booster</li><li>Aparecer ${p.imp}x por dia</li><li>Selo Booster</li><li>Vitrine Rainbow que muda de cor</li>`;
- }
- document.getElementById('booster-plano')?.addEventListener('change',atualizarPlanoBooster);
 
  // 🔹 Expor globalmente (para o botão do card do subsite)
  window.abrirModalBooster = abrirModalBooster;
@@ -4724,28 +4352,26 @@ async function carregarCatalogo() {
     if (!lista || !subsiteAtualId) return;
     lista.textContent = 'Carregando...';
     try {
-        const snap = await getDocs(query(collection(db, 'catalogo'), where('idSubsite', '==', subsiteAtualId)));
-        const itens = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-        const soma = campo => itens.reduce((t,p) => t + Math.max(0, Number(p[campo]) || 0), 0);
-        if (neoEl('estoque-kpi-total')) neoEl('estoque-kpi-total').textContent = itens.reduce((t,p)=>t+(Number(p.quantidadeTotal ?? p.quantidade)||0),0);
-        if (neoEl('estoque-kpi-disponiveis')) neoEl('estoque-kpi-disponiveis').textContent = soma('quantidade');
-        if (neoEl('estoque-kpi-reservados')) neoEl('estoque-kpi-reservados').textContent = soma('quantidadeReservada');
-        if (neoEl('estoque-kpi-circulacao')) neoEl('estoque-kpi-circulacao').textContent = soma('quantidadeCirculacao');
-        const termo = neoTexto(neoEl('estoque-busca')?.value).toLowerCase();
-        const filtrados = itens.filter(p => [p.nome,p.sku,p.codigoBarras,p.categoria,p.subcategoria].some(v => String(v||'').toLowerCase().includes(termo)));
+        const snap = await getDocs(query(collection(db, 'catalogo'), where('idSubsite','==',subsiteAtualId)));
         lista.replaceChildren();
-        if (!filtrados.length) { lista.textContent = itens.length ? 'Nenhum item corresponde à busca.' : 'Nenhuma peça cadastrada.'; return; }
-        filtrados.forEach(p => {
+        if (snap.empty) lista.textContent = 'Nenhuma peça cadastrada.';
+        snap.forEach(reg => {
+            const p = reg.data();
             const li = document.createElement('li');
-            li.style.cssText='padding:13px;border:1px solid #333;border-radius:10px;margin:8px 0;background:#191919;color:white;';
-            const disponivel = Number(p.quantidade)||0;
-            const fotos = Array.isArray(p.fotos) ? p.fotos : (p.foto ? [p.foto] : []);
-            li.innerHTML = `<strong>${neoSeguro(p.nome)}</strong> <small style="color:#aaa">${neoSeguro(p.categoria||'Sem categoria')}${p.subcategoria?' / '+neoSeguro(p.subcategoria):''}</small><div style="color:#00d2ff;margin:6px 0">Disponíveis: ${disponivel} · Reservados: ${Number(p.quantidadeReservada)||0} · Em circulação: ${Number(p.quantidadeCirculacao)||0}</div><small style="color:#aaa;display:block">SKU: ${neoSeguro(p.sku||'—')} · Código de barras: ${neoSeguro(p.codigoBarras||'—')} · Estado: ${neoSeguro(p.estadoConservacao||'bom')}</small><small style="color:#aaa;display:block">Local: ${neoSeguro(p.localizacao||'Não informado')} · Fotos cadastradas: ${fotos.length} · Locações: ${(Array.isArray(p.historicoLocacoes)?p.historicoLocacoes:[]).length} · Manutenções: ${(Array.isArray(p.historicoManutencao)?p.historicoManutencao:[]).length}</small>`;
-            const acoes=document.createElement('div'); acoes.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-            const btn=document.createElement('button'); btn.type='button'; btn.textContent='Selecionar para movimentação'; btn.className='botao-principal'; btn.style.cssText='width:auto;padding:8px 12px'; btn.addEventListener('click',()=>neoSelecionarPeca(p.id,p)); acoes.appendChild(btn);
-            if (neoQRPlanos.has(planoAtual)) { const qr=document.createElement('button'); qr.type='button'; qr.textContent='Gerar QR do modelo'; qr.style.cssText='padding:8px 12px;background:#44216b;color:white;border:0;border-radius:6px;cursor:pointer'; qr.addEventListener('click',()=>neoMostrarQR(p.id,p.nome)); acoes.appendChild(qr); }
-            const hist=document.createElement('button'); hist.type='button'; hist.textContent='Registrar manutenção'; hist.style.cssText='padding:8px 12px;background:#30333b;color:white;border:0;border-radius:6px;cursor:pointer'; hist.addEventListener('click',async()=>{const detalhe=prompt('Descreva a manutenção realizada ou necessária:');if(!detalhe)return;try{await updateDoc(doc(db,'catalogo',p.id),{historicoManutencao:[...(Array.isArray(p.historicoManutencao)?p.historicoManutencao:[]),{descricao:detalhe,data:new Date()}],estadoConservacao:'manutencao'});await carregarCatalogo();}catch(e){alert('Não foi possível registrar: '+e.message);}}); acoes.appendChild(hist);
-            li.appendChild(acoes); lista.appendChild(li);
+            li.style.cssText='padding:12px;border:1px solid #333;border-radius:10px;margin:8px 0;background:#191919;';
+            li.innerHTML = `<strong>${neoSeguro(p.nome)}</strong> <small style="color:#aaa">${neoSeguro(p.categoria)}</small><div style="color:#00d2ff;margin:6px 0">Disponíveis: ${neoInteiro(p.quantidade)||0}</div>`;
+            const btn = document.createElement('button');
+            btn.type='button'; btn.textContent='Selecionar para movimentação';
+            btn.className='botao-principal'; btn.style.cssText='width:auto;padding:8px 12px;';
+            btn.addEventListener('click',()=>neoSelecionarPeca(reg.id,p));
+            li.appendChild(btn);
+            if (neoQRPlanos.has(planoAtual)) {
+                const qr = document.createElement('button'); qr.type='button';
+                qr.textContent='Gerar QR do modelo'; qr.style.cssText='margin-left:8px;padding:8px;background:#44216b;color:white;border:0;border-radius:6px;cursor:pointer;';
+                qr.addEventListener('click',()=>neoMostrarQR(reg.id,p.nome));
+                li.appendChild(qr);
+            }
+            lista.appendChild(li);
         });
     } catch(e) { console.error(e); lista.textContent='Erro ao carregar catálogo: '+e.message; }
 }
@@ -4758,26 +4384,21 @@ function neoSelecionarPeca(id, p) {
 }
 
 neoEl('btn-add-item')?.addEventListener('click',async()=>{
-    const valor = id => neoTexto(neoEl(id)?.value);
-    const nome=valor('cat-nome'), categoria=valor('cat-categoria');
+    const nome=neoTexto(neoEl('cat-nome')?.value);
+    const categoria=neoTexto(neoEl('cat-categoria')?.value);
     const qtd=neoInteiro(neoEl('cat-quantidade')?.value);
-    const reservada=neoInteiro(neoEl('cat-quantidade-reservada')?.value||0);
-    const circulacao=neoInteiro(neoEl('cat-quantidade-circulacao')?.value||0);
-    const custo=Number(neoEl('cat-preco-custo')?.value||0), loc=Number(neoEl('cat-preco-locacao')?.value||0), rep=Number(neoEl('cat-preco-reposicao')?.value||0);
-    if(!subsiteAtualId || !nome || !categoria || !Number.isInteger(qtd) || qtd<0 || !Number.isInteger(reservada) || reservada<0 || !Number.isInteger(circulacao) || circulacao<0 || reservada+circulacao>qtd || [custo,loc,rep].some(v=>!Number.isFinite(v)||v<0)) return alert('Confira nome, categoria, quantidades e valores. Reservados + em circulação não podem superar o total.');
-    const fotos=valor('cat-fotos-urls').split('\n').map(v=>v.trim()).filter(v=>/^https?:\/\//i.test(v));
+    const loc=Number(neoEl('cat-preco-locacao')?.value||0);
+    const rep=Number(neoEl('cat-preco-reposicao')?.value||0);
+    if(!subsiteAtualId || !nome || !categoria || !Number.isInteger(qtd) || qtd<0 || !Number.isFinite(loc) || loc<0 || !Number.isFinite(rep) || rep<0) return alert('Preencha nome, categoria, quantidade e preços válidos.');
+    if(neoEl('cat-imagem')?.files.length) return alert('O envio de foto ainda precisa de um serviço de armazenamento configurado. Cadastre sem foto por enquanto.');
     const bot=neoEl('btn-add-item'); bot.disabled=true;
     try {
-        await neoFestasExigirLimite('produtos');
-        await addDoc(collection(db,'catalogo'),{idSubsite:subsiteAtualId,nome,descricao:valor('cat-descricao'),sku:valor('cat-sku'),codigoBarras:valor('cat-codigo-barras'),categoria,subcategoria:valor('cat-subcategoria'),fotos,custoAquisicao:custo,precoLocacao:loc,precoReposicao:rep,quantidadeTotal:qtd,quantidade:qtd-reservada-circulacao,quantidadeReservada:reservada,quantidadeCirculacao:circulacao,localizacao:valor('cat-localizacao'),estadoConservacao:valor('cat-estado')||'bom',historicoLocacoes:[],historicoManutencao:[],saidasControle:0,criadoEm:new Date()});
-        ['cat-nome','cat-sku','cat-codigo-barras','cat-categoria','cat-subcategoria','cat-quantidade','cat-quantidade-reservada','cat-quantidade-circulacao','cat-preco-custo','cat-preco-locacao','cat-preco-reposicao','cat-localizacao','cat-descricao','cat-fotos-urls'].forEach(id=>{if(neoEl(id))neoEl(id).value='';});
-        if(neoEl('cat-estado'))neoEl('cat-estado').value='bom';
-        await carregarCatalogo(); await carregarPecasNoSelect(); alert('Item cadastrado no estoque!');
-    } catch(e){alert('Erro ao cadastrar: '+e.message);} finally{bot.disabled=false;}
+        await addDoc(collection(db,'catalogo'),{idSubsite:subsiteAtualId,nome,categoria,quantidade:qtd,precoLocacao:loc,precoReposicao:rep,saidasControle:0,criadoEm:new Date()});
+        ['cat-nome','cat-categoria','cat-preco-locacao','cat-preco-reposicao','cat-quantidade'].forEach(id=>{if(neoEl(id)) neoEl(id).value='';});
+        await carregarCatalogo(); await carregarPecasNoSelect();
+        alert('Peça cadastrada!');
+    } catch(e){alert('Erro ao cadastrar: '+e.message);} finally {bot.disabled=false;}
 });
-
-neoEl('estoque-busca')?.addEventListener('input',carregarCatalogo);
-neoEl('btn-abrir-estoque')?.addEventListener('click',()=>{neoEl('modal-catalogo').style.display='flex';carregarCatalogo();configurarAcessoQR();});
 
 neoEl('btn-fechar-modal-catalogo')?.addEventListener('click',async()=>{
     await neoPararLeitor(); neoEl('modal-catalogo').style.display='none';
@@ -6594,16 +6215,6 @@ console.log("Neo Atendente --- carregado.");
             const acessoCliente = await criarAcessoClientePortal(data);
             data.clienteUid = acessoCliente.uid;
             const saved = await addDoc(collection(db, 'festas'), data);
-            // Mantém o histórico de locações junto ao cadastro de cada item do catálogo.
-            for (const item of items) {
-                const produtoAtual = fresh.products.find(p => p.id === item.produtoId);
-                if (!produtoAtual) continue;
-                try {
-                    await updateDoc(doc(db, 'catalogo', item.produtoId), {
-                        historicoLocacoes: [...(Array.isArray(produtoAtual.historicoLocacoes) ? produtoAtual.historicoLocacoes : []), { locacaoId: saved.id, numeroLocacao: numero, cliente: client, dataRetirada: pickup, dataDevolucao: ret, quantidade: item.quantidade, status: statusLocacao, registradoEm: new Date() }]
-                    });
-                } catch (historicoError) { console.warn('Locação salva, mas o histórico do item não foi atualizado:', historicoError); }
-            }
             try {
                 if (typeof ccCadastrarDaFesta === 'function') await ccCadastrarDaFesta(data);
             } catch (clientError) {
@@ -6737,168 +6348,4 @@ console.log("Neo Atendente --- carregado.");
     // Permite abrir os módulos por integração futura sem alterar a API existente.
     window.neoFluxAbrirModulo = suiteOpen;
     console.log('Neo Flux Dashboard, PDV inteligente e Gestão de locações carregados.');
-})();
-
-/* =====================================================
-   NEO FLUX — ENTREGAS, RETIRADAS E LOGÍSTICA
-   Dados isolados por idSubsite no Firestore.
-===================================================== */
-(function configurarModuloLogistica(){
- const $log=id=>document.getElementById(id);
- const sec=$log('neo-logistica'),cards=$log('subsite-cards-grid');
- if(!sec||!cards)return;
- // Transforma o módulo em um painel de tela inteira e os formulários em janelas fixas.
- const header=sec.firstElementChild;
- if(header)header.classList.add('log-main-header');
- const articleGrid=sec.querySelector('div[style*="repeat(auto-fit,minmax(min(100%,280px),1fr))"]');
- const artigos=articleGrid?[...articleGrid.querySelectorAll(':scope > article.log-card')]:[];
- if(articleGrid&&artigos.length){
-  const topicos=document.createElement('div');topicos.className='log-topic-grid';topicos.id='logistica-topicos';
-  const descricoes=[
-   'Cadastre veículos, placas, modelos e capacidade de carga.',
-   'Organize motoristas, ajudantes e contatos da equipe.',
-   'Programe entregas e retiradas, calcule taxas e atribua responsáveis.',
-   'Consulte a agenda, acompanhe rotas e agrupe operações por região.',
-   'Registre abastecimentos, quilometragem e despesas da frota.',
-   'Finalize entregas com assinatura, foto e localização opcional.',
-   'Consulte separadamente todas as entregas e retiradas concluídas.'
-  ];
-  artigos.forEach((art,i)=>{
-   const titulo=art.querySelector('h3')?.textContent?.trim()||`Operação ${i+1}`;
-   const topic=document.createElement('article');topic.className='log-topic-card';
-   const icon=document.createElement('div');icon.textContent=['🚚','👥','📅','🧭','⛽','📦','✅'][i]||'📋';icon.style.cssText='font-size:27px;color:#00d2ff';
-   const h=document.createElement('h3');h.textContent=titulo.replace(/^[^\p{L}\p{N}]+/u,'').trim();
-   const p=document.createElement('p');p.textContent=descricoes[i]||'Acesse e gerencie esta área da logística.';
-   const open=document.createElement('button');open.type='button';open.textContent='Abrir';
-   const modal=document.createElement('div');modal.className='log-modal';modal.setAttribute('aria-hidden','true');modal.dataset.logModal=String(i);
-   const dialog=document.createElement('div');dialog.className='log-modal-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');
-   const modalHead=document.createElement('div');modalHead.className='log-modal-head';
-   const modalTitle=document.createElement('h3');modalTitle.textContent=h.textContent;
-   const closeTop=document.createElement('button');closeTop.type='button';closeTop.className='log-modal-close';closeTop.textContent='Fechar';
-   modalHead.append(modalTitle,closeTop);dialog.append(modalHead,art);
-   const actions=document.createElement('div');actions.className='log-modal-actions';
-   const save=art.querySelector(':scope > button[id^="log-salvar-"],:scope > button#log-salvar-evento,:scope > button#log-finalizar-evento');
-   if(save)actions.append(save);
-   const closeBottom=document.createElement('button');closeBottom.type='button';closeBottom.className='log-modal-close';closeBottom.textContent='Fechar';actions.append(closeBottom);dialog.append(actions);modal.append(dialog);sec.append(modal);
-   const fechar=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('logistica-modal-open');};
-   const abrir=()=>{document.querySelectorAll('#neo-logistica .log-modal.open').forEach(m=>{m.classList.remove('open');m.setAttribute('aria-hidden','true')});modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('logistica-modal-open');closeTop.focus();};
-   open.addEventListener('click',abrir);closeTop.addEventListener('click',fechar);closeBottom.addEventListener('click',fechar);
-   modal.addEventListener('click',ev=>{if(ev.target===modal)fechar()});
-   topic.append(icon,h,p,open);topicos.append(topic);
-  });
-  articleGrid.replaceWith(topicos);
- }
- const sair=$log('logistica-voltar');if(sair)sair.textContent='Sair';
- sec.classList.add('log-fullscreen');
- document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){const m=sec.querySelector('.log-modal.open');if(m){m.classList.remove('open');m.setAttribute('aria-hidden','true');document.body.classList.remove('logistica-modal-open');}}});
- let veiculos=[],equipe=[],eventos=[],despesas=[],geo=null;
- const canvas=$log('log-assinatura-canvas'),ctx=canvas?.getContext('2d');let assinando=false,assinaturaFeita=false;
- if(ctx){ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';}
- function pontoAssinatura(ev){const r=canvas.getBoundingClientRect();return {x:(ev.clientX-r.left)*(canvas.width/r.width),y:(ev.clientY-r.top)*(canvas.height/r.height)};}
- canvas?.addEventListener('pointerdown',ev=>{assinando=true;assinaturaFeita=true;canvas.setPointerCapture(ev.pointerId);const p=pontoAssinatura(ev);ctx.beginPath();ctx.moveTo(p.x,p.y);});
- canvas?.addEventListener('pointermove',ev=>{if(!assinando)return;const p=pontoAssinatura(ev);ctx.lineTo(p.x,p.y);ctx.stroke();});
- ['pointerup','pointercancel','lostpointercapture'].forEach(evt=>canvas?.addEventListener(evt,()=>{assinando=false;}));
- $log('log-limpar-assinatura')?.addEventListener('click',()=>{if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height);assinaturaFeita=false;});
- const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const val=id=>String($log(id)?.value??'').trim();
- const num=id=>Math.max(0,Number(val(id))||0);
- const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
- const dataBR=v=>{if(!v)return 'Data não informada';const d=new Date(v);return Number.isNaN(d.getTime())?v:d.toLocaleString('pt-BR');};
- const msg=t=>{if($log('log-status'))$log('log-status').textContent=t;};
- const ref=(col,id)=>doc(db,col,id);
- async function buscar(col){if(!subsiteAtualId)throw Error('Abra uma empresa/subsite antes de usar a logística.');const snap=await getDocs(query(collection(db,col),where('idSubsite','==',subsiteAtualId)));return snap.docs.map(d=>({id:d.id,...d.data()}));}
- function esconderListas(abrir){const ids=['titulo-lista-festas','lista-pastas-container','lista-festas-criadas','btn-abrir-modal-pasta'];ids.forEach(id=>{const el=$log(id);if(el)(id==='titulo-lista-festas'?el.parentElement:id==='btn-abrir-modal-pasta'?el.parentElement:el).hidden=abrir;});}
- function navegar(abrir){
-  sec.hidden=!abrir;sec.style.display=abrir?'block':'none';
-  cards.hidden=abrir;cards.style.display=abrir?'none':'grid';
-  esconderListas(abrir);
-  document.body.classList.toggle('logistica-open',abrir);
-  if(abrir){
-   sec.scrollTop=0;
-   carregar().catch(e=>{console.error('Logística:',e);msg('Erro ao carregar logística: '+(e?.message||e));});
-  }else{
-   sec.querySelectorAll('.log-modal.open').forEach(m=>{m.classList.remove('open');m.setAttribute('aria-hidden','true')});
-   document.body.classList.remove('logistica-modal-open');
-  }
- }
- // Disponibiliza a navegação e usa delegação para continuar funcionando mesmo se o cartão for recriado.
- window.neoFluxAbrirLogistica=navegar;
- document.addEventListener('click',ev=>{
-  const abrir=ev.target?.closest?.('#btn-abrir-logistica');
-  if(abrir){ev.preventDefault();ev.stopPropagation();navegar(true);return;}
-  const voltar=ev.target?.closest?.('#logistica-voltar');
-  if(voltar){ev.preventDefault();ev.stopPropagation();navegar(false);}
- },true);
- async function sincronizarRotasPDV(festas, eventosAtuais){
-  const existentes=new Set(eventosAtuais.filter(e=>e.idFesta).map(e=>`${e.idFesta}::${e.tipo}`));
-  const lote=writeBatch(db);let quantidade=0;
-  festas.forEach(f=>{
-   if(!f.id||f.entregaPor!=='loja'||String(f.status||'').toLowerCase()==='cancelado')return;
-   const tipos=['entrega'];if(f.logisticaTipo==='entrega_retirada')tipos.push('retirada');
-   tipos.forEach(tipo=>{
-    if(existentes.has(`${f.id}::${tipo}`))return;
-    const retirada=tipo==='retirada';
-    const statusOriginal=retirada?f.retiradaStatus:f.entregaStatus;
-    const concluida=['entregue','retirada_concluida','concluida','concluído'].includes(String(statusOriginal||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());
-    const idEvento=`${f.id}_${tipo}`;
-    lote.set(doc(db,'logisticaEventos',idEvento),{
-     idSubsite:f.idSubsite,idFesta:f.id,rotaId:f.id,rotaOrigem:'pdv',rotaGeradaAutomaticamente:true,origem:'pdv',
-     tipo,data:retirada?(f.dataDevolucao||f.data): (f.dataRetirada||f.data),cliente:f.nome||'Cliente',
-     endereco:f.enderecoEntrega||f.enderecoEvento||'',regiao:f.regiaoEntrega||'',
-     veiculoId:f.logisticaVeiculoId||'',veiculoModelo:f.logisticaVeiculo||'',veiculoPlaca:f.logisticaPlaca||'',
-     motoristaId:f.logisticaMotoristaId||'',motoristaNome:f.logisticaMotoristaNome||'',
-     ajudanteId:f.logisticaAjudanteId||'',ajudanteNome:f.logisticaAjudanteNome||'',
-     distancia:Number(f.logisticaDistanciaKm)||0,combustivelLitro:Number(f.logisticaCombustivelLitro)||0,
-     consumoKmLitro:Number(f.logisticaConsumoKmLitro)||0,taxaKm:0,taxaRegiao:0,
-     valorEstimado:retirada?Number(f.frete||0)/2:(f.logisticaTipo==='so_entrega'?Number(f.frete||0):Number(f.frete||0)/2),
-     status:concluida?'concluida':'agendada',concluidaEm:concluida?(retirada?f.retiradaConcluidaEm:f.entregueEm)||null:null,
-     observacoes:`Rota sincronizada automaticamente a partir do PDV · Locação ${f.id}`,criadoEm:new Date().toISOString()
-    });quantidade++;
-   });
-  });
-  if(quantidade)await lote.commit();
-  return quantidade;
- }
- async function carregar(){
-  if(!subsiteAtualId){msg('Abra uma empresa/subsite para carregar os dados.');return;}
-  msg('Carregando dados da logística…');
-  [veiculos,equipe,eventos,despesas]=await Promise.all([buscar('logisticaVeiculos'),buscar('logisticaEquipe'),buscar('logisticaEventos'),buscar('logisticaDespesas')]);
-  // Recupera automaticamente rotas de vendas do PDV que não chegaram a ser criadas anteriormente.
-  let erroSincronizacaoRotas=null;
-  try{
-   const snapFestas=await getDocs(query(collection(db,'festas'),where('idSubsite','==',subsiteAtualId)));
-   const festasPDV=snapFestas.docs.map(d=>({id:d.id,...d.data()}));
-   const criadas=await sincronizarRotasPDV(festasPDV,eventos);
-   if(criadas)eventos=await buscar('logisticaEventos');
-  }catch(syncError){erroSincronizacaoRotas=syncError;console.warn('Não foi possível sincronizar rotas antigas do PDV:',syncError);}
-  render();msg(erroSincronizacaoRotas?`Dados carregados, mas não foi possível sincronizar rotas antigas: ${erroSincronizacaoRotas.message}. Confira as permissões de festas e logisticaEventos.`:'Dados atualizados.');
- }
- function preencherSelect(id,lista,rotulo){const el=$log(id);if(!el)return;const atual=el.value;el.innerHTML=`<option value="">${rotulo}</option>`+lista.map(x=>`<option value="${safe(x.id)}">${safe(x.nome||x.modelo||x.placa||'Registro')}</option>`).join('');if(lista.some(x=>x.id===atual))el.value=atual;}
- const statusNormalizado=e=>String(e?.status||'agendada').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
- const eventoConcluido=e=>['concluida','concluido','entregue','entrega_concluida','retirada_concluida','finalizada','finalizado','completed'].includes(statusNormalizado(e));
- const eventoCancelado=e=>['cancelada','cancelado','canceled','cancelled'].includes(statusNormalizado(e));
- function render(){
-  const pend=eventos.filter(x=>!eventoConcluido(x)&&!eventoCancelado(x)).length,ent=eventos.filter(x=>x.tipo==='entrega'&&!eventoCancelado(x)).length,ret=eventos.filter(x=>x.tipo==='retirada'&&!eventoCancelado(x)).length,total=despesas.reduce((a,x)=>a+(Number(x.combustivel)||0)+(Number(x.outros)||0),0);
-  $log('logistica-kpis').innerHTML=[['Veículos',veiculos.length,'#00d2ff'],['Equipe',equipe.length,'#b57bff'],['Operações pendentes',pend,'#f39c12'],['Entregas / retiradas',`${ent} / ${ret}`,'#00d2ff'],['Despesas registradas',brl(total),'#f39c12']].map(([a,b,c])=>`<div style="background:#111318;border:1px solid #30333b;border-radius:10px;padding:12px"><small style="color:#9ba3af">${a}</small><strong style="display:block;color:${c};font-size:1.1rem;margin-top:5px">${b}</strong></div>`).join('');
-  $log('log-lista-veiculos').innerHTML=veiculos.map(v=>`<div class="log-item"><strong>${safe(v.modelo)}</strong> · ${safe(v.placa)}<small>Capacidade: ${v.capacidade||0} ${safe(v.unidade||'')} · Consumo: ${Number(v.kmPorLitro)||0} km/L</small><button type="button" data-log-editar-consumo="${safe(v.id)}">Atualizar km/L</button></div>`).join('')||'<small style="color:#999">Nenhum veículo cadastrado.</small>';
-  $log('log-lista-equipe').innerHTML=equipe.map(p=>`<div class="log-item"><strong>${safe(p.nome)}</strong> · ${safe(p.tipo)}<small>${safe(p.telefone||'Sem telefone')}</small></div>`).join('')||'<small style="color:#999">Nenhum integrante cadastrado.</small>';
-  preencherSelect('log-veiculo-select',veiculos,'Veículo (opcional)');preencherSelect('log-despesa-veiculo',veiculos,'Selecione o veículo');preencherSelect('log-motorista-select',equipe.filter(p=>/motor/i.test(p.tipo)),'Motorista (opcional)');preencherSelect('log-ajudante-select',equipe.filter(p=>/ajud/i.test(p.tipo)),'Ajudante (opcional)');
-  const filtroData=val('log-filtro-data'),filtroReg=val('log-filtro-regiao').toLowerCase(),filtroTipo=val('log-filtro-tipo');const lista=eventos.filter(e=>!eventoConcluido(e)&&!eventoCancelado(e)&&(!filtroData||String(e.data||'').slice(0,10)===filtroData)&&(!filtroReg||String(e.regiao||'').toLowerCase().includes(filtroReg))&&(!filtroTipo||e.tipo===filtroTipo)).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
-  const gruposRegiao=new Map();lista.forEach(e=>{const r=e.regiao||'Sem região';if(!gruposRegiao.has(r))gruposRegiao.set(r,[]);gruposRegiao.get(r).push(e);});
-  $log('log-lista-eventos').innerHTML=[...gruposRegiao].map(([reg,items])=>`<section style="border:1px solid #303744;border-radius:9px;padding:10px;margin-bottom:10px"><h4 style="margin:0 0 8px;color:#00d2ff">📍 ${safe(reg)} · ${items.length} operação(ões)</h4>${items.map(e=>`<div class="log-item"><strong>${e.tipo==='entrega'?'ENTREGA':'RETIRADA'} · ${safe(e.cliente)}</strong><small>${dataBR(e.data)} · ${safe(e.endereco||'Sem endereço')}</small><small>Veículo: ${safe(veiculos.find(v=>v.id===e.veiculoId)?.modelo||'—')} · Motorista: ${safe(e.motoristaNome||'—')} · Distância: ${e.distancia||0} km · Taxa: ${brl(e.valorEstimado||0)} · Status: ${safe(e.status||'agendada')}</small>${e.observacoes?`<small>${safe(e.observacoes)}</small>`:''}<button type="button" data-log-status="${safe(e.id)}">${e.status==='em_rota'?'Marcar como pendente':'Iniciar rota'}</button><button type="button" data-log-delete="${safe(e.id)}">Excluir</button></div>`).join('')}</section>`).join('')||'<small style="color:#999">Nenhuma operação para os filtros selecionados.</small>';
-  preencherSelect('log-comprovante-evento',eventos.filter(e=>!eventoConcluido(e)&&!eventoCancelado(e)),'Selecione uma operação pendente');
-  $log('log-lista-despesas').innerHTML=despesas.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).map(d=>`<div class="log-item"><strong>${safe(veiculos.find(v=>v.id===d.veiculoId)?.modelo||'Veículo')}</strong><small>${safe(d.data)} · KM: ${d.km||0} · Combustível: ${brl(d.combustivel)} · Outros: ${brl(d.outros)} · Total: ${brl((Number(d.combustivel)||0)+(Number(d.outros)||0))}</small>${safe(d.descricao||'')}</div>`).join('')||'<small style="color:#999">Nenhuma despesa registrada.</small>';
-  $log('log-historico').innerHTML=eventos.filter(eventoConcluido).slice().sort((a,b)=>String(b.concluidaEm||'').localeCompare(String(a.concluidaEm||''))).map(e=>`<div class="log-item"><strong>${safe(e.tipo)} concluída — ${safe(e.cliente)}</strong><small>${dataBR(e.data)} · Recebido por: ${safe(e.assinatura||'Não informado')} · ${e.fotoUrl?`<a href="${safe(e.fotoUrl)}" target="_blank" rel="noopener" style="color:#00d2ff">Ver foto</a>`:'Sem foto'} · ${e.geo?`${e.geo.lat}, ${e.geo.lng}`:'Sem geolocalização'}</small></div>`).join('')||'<small style="color:#999">Ainda não há comprovantes concluídos.</small>';
- }
- $log('log-salvar-veiculo')?.addEventListener('click',async()=>{const modelo=val('log-veiculo-modelo'),placa=val('log-veiculo-placa').toUpperCase(),capacidade=num('log-veiculo-capacidade');const kmPorLitro=num('log-veiculo-km-litro');if(!modelo||!placa)return alert('Informe modelo e placa.');if(!(kmPorLitro>0))return alert('Informe quantos quilômetros o veículo faz por litro.');try{await neoFestasExigirLimite('veiculos');await addDoc(collection(db,'logisticaVeiculos'),{idSubsite:subsiteAtualId,modelo,placa,capacidade,unidade:val('log-veiculo-unidade'),kmPorLitro,criadoEm:new Date().toISOString()});['log-veiculo-modelo','log-veiculo-placa','log-veiculo-capacidade','log-veiculo-unidade','log-veiculo-km-litro'].forEach(id=>$log(id).value='');await carregar();}catch(e){console.error('Falha ao cadastrar veículo no Firestore:',e);alert(e.code==='permission-denied'?'O Firebase bloqueou o cadastro. Publique as regras de segurança do módulo Logística para a coleção logisticaVeiculos e confira se você é proprietário deste subsite.':'Erro ao cadastrar veículo: '+e.message);}});
- $log('log-lista-veiculos')?.addEventListener('click',async ev=>{const b=ev.target.closest('[data-log-editar-consumo]');if(!b)return;const v=veiculos.find(x=>x.id===b.dataset.logEditarConsumo);if(!v||v.idSubsite!==subsiteAtualId)return alert('Veículo não pertence a este subsite.');const valor=prompt(`Consumo médio de ${v.modelo} (${v.placa}) em km por litro:`,String(v.kmPorLitro||''));if(valor===null)return;const kmPorLitro=Number(String(valor).replace(',','.'));if(!Number.isFinite(kmPorLitro)||kmPorLitro<=0)return alert('Informe um consumo maior que zero.');try{await updateDoc(ref('logisticaVeiculos',v.id),{kmPorLitro,atualizadoEm:new Date().toISOString()});await carregar();}catch(e){alert('Não foi possível atualizar o consumo do veículo: '+e.message);}});
- $log('log-salvar-pessoa')?.addEventListener('click',async()=>{const nome=val('log-pessoa-nome'),tipo=val('log-pessoa-tipo'),telefone=val('log-pessoa-telefone');if(!nome||!tipo)return alert('Informe nome e função.');try{await neoFestasExigirLimite('equipeLogistica');await addDoc(collection(db,'logisticaEquipe'),{idSubsite:subsiteAtualId,nome,tipo,telefone,criadoEm:new Date().toISOString()});['log-pessoa-nome','log-pessoa-tipo','log-pessoa-telefone'].forEach(id=>$log(id).value='');await carregar();}catch(e){console.error('Falha ao cadastrar integrante no Firestore:',e);alert(e.code==='permission-denied'?'O Firebase bloqueou o cadastro. Publique as regras de segurança do módulo Logística e confira o acesso a este subsite.':'Erro ao cadastrar integrante: '+e.message);}});
- function calcularTaxa(){const km=num('log-distancia'),tk=num('log-taxa-km'),tr=num('log-taxa-regiao'),total=km*tk+tr;$log('log-calculo').textContent=`Custo estimado: ${brl(total)} (${km.toLocaleString('pt-BR')} km × ${brl(tk)} + ${brl(tr)} por região)`;return total;}
- ['log-distancia','log-taxa-km','log-taxa-regiao'].forEach(id=>$log(id)?.addEventListener('input',calcularTaxa));
- $log('log-salvar-evento')?.addEventListener('click',async()=>{const tipo=val('log-tipo'),data=val('log-data'),cliente=val('log-cliente'),endereco=val('log-endereco'),veiculoId=val('log-veiculo-select'),motoristaId=val('log-motorista-select'),ajudanteId=val('log-ajudante-select');if(!data||!cliente||!endereco)return alert('Informe data, cliente e endereço.');const km=num('log-distancia'),taxaKm=num('log-taxa-km'),taxaRegiao=num('log-taxa-regiao');const veiculo=veiculos.find(v=>v.id===veiculoId),motorista=equipe.find(p=>p.id===motoristaId),ajudante=equipe.find(p=>p.id===ajudanteId);try{await addDoc(collection(db,'logisticaEventos'),{idSubsite:subsiteAtualId,tipo,data,cliente,endereco,regiao:val('log-regiao'),veiculoId,motoristaId,motoristaNome:motorista?.nome||'',ajudanteId,ajudanteNome:ajudante?.nome||'',distancia:km,taxaKm,taxaRegiao,valorEstimado:calcularTaxa(),observacoes:val('log-observacoes'),status:'agendada',criadoEm:new Date().toISOString()});['log-data','log-cliente','log-endereco','log-regiao','log-distancia','log-taxa-km','log-taxa-regiao','log-observacoes'].forEach(id=>$log(id).value='');await carregar();msg('Operação agendada com sucesso.');}catch(e){alert('Erro ao agendar operação: '+e.message);}});
- $log('log-lista-eventos')?.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;try{const id=b.dataset.logStatus||b.dataset.logDelete;if(!id)return;const atual=eventos.find(x=>x.id===id);if(!atual||atual.idSubsite!==subsiteAtualId)throw Error('Operação não pertence a este subsite.');if(b.dataset.logDelete){if(!confirm('Excluir esta operação da agenda?'))return;await deleteDoc(ref('logisticaEventos',id));}else{await updateDoc(ref('logisticaEventos',id),{status:atual.status==='em_rota'?'agendada':'em_rota',atualizadoEm:new Date().toISOString()});}await carregar();}catch(e){alert('Não foi possível atualizar: '+e.message);}});
- ['log-filtro-data','log-filtro-regiao','log-filtro-tipo'].forEach(id=>$log(id)?.addEventListener('input',render));
- $log('log-localizacao')?.addEventListener('click',()=>{if(!navigator.geolocation)return alert('Geolocalização não suportada neste navegador.');$log('log-coordenadas').textContent='Obtendo localização…';navigator.geolocation.getCurrentPosition(pos=>{geo={lat:pos.coords.latitude,lng:pos.coords.longitude,precisao:pos.coords.accuracy};$log('log-coordenadas').textContent=`${geo.lat.toFixed(6)}, ${geo.lng.toFixed(6)} (±${Math.round(geo.precisao)} m)`;},err=>{$log('log-coordenadas').textContent='Não foi possível obter localização.';alert('Geolocalização indisponível: '+err.message);},{enableHighAccuracy:true,timeout:10000});});
- $log('log-finalizar-evento')?.addEventListener('click',async()=>{const id=val('log-comprovante-evento'),assinatura=val('log-assinatura'),fotoUrl=val('log-foto-url');if(!id)return alert('Selecione a operação.');if(fotoUrl&&!/^https:\/\//i.test(fotoUrl))return alert('A foto deve usar uma URL HTTPS válida.');if(assinaturaFeita&&!assinatura)return alert('Informe o nome de quem assinou. A assinatura é opcional.');const evento=eventos.find(e=>e.id===id);if(!evento||evento.idSubsite!==subsiteAtualId)return alert('Operação inválida.');try{await updateDoc(ref('logisticaEventos',id),{status:'concluida',assinatura:assinatura||'',assinaturaImagem:assinaturaFeita?canvas.toDataURL('image/png'):'',fotoUrl,geo,concluidaEm:new Date().toISOString()});if(evento.idFesta){try{await updateDoc(doc(db,'festas',evento.idFesta),evento.tipo==='entrega'?{entregaStatus:'entregue',entregueEm:new Date()}:{retiradaStatus:'retirada_concluida',retiradaConcluidaEm:new Date()});}catch(festaStatusError){console.warn('Evento concluído, mas o status da locação não foi atualizado:',festaStatusError);}}$log('log-assinatura').value='';$log('log-foto-url').value='';geo=null;if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height);assinaturaFeita=false;$log('log-coordenadas').textContent='Localização não capturada';await carregar();msg('Comprovante salvo e operação concluída.');}catch(e){alert('Erro ao salvar comprovante: '+e.message);}});
- $log('log-salvar-despesa')?.addEventListener('click',async()=>{const veiculoId=val('log-despesa-veiculo'),data=val('log-despesa-data'),km=num('log-despesa-km');if(!veiculoId||!data)return alert('Selecione veículo e data.');try{await addDoc(collection(db,'logisticaDespesas'),{idSubsite:subsiteAtualId,veiculoId,data,km,combustivel:num('log-despesa-combustivel'),outros:num('log-despesa-outros'),descricao:val('log-despesa-desc'),criadoEm:new Date().toISOString()});['log-despesa-data','log-despesa-km','log-despesa-combustivel','log-despesa-outros','log-despesa-desc'].forEach(id=>$log(id).value='');await carregar();}catch(e){alert('Erro ao registrar despesa: '+e.message);}});
 })();
